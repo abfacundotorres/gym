@@ -8,7 +8,7 @@ import { activeSession, discardSession, finishStaleSession, startSession } from 
 import { comebackFor, daysOff, type Comeback } from '../../engine/comeback'
 import { addDays, formatDDMM, toISODate, weekStart, weekdayOf, WEEKDAYS_ES } from '../../engine/dates'
 import { deloadSuggestion, mesocycleEnd, mesocycleWeek, pausedWeeks, type DeloadReason } from '../../engine/periodization'
-import { deloadThisWeek, dismissDeloadSuggestion, META_DELOAD_DISMISSED, toggleSkipped } from '../../data/planRepo'
+import { deloadThisWeek, dismissDeloadSuggestion, META_DELOAD_DISMISSED, postponeDeloadThisWeek, toggleSkipped } from '../../data/planRepo'
 import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
 import type { Rules } from '../../engine/rules'
@@ -70,7 +70,7 @@ export function TodayPage() {
 
   const scheduled = data.planDays.find((p) => p.weekday === wd)
   const plan = data.planDays.find((p) => p.id === pickedId) ?? scheduled
-  const paused = data.meso ? pausedWeeks(data.meso, data.allSessions, today, rules) : []
+  const paused = data.meso ? pausedWeeks(data.meso, data.allSessions, today) : []
   const week = data.meso ? mesocycleWeek(data.meso, today, paused) : null
   const mesoEnded = !!data.meso && !week && today >= mesocycleEnd(data.meso, paused)
   const finished = data.allSessions.filter((s) => s.status === 'finished')
@@ -141,11 +141,15 @@ export function TodayPage() {
         </Link>
       )}
       {week?.isDeload && (
-        <p className="rounded-xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
-          {rules.deloadMode === 'rest'
-            ? 'Semana sin pesas: descansá. Si querés entrenar igual, la sesión sale liviana: la mitad de las series y −20 % de carga.'
-            : `Semana de deload: la mitad de las series, −${rules.deloadMode === 'light' ? 20 : 10} % de carga, sin rest-pause ni drops.`}
-        </p>
+        <div className="space-y-2 rounded-xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
+          <p>
+            {rules.deloadMode === 'rest'
+              ? 'Semana sin pesas: descansá. Si querés entrenar igual, la sesión sale liviana: la mitad de las series y −20 % de carga.'
+              : `Semana de deload: la mitad de las series, −${rules.deloadMode === 'light' ? 20 : 10} % de carga, sin rest-pause ni drops.`}
+          </p>
+          <Button className="w-full" onClick={() => void postponeDeloadThisWeek(db, data.meso!, today)}>Esta semana es normal</Button>
+          <p className="text-xs text-sky-200/70">Entrenás normal y el deload pasa a la semana que viene.</p>
+        </div>
       )}
       {showSuggestion && suggestion && (
         <Card className="space-y-3">

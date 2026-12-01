@@ -143,7 +143,7 @@ export function weekSummary(input: SummaryInput, monday: ISODate): PeriodSummary
 
 /** Resumen de un bloque: desde su primera semana hasta su final (o hasta hoy, si todavía no terminó). */
 export function blockSummary(input: SummaryInput, meso: Mesocycle, today: ISODate): PeriodSummary {
-  const paused = pausedWeeks(meso, input.sessions, today, input.rules ?? DEFAULT_RULES)
+  const paused = pausedWeeks(meso, input.sessions, today)
   const end = addDays(mesocycleEnd(meso, paused), -1)
   return build(input, 'block', weekStart(meso.startDate), end < today ? end : today, meso.phase)
 }

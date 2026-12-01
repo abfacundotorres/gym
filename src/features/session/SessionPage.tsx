@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getDB } from '../../data/db'
 import { useActiveZones, useExerciseMap, useRules, useSettings } from '../../data/hooks'
-import { discardSession, finishSession, groupSessionItems } from '../../data/sessionRepo'
+import { discardSession, finishSession, groupSessionItems, trainNormal } from '../../data/sessionRepo'
 import { resolveZone } from '../../data/zoneRepo'
 import { comebackFor } from '../../engine/comeback'
 import { addDays, formatDDMM, weekStart } from '../../engine/dates'
@@ -100,6 +100,12 @@ export function SessionPage() {
         <p role="status" className="rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
           Vuelta tras {comeback.days} días: ~{Math.round(comeback.loadFactor * 100)} % de la carga, menos series y {comeback.rir} en reserva.{session.deload ? ' Es semana de deload: se usa la reducción más fuerte.' : ''}
         </p>
+      )}
+      {inProgress && session.deload && (
+        <div role="status" className="space-y-2 rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
+          <p>Sesión de deload: la mitad de las series, menos carga y sin rest-pause ni drops. ¿Hoy entrenás normal?</p>
+          <Button className="w-full" onClick={() => void trainNormal(getDB(), session.id)}>Entrenar normal</Button>
+        </div>
       )}
       {inProgress && activeZ.map((z) => {
         const loading = loadingItems(session.items, exercises, z.zone)

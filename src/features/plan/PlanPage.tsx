@@ -2,9 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { getDB } from '../../data/db'
-import { useExerciseMap, useRules } from '../../data/hooks'
+import { useExerciseMap } from '../../data/hooks'
 import { createVariant } from '../../data/exerciseRepo'
-import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemSets } from '../../data/planRepo'
+import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemSets } from '../../data/planRepo'
 import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { planChanges } from '../../engine/nextBlock'
 import { deloadStart, mesocycleEnd, mesocycleWeek, pausedWeeks } from '../../engine/periodization'
@@ -28,10 +28,9 @@ export function PlanPage() {
   }))
   const [editing, setEditing] = useState(false)
   const [organizing, setOrganizing] = useState(false)
-  const rules = useRules()
   if (!data || !exercises) return null
   const { meso } = data
-  const paused = meso ? pausedWeeks(meso, data.sessions, today, rules) : []
+  const paused = meso ? pausedWeeks(meso, data.sessions, today) : []
   const week = meso ? mesocycleWeek(meso, today, paused) : null
 
   return (
@@ -79,6 +78,11 @@ export function PlanPage() {
             <Link to="/plan/siguiente" className={`${LINK_BUTTON} w-full`}>
               {meso.nextPlan ? `Bloque siguiente · ${planChanges(data.planDays, meso.nextPlan).length} cambios` : 'Preparar el bloque siguiente'}
             </Link>
+            {week?.isDeload && (
+              <Button variant="ghost" className="w-full text-sm" onClick={() => void postponeDeloadThisWeek(db, meso, today)}>
+                Esta semana es normal (el deload pasa a la semana que viene)
+              </Button>
+            )}
             {week && !week.isDeload && (
               <Button variant="ghost" className="w-full text-sm" onClick={() => confirm('¿Pasar esta semana a deload? El mesociclo termina al final del deload.') && void deloadThisWeek(db, meso, today)}>
                 Hacer deload esta semana

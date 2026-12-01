@@ -1,5 +1,5 @@
 import { weekStart, type ISODate } from '../engine/dates'
-import { startDeloadNow } from '../engine/periodization'
+import { postponeDeload, startDeloadNow } from '../engine/periodization'
 import { addPlanItem, moveItem, removePlanItem } from '../engine/planEdit'
 import type { Mesocycle, Phase, PlanDay } from '../engine/types'
 import type { GymDB } from './db'
@@ -16,6 +16,11 @@ export async function saveMesocycle(db: GymDB, meso: Mesocycle): Promise<void> {
 
 export async function deloadThisWeek(db: GymDB, meso: Mesocycle, today: ISODate): Promise<void> {
   await db.mesocycles.put(startDeloadNow(meso, today))
+}
+
+/** "Esta semana es normal" (D-85): el deload pasa al lunes siguiente. */
+export async function postponeDeloadThisWeek(db: GymDB, meso: Mesocycle, today: ISODate): Promise<void> {
+  await db.mesocycles.put(postponeDeload(meso, today))
 }
 
 /** Cierra el mesociclo actual, aplica el plan nuevo y abre el siguiente. */

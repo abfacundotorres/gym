@@ -1,3 +1,4 @@
+import { isDeloadWeek, postponeDeload } from '../engine/periodization'
 import { newSessionItems } from '../engine/session'
 import { restBetween } from '../engine/rest'
 import { groupItems, ungroupItems } from '../engine/superset'
@@ -172,5 +173,20 @@ export function setItemPain(db: GymDB, sessionId: string, index: number, pain: '
   return mutateItem(db, sessionId, index, (it) => {
     const { pain: _p, ...rest } = it
     return pain ? { ...rest, pain } : rest
+  })
+}
+
+/**
+ * "Entrenar normal" (D-85): la sesión deja de ser de deload (vuelven las series, la carga y el rest-pause y los drops) y, si la semana
+ * figuraba como de deload, el deload pasa a la semana siguiente para que las próximas sesiones también sean normales.
+ */
+export async function trainNormal(db: GymDB, sessionId: string): Promise<void> {
+  await db.transaction('rw', db.sessions, db.mesocycles, async () => {
+    const s = await db.sessions.get(sessionId)
+    if (!s) return
+    const { deload: _d, ...rest } = s
+    await db.sessions.put(rest)
+    const meso = await db.mesocycles.where('status').equals('active').first()
+    if (meso && isDeloadWeek(meso, await db.sessions.toArray(), s.date)) await db.mesocycles.put(postponeDeload(meso, s.date))
   })
 }
