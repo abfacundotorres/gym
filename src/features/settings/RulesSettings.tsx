@@ -8,7 +8,7 @@ import { Chip, Stepper } from '../../ui/Stepper'
 const DELOAD_TEXT: Record<DeloadMode, { label: string; hint: string }> = {
   standard: { label: 'Como ahora', hint: 'La mitad de las series y −10 % de carga.' },
   light: { label: 'Más liviano', hint: 'La mitad de las series y −20 % de carga.' },
-  rest: { label: 'Semana sin pesas', hint: 'Descansás esa semana: no cuenta como una falta ni corre el mesociclo. Si entrenás igual, sale liviano (la mitad de las series, −20 %).' },
+  rest: { label: 'Semana sin pesas', hint: 'Descansás esa semana (en cualquier modo, una semana de deload sin sesiones cuenta como el descanso). Si entrenás igual, sale liviano: la mitad de las series, −20 %.' },
 }
 
 /**

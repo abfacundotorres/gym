@@ -3,7 +3,7 @@ import fixture from '../../data/__fixtures__/seed.fixture.json'
 import { seedSchema } from '../../data/schemas'
 import { seedToData } from '../../data/seedImport'
 import { comebackFor, comebackSets, sessionLoadFactor, sessionSets } from '../comeback'
-import { pausedWeeks } from '../periodization'
+import { isDeloadWeek, mesocycleWeek, pausedWeeks, postponeDeload, startDeloadNow } from '../periodization'
 import { DEFAULT_RULES, RULE_LIMITS, deloadFactor, resolveRules, rulesOverrides, type Rules } from '../rules'
 import { volumeSpikes } from '../risk'
 import type { Exercise, Mesocycle, Session } from '../types'
@@ -91,24 +91,54 @@ describe('la vuelta y el deload con reglas propias', () => {
   })
 })
 
-describe('semana sin pesas: el deload sin sesiones no es una falta', () => {
+describe('el deload sin sesiones no es una falta, en ningún modo (D-85)', () => {
   const meso: Mesocycle = { id: 'm', startDate: '2026-10-19', accumulationWeeks: 5, deloadWeeks: 1, status: 'active', notes: '' }
   const session = (date: string): Pick<Session, 'date' | 'status'> => ({ date, status: 'finished' })
   // cinco semanas de acumulación con sesión (19/10 a 16/11) y la de deload (23/11) sin ninguna
   const accum = ['2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16'].map(session)
-  it('con el deload de siempre, la semana sin sesiones cuenta como pausa y corre el mesociclo', () => {
-    expect(pausedWeeks(meso, accum, '2026-11-30')).toEqual(['2026-11-23'])
-    expect(pausedWeeks(meso, accum, '2026-11-30', rules({ deloadMode: 'light' }))).toEqual(['2026-11-23'])
+  it('la semana de deload sin sesiones es el descanso: no corre el mesociclo ni vuelve a tocar el deload', () => {
+    expect(pausedWeeks(meso, accum, '2026-11-30')).toEqual([])
+    // la semana siguiente ya no es de deload: el mesociclo terminó (antes volvía a ser deload y escondía rest-pause)
+    expect(mesocycleWeek(meso, '2026-11-30', pausedWeeks(meso, accum, '2026-11-30'))).toBeNull()
+    expect(isDeloadWeek(meso, accum, '2026-11-30')).toBe(false)
   })
-  it('con semana sin pesas, es el descanso planificado: no se corre nada', () => {
-    expect(pausedWeeks(meso, accum, '2026-11-30', rules({ deloadMode: 'rest' }))).toEqual([])
+  it('también con el deload adelantado (el botón "Hacer deload esta semana") y sin entrenar', () => {
+    const early: Mesocycle = { ...meso, deloadFrom: '2026-11-09' }
+    const three = ['2026-10-19', '2026-10-26', '2026-11-02'].map(session)
+    expect(pausedWeeks(early, three, '2026-11-16')).toEqual([])
+    expect(isDeloadWeek(early, three, '2026-11-16')).toBe(false)
   })
-  it('una semana de acumulación sin sesiones sigue siendo pausa, también en ese modo', () => {
+  it('una semana de acumulación sin sesiones sigue siendo pausa', () => {
     const conHueco = ['2026-10-19', '2026-10-26', '2026-11-09', '2026-11-16', '2026-11-23'].map(session) // falta la del 02/11
-    expect(pausedWeeks(meso, conHueco, '2026-12-07', rules({ deloadMode: 'rest' }))).toEqual(['2026-11-02'])
+    expect(pausedWeeks(meso, conHueco, '2026-12-07')).toEqual(['2026-11-02'])
   })
   it('si en la semana de deload sí entrenaste, cuenta como siempre', () => {
-    expect(pausedWeeks(meso, [...accum, session('2026-11-24')], '2026-11-30', rules({ deloadMode: 'rest' }))).toEqual([])
+    expect(pausedWeeks(meso, [...accum, session('2026-11-24')], '2026-11-30')).toEqual([])
+  })
+  it('con deload de 2 semanas, descansar solo la primera no cierra el deload', () => {
+    const long: Mesocycle = { ...meso, deloadWeeks: 2 }
+    expect(pausedWeeks(long, accum, '2026-11-30')).toEqual([])
+    expect(isDeloadWeek(long, accum, '2026-11-30')).toBe(true) // falta la segunda semana de deload
+  })
+})
+
+describe('esta semana es normal: se pospone el deload (D-85)', () => {
+  const meso: Mesocycle = { id: 'm', startDate: '2026-10-19', accumulationWeeks: 5, deloadWeeks: 1, status: 'active', notes: '' }
+  const session = (date: string): Pick<Session, 'date' | 'status'> => ({ date, status: 'finished' })
+  const accum = ['2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16'].map(session)
+  it('el deload pasa al lunes siguiente y esta semana deja de serlo', () => {
+    expect(isDeloadWeek(meso, accum, '2026-11-25')).toBe(true) // le toca el deload por calendario
+    const m = postponeDeload(meso, '2026-11-25')
+    expect(m.deloadFrom).toBe('2026-11-30')
+    expect(isDeloadWeek(m, accum, '2026-11-25')).toBe(false)
+    const week = mesocycleWeek(m, '2026-11-25')
+    expect(week).toEqual({ week: 6, total: 7, isDeload: false })
+    expect(isDeloadWeek(m, [...accum, session('2026-11-24')], '2026-12-02')).toBe(true) // y el deload es el de la semana siguiente
+  })
+  it('también con un deload adelantado', () => {
+    const early = startDeloadNow(meso, '2026-11-11')
+    expect(isDeloadWeek(early, accum.slice(0, 3), '2026-11-11')).toBe(true)
+    expect(isDeloadWeek(postponeDeload(early, '2026-11-11'), accum.slice(0, 3), '2026-11-11')).toBe(false)
   })
 })
 

@@ -3,7 +3,6 @@ import { comparableKg } from './load'
 import { exposuresOf } from './history'
 import { promoteVariant } from './nextBlock'
 import { phaseVolumeTarget } from './phase'
-import { DEFAULT_RULES, type Rules } from './rules'
 import { findPRs, type PR } from './prs'
 import { trendOf, type Trend } from './stagnation'
 import type { Exercise, Mesocycle, Muscle, Phase, PlanDay, Session, Settings } from './types'
@@ -18,10 +17,11 @@ const pausedBefore = (paused: ISODate[], monday: ISODate) => paused.filter((p) =
 
 /**
  * Semanas pasadas del mesociclo sin ninguna sesión terminada (D-50): no cuentan, el mesociclo se corre.
- * Solo mira semanas ya cerradas (la actual no) y deja de contar cuando el mesociclo ya habría terminado. Con el deload en modo
- * "semana sin pesas" (D-78), la semana de deload sin sesiones no cuenta como pausa.
+ * Solo mira semanas ya cerradas (la actual no) y deja de contar cuando el mesociclo ya habría terminado. Una semana de deload sin
+ * sesiones **no** cuenta como pausa en ningún modo (D-85): es el descanso, o sea el deload hecho (antes solo valía con "semana sin pesas", D-78,
+ * y en los otros modos el deload se corría una semana y volvía a tocar).
  */
-export function pausedWeeks(meso: Mesocycle, sessions: Pick<Session, 'date' | 'status'>[], today: ISODate, rules: Pick<Rules, 'deloadMode'> = DEFAULT_RULES): ISODate[] {
+export function pausedWeeks(meso: Mesocycle, sessions: Pick<Session, 'date' | 'status'>[], today: ISODate): ISODate[] {
   const withSession = new Set(sessions.filter((s) => s.status === 'finished').map((s) => weekStart(s.date)))
   const current = weekStart(today)
   const out: ISODate[] = []
@@ -33,7 +33,7 @@ export function pausedWeeks(meso: Mesocycle, sessions: Pick<Session, 'date' | 's
     if (withSession.has(w)) {
       if (inDeload) activeDeload++
       else active++
-    } else if (inDeload && rules.deloadMode === 'rest') activeDeload++ // semana sin pesas (D-78): es el descanso planificado, no una falta
+    } else if (inDeload) activeDeload++ // deload sin sesiones: es el descanso, no una falta
     else out.push(w)
   }
   return out
@@ -93,6 +93,16 @@ export function deloadWeight(ex: Pick<Exercise, 'unit' | 'barKg' | 'sledKg' | 'i
 /** Lunes de la semana en curso como inicio de un deload adelantado. */
 export function startDeloadNow(meso: Mesocycle, today: ISODate): Mesocycle {
   return { ...meso, deloadFrom: weekStart(today) }
+}
+
+/** Esta semana es normal (D-85): el deload pasa al lunes siguiente. Sirve para el deload adelantado y para el que tocaba por calendario. */
+export function postponeDeload(meso: Mesocycle, today: ISODate): Mesocycle {
+  return { ...meso, deloadFrom: addDays(weekStart(today), 7) }
+}
+
+/** ¿La semana de esa fecha es de deload, con las pausas del mesociclo? */
+export function isDeloadWeek(meso: Mesocycle, sessions: Pick<Session, 'date' | 'status'>[], date: ISODate): boolean {
+  return mesocycleWeek(meso, date, pausedWeeks(meso, sessions, date))?.isDeload ?? false
 }
 
 // ---------- Deload sugerido ----------
