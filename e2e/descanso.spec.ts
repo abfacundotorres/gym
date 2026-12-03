@@ -8,7 +8,7 @@ async function openPress(page: Page) {
   await page.locator('input[type=file]').setInputFiles(seed)
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press inclinado/ }).click()

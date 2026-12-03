@@ -12,7 +12,7 @@ async function importSeed(page: Page) {
 async function startThursday(page: Page) {
   await page.goto('./#/')
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await expect(page.getByRole('button', { name: 'Terminar sesión' })).toBeVisible()

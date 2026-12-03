@@ -22,7 +22,7 @@ test('offline: importar, registrar una sesión, recargar y que todo persista', a
 
   // Empezar el jueves (full body), sin readiness.
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press inclinado/ }).click()

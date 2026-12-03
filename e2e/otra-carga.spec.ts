@@ -8,7 +8,7 @@ test('otra carga: el sillón con discos se crea en la sesión, en kg totales, y 
   await page.locator('input[type=file]').setInputFiles(seed)
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Martes: Pierna A' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 2 (Pierna A)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Sillón extensor/ }).click()
