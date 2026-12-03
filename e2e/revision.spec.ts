@@ -27,7 +27,7 @@ test('revisión del bloque: variantes que hiciste y "rotar todas" con un toque',
   // Una sesión del jueves con la de máquina, terminada.
   await page.goto('./#/')
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Vuelos laterales/ }).click()

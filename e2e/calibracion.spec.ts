@@ -107,7 +107,7 @@ test('calibración: aplicar el rango cambia la sugerencia de la próxima sesión
   await press.getByRole('button', { name: 'Aplicar rango 7-12 a Press inclinado (mancuernas)' }).click()
   await page.goto('./#/')
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press inclinado/ }).click()

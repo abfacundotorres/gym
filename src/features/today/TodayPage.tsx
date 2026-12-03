@@ -6,6 +6,7 @@ import { getDB, SETTINGS_KEY } from '../../data/db'
 import { useRules } from '../../data/hooks'
 import { activeSession, discardSession, finishStaleSession, startSession } from '../../data/sessionRepo'
 import { comebackFor, daysOff, type Comeback } from '../../engine/comeback'
+import { dayLabel } from '../../engine/dayLabel'
 import { addDays, formatDDMM, toISODate, weekStart, weekdayOf, WEEKDAYS_ES } from '../../engine/dates'
 import { deloadSuggestion, mesocycleEnd, mesocycleWeek, pausedWeeks, type DeloadReason } from '../../engine/periodization'
 import { deloadThisWeek, dismissDeloadSuggestion, META_DELOAD_DISMISSED, postponeDeloadThisWeek, toggleSkipped } from '../../data/planRepo'
@@ -83,7 +84,7 @@ export function TodayPage() {
     for (let i = 1; i <= 7; i++) {
       const date = addDays(today, i)
       const p = data.planDays.find((x) => x.weekday === weekdayOf(date))
-      if (p) return { date, name: p.name }
+      if (p) return { date, name: dayLabel(p, data.planDays) }
     }
     return null
   })()
@@ -115,7 +116,7 @@ export function TodayPage() {
             </span>
           )}
         </div>
-        <h1 className="title mt-1.5 text-4xl">{plan?.name ?? 'Día libre'}</h1>
+        <h1 className="title mt-1.5 text-4xl">{plan ? dayLabel(plan, data.planDays) : 'Día libre'}</h1>
         {(week?.pausedWeeks || week?.isDeload) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             {week?.isDeload && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">deload</span>}
@@ -224,12 +225,12 @@ export function TodayPage() {
           {week && !week.isDeload && !showSuggestion && (
             <button className="w-full py-2 text-left text-sm text-slate-500" onClick={() => setBurnedOut(true)}>Me siento quemado</button>
           )}
-          <details className="text-sm">
-            <summary className="cursor-pointer py-2 text-slate-400">Hacer otro día</summary>
+          <details className="text-sm" open={!plan}>
+            <summary className="cursor-pointer py-2 text-slate-400">{plan ? 'Hacer otro día' : 'Elegí qué entrenar'}</summary>
             <div className="mt-2 grid gap-2">
               {data.planDays.map((p) => (
                 <Button key={p.id} variant={p.id === plan?.id ? 'primary' : 'secondary'} onClick={() => setPickedId(p.id)}>
-                  {p.name}
+                  {dayLabel(p, data.planDays)}
                 </Button>
               ))}
             </div>

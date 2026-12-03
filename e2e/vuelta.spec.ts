@@ -9,8 +9,7 @@ async function importAt(page: Page, iso: string) {
   await page.goto('./')
   await page.locator('input[type=file]').setInputFiles(seed)
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
-  await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
 }
 
@@ -76,8 +75,7 @@ test('vuelta: los días mínimos se cambian en Ajustes → Reglas, y "Restablece
 
   // Con 20 días mínimos, los 15 sin entrenar ya no son una pausa.
   await page.goto('./#/')
-  await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await expect(page.getByRole('button', { name: 'Omitir y empezar' })).toBeVisible()
   await expect(page.getByText(/Vuelta tras/)).toHaveCount(0)
@@ -88,8 +86,7 @@ test('vuelta: los días mínimos se cambian en Ajustes → Reglas, y "Restablece
   await page.getByRole('button', { name: 'Restablecer las reglas' }).click()
   await expect(page.getByRole('button', { name: 'Restablecer las reglas' })).toHaveCount(0)
   await page.goto('./#/')
-  await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await expect(page.getByRole('button', { name: 'Vuelta tras 15 días' })).toBeVisible()
 })

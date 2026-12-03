@@ -28,6 +28,7 @@ import { useWakeLock } from '../../lib/wakeLock'
 import { BottomBar } from '../../ui/BottomBar'
 import { Button } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
+import { OtherLoadPanel } from './OtherLoadPanel'
 import { SetEditor } from './SetEditor'
 import { WarmupPanel } from './WarmupPanel'
 import { SupersetPage } from './SupersetPage'
@@ -68,6 +69,7 @@ function ExerciseScreen() {
   }, [exerciseId])
   const [editing, setEditing] = useState<string | null>(null)
   const [swapping, setSwapping] = useState(false)
+  const [otherLoad, setOtherLoad] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   /** Índice de la serie recién guardada (para animarla) y aviso de récord. */
   const [fresh, setFresh] = useState<number | null>(null)
@@ -265,6 +267,19 @@ function ExerciseScreen() {
               </div>
             ) : (
               <Button className="w-full justify-start text-left" onClick={() => setSwapping(true)}>Ocupado → alternativa</Button>
+            )
+          )}
+          {!isCardio && item.sets.length === 0 && (
+            otherLoad ? (
+              <OtherLoadPanel
+                ex={ex}
+                planItem={planItem}
+                sessionId={session.id}
+                index={idx}
+                onDone={(to) => { setOtherLoad(false); setMenuOpen(false); navigate(`/sesion/${session.id}/${to}`, { replace: true }) }}
+              />
+            ) : (
+              <Button className="w-full justify-start text-left" onClick={() => setOtherLoad(true)}>Cargar de otra forma (discos, ladrillos…)</Button>
             )
           )}
           {!isCardio && (

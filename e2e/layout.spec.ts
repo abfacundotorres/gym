@@ -16,7 +16,7 @@ for (const [width, height] of [[375, 667], [320, 568]] as const) {
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     // Siempre el mismo día (el jueves): "el de hoy" cambia con el calendario y los domingos o días libres ni existe.
     await page.getByText('Hacer otro día').click()
-    await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+    await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
     await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Omitir y empezar' }).click()
     await expect(page.getByRole('button', { name: 'Terminar sesión' })).toBeVisible()

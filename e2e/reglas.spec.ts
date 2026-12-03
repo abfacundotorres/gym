@@ -25,7 +25,7 @@ async function deloadThisWeek(page: Page) {
 async function pressCard(page: Page) {
   await page.goto('./#/')
   await page.getByText('Hacer otro día').click()
-  await page.getByRole('button', { name: 'Jueves: Full body' }).click()
+  await page.getByRole('button', { name: 'Entrenamiento 3 (Full body)' }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press inclinado/ }).click()
