@@ -79,6 +79,21 @@ describe('doble progresión', () => {
     expect(r).toMatchObject({ status: 'insufficient', weight: 25, targets: [10, 10, 10] })
   })
 
+  it('una sola serie más pesada al final no cambia la base: se progresa desde el peso donde se completaron las series (D-88)', () => {
+    const r = recommend(bench, 3, [expo('d1', [W(25, 8), W(25, 8), W(25, 8), W(30, 5)])], { kgPerBrick: K })
+    expect(r).toMatchObject({ status: 'same', weight: 25, targets: [9, 9, 9] })
+  })
+
+  it('si ningún peso completa las series, sigue siendo el mayor (D-01): sin datos suficientes', () => {
+    const r = recommend(bench, 3, [expo('d1', [W(25, 9), W(25, 9), W(30, 6)])], { kgPerBrick: K })
+    expect(r).toMatchObject({ status: 'insufficient', weight: 30 })
+  })
+
+  it('con dos pesos que completan las series, el mayor', () => {
+    const r = recommend(bench, 2, [expo('d1', [W(25, 8), W(25, 8), W(27.5, 8), W(27.5, 8)])], { kgPerBrick: K })
+    expect(r).toMatchObject({ weight: 27.5 })
+  })
+
   it('aviso de fatiga con ≥2 series bajo el mínimo en dos exposiciones seguidas', () => {
     const h = [expo('d1', [W(25, 7), W(25, 6), W(25, 8)]), expo('d2', [W(25, 7), W(25, 7), W(25, 8)])]
     const r = recommend(bench, 3, h, { kgPerBrick: K })

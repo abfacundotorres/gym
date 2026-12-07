@@ -1,3 +1,4 @@
+import { soreExcluded } from './soreness'
 import type { Session, SessionItem } from './types'
 
 export interface ExerciseExposure {
@@ -10,7 +11,7 @@ export interface ExerciseExposure {
 
 /**
  * Exposiciones de una variante, de la más vieja a la más nueva (sin salteadas ni vacías).
- * Las sesiones de deload y las de vuelta tras una pausa se omiten salvo `includeDeload`: no son base de progresión, PRs ni tendencias (D-29, D-74).
+ * Las sesiones de deload y las de vuelta tras una pausa, y los ejercicios que se hicieron con agujetas de 2 o más (D-90), se omiten salvo `includeDeload`: no son base de progresión, PRs ni tendencias (D-29, D-74).
  */
 export function exposuresOf(sessions: Session[], exerciseId: string, opts: { before?: string; excludeSessionId?: string; includeDeload?: boolean } = {}): ExerciseExposure[] {
   const out: ExerciseExposure[] = []
@@ -19,6 +20,7 @@ export function exposuresOf(sessions: Session[], exerciseId: string, opts: { bef
     if ((s.deload || s.comebackDays != null) && !opts.includeDeload) continue
     if (opts.before && s.date > opts.before) continue
     for (const item of s.items) {
+      if (soreExcluded(item.sore) && !opts.includeDeload) continue
       if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0 })
     }
   }

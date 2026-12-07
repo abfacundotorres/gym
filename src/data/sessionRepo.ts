@@ -1,6 +1,7 @@
 import { isDeloadWeek, postponeDeload } from '../engine/periodization'
 import { newSessionItems } from '../engine/session'
 import { restBetween } from '../engine/rest'
+import { soreLevelFor, type SorenessMap } from '../engine/soreness'
 import { groupItems, ungroupItems } from '../engine/superset'
 import type { PlanDay, Readiness, Session, SessionItem, SetEntry } from '../engine/types'
 import type { ISODate } from '../engine/dates'
@@ -22,8 +23,15 @@ export async function startSession(
   deload = false,
   short = false,
   comebackDays?: number,
+  /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
+  today: { soreness?: SorenessMap; offDay?: boolean } = {},
 ): Promise<Session> {
+  const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined
   const items = newSessionItems(plan, short)
+  if (soreness) {
+    const exs = await db.exercises.bulkGet(items.map((i) => i.exerciseId))
+    items.forEach((it, i) => { const lvl = exs[i] ? soreLevelFor(exs[i]!, soreness) : undefined; if (lvl) it.sore = lvl })
+  }
   const s: Session = {
     id: `s-${date}-${newId().slice(0, 8)}`,
     date,
@@ -39,6 +47,8 @@ export async function startSession(
     ...(readiness ? { readiness } : {}),
     ...(deload ? { deload: true } : {}),
     ...(short ? { short: true } : {}),
+    ...(today.offDay ? { offDay: true } : {}),
+    ...(soreness ? { soreness } : {}),
     ...(comebackDays != null ? { comebackDays } : {}),
   }
   await db.sessions.add(s)
@@ -151,12 +161,14 @@ export async function discardSession(db: GymDB, sessionId: string): Promise<void
  */
 export async function swapExercise(db: GymDB, sessionId: string, index: number, toId: string): Promise<number> {
   let target = index
-  await db.transaction('rw', db.sessions, async () => {
+  await db.transaction('rw', db.sessions, db.exercises, async () => {
     const s = await db.sessions.get(sessionId)
     const it = s?.items[index]
     if (!s || !it) throw new Error('Sesión o ejercicio inexistente')
     const origin = it.swappedFrom ?? it.exerciseId
-    const fresh: SessionItem = { exerciseId: toId, sets: [], ...(origin !== toId ? { swappedFrom: origin } : {}) }
+    const toEx = s.soreness ? await db.exercises.get(toId) : undefined
+    const sore = toEx ? soreLevelFor(toEx, s.soreness) : undefined
+    const fresh: SessionItem = { exerciseId: toId, sets: [], ...(origin !== toId ? { swappedFrom: origin } : {}), ...(sore ? { sore } : {}) }
     const items = [...s.items]
     if (it.sets.length === 0) items[index] = fresh
     else {

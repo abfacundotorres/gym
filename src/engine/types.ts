@@ -137,6 +137,8 @@ export interface SessionItem {
   confidence?: Confidence
   /** Molestia o dolor que hubo en este ejercicio (D-52). */
   pain?: 'molestia' | 'dolor'
+  /** Agujetas en su músculo al empezar la sesión (D-90): 1 poco, 2 bastante, 3 mucho. Con 2 o más no es base de progresión. */
+  sore?: 1 | 2 | 3
   /** Superserie (D-66): los ejercicios con el mismo id se hacen juntos, en rondas. Sin campo = ejercicio suelto. */
   group?: string
 }
@@ -155,6 +157,10 @@ export interface Session {
   comebackDays?: number
   /** Se empezó con "poco tiempo hoy": sin ejercicios opcionales (D-53). */
   short?: boolean
+  /** Se llegó a duras penas (D-90): hoy no se suben cargas y se sugiere una serie menos. */
+  offDay?: boolean
+  /** Agujetas por músculo al empezar (D-90). Solo los músculos por los que se preguntó y marcaron algo. */
+  soreness?: Partial<Record<Muscle, 1 | 2 | 3>>
   note: string
   startedAt: number | null
   finishedAt: number | null
@@ -180,7 +186,7 @@ export interface Settings {
 
 export function defaultSettings(): Settings {
   const volumeTarget = {} as Record<Muscle, [number, number]>
-  for (const m of MUSCLES) volumeTarget[m] = [10, 20]
+  for (const m of MUSCLES) volumeTarget[m] = [6, 12]
   return { kgPerBrick: 4.2, restSecOverrides: {}, volumeTarget, theme: 'dark', lastBackupAt: null }
 }
 

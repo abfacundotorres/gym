@@ -1,5 +1,6 @@
 import type { Backup } from './schemas'
 import { getDB } from './db'
+import { migrateVolumeDefault } from './volumeDefaults'
 import { readRawBackup, snapshotBeforeMigration, type SnapshotResult } from './safety'
 
 export type BootResult =
@@ -26,6 +27,7 @@ export async function bootDatabase(now = Date.now()): Promise<BootResult> {
     const backup = snap.status === 'saved' ? snap.snapshot.backup : snap.status === 'failed' && snap.backup ? snap.backup : await readRawBackup().catch(() => null)
     return { ok: false, reason: 'open', error, backup }
   }
+  await migrateVolumeDefault(getDB())
   if (snap.status === 'failed') return { ok: false, reason: 'snapshot', error: snap.error, backup: snap.backup }
   return { ok: true }
 }

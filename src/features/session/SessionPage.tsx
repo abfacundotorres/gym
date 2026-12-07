@@ -76,7 +76,7 @@ export function SessionPage() {
 
   const currentEx = current ? exercises.get(current.it.exerciseId) : undefined
   const currentRec = current && currentEx && history && currentEx.unit !== 'minutes'
-    ? todaysRecommendation(currentEx, session, current.p, history, settings.kgPerBrick, rules).rec
+    ? todaysRecommendation(currentEx, session, current.p, history, settings.kgPerBrick, rules, current.it.sore).rec
     : null
 
   return (

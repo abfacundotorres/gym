@@ -53,7 +53,7 @@ export function SupersetPage() {
     const item = session.items[i]!
     const ex = exercises.get(item.exerciseId)!
     const planItem = plan?.items.find((p) => p.exerciseId === item.exerciseId || p.exerciseId === item.swappedFrom)
-    const { rec, previous } = todaysRecommendation(ex, session, planItem, history, K, rules)
+    const { rec, previous } = todaysRecommendation(ex, session, planItem, history, K, rules, item.sore)
     const { done, target, complete } = prog.items[i]!
     return { idx: i, item, ex, rec, previous, done, target, complete, defaults: nextSetDefaults(item.sets, rec), restSec: settings.restSecOverrides[ex.id] ?? ex.restSec }
   })
