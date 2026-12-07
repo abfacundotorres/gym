@@ -123,7 +123,7 @@ function ExerciseScreen() {
 
   const notDone = (it: (typeof session.items)[number]) => {
     const pi = plan?.items.find((p) => p.exerciseId === it.exerciseId || p.exerciseId === it.swappedFrom)
-    const target = pi ? sessionSets(session, pi.sets, rules) : 0
+    const target = pi ? sessionSets(session, pi.sets, rules, pi.exerciseId) : 0
     return !it.skipped && !(target > 0 && it.sets.filter((x) => x.type === 'W').length >= target)
   }
   const doneA = done.filter((x) => x.type === 'A').length
@@ -219,6 +219,8 @@ function ExerciseScreen() {
           <span className="rounded-full bg-raised px-2.5 py-1">{ex.range[0]}-{ex.range[1]} {isCardio ? 'min' : 'reps'}{ex.repsPerLeg && ' por pierna'}</span>
           {!isCardio && <span className="rounded-full bg-raised px-2.5 py-1">descanso {formatRest(restSec)}</span>}
         </div>
+        {planItem && session.setsDelta?.[planItem.exerciseId] === 1 && <p className="text-xs text-slate-400">Hoy una serie más que el plan: el pump y la carga de la última vez, y cómo llegás hoy, lo permiten.</p>}
+        {planItem && session.setsDelta?.[planItem.exerciseId] === -1 && <p className="text-xs text-slate-400">Hoy una serie menos que el plan: la carga venía pesada y hoy llegás cansado.</p>}
         {fewer && plannedSets > reducedSets(plannedSets) && <p className="text-xs text-slate-400">Hoy podés dejarlo en {reducedSets(plannedSets)} series.</p>}
         {inProgress && variants.length > 1 && (
           <div role="group" aria-label="Variante" className="flex flex-wrap gap-1.5 pt-1">
