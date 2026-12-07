@@ -6,10 +6,13 @@ import { useExerciseMap } from '../../data/hooks'
 import { createVariant } from '../../data/exerciseRepo'
 import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemSets } from '../../data/planRepo'
 import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
+import { MAX_SESSION_SETS, distributionIssues } from '../../engine/distribution'
+import { num } from '../../engine/format'
 import { planChanges } from '../../engine/nextBlock'
 import { deloadStart, mesocycleEnd, mesocycleWeek, pausedWeeks } from '../../engine/periodization'
 import { PHASE_HINT, PHASE_LABEL } from '../../engine/phase'
 import { variantLabel } from '../../engine/variants'
+import { MUSCLE_LABELS } from '../../engine/types'
 import type { Exercise, Mesocycle, PlanItem, Unit } from '../../engine/types'
 import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { Chip, Stepper } from '../../ui/Stepper'
@@ -32,6 +35,7 @@ export function PlanPage() {
   const { meso } = data
   const paused = meso ? pausedWeeks(meso, data.sessions, today) : []
   const week = meso ? mesocycleWeek(meso, today, paused) : null
+  const issues = distributionIssues(data.planDays, exercises)
 
   return (
     <section className="space-y-6">
@@ -93,6 +97,19 @@ export function PlanPage() {
       </div>
 
       <ZonePlanSection planDays={data.planDays} exercises={exercises} />
+
+      {issues.length > 0 && (
+        <div role="note" aria-label="Reparto del plan" className="space-y-1 rounded-2xl bg-surface p-3 text-xs text-slate-400">
+          <p className="eyebrow text-slate-400">Reparto de la semana</p>
+          {issues.map((i) => (
+            <p key={i.kind === 'low_frequency' ? `f-${i.muscle}` : `h-${i.muscle}-${i.dayId}`}>
+              {i.kind === 'low_frequency'
+                ? `${MUSCLE_LABELS[i.muscle]}: ${num(i.weekly)} series en un solo día. Repartirlas en 2 días suele rendir más.`
+                : `${MUSCLE_LABELS[i.muscle]} en ${i.dayName}: ${num(i.sets)} series en un día. Pasadas las ${MAX_SESSION_SETS}, cada serie rinde menos y cansa más.`}
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <h2 className="eyebrow text-slate-400">Ejercicios del plan</h2>

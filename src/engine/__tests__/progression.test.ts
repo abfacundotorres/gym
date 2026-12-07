@@ -5,7 +5,7 @@ import { seedToData } from '../../data/seedImport'
 import { epley, exposureMetrics } from '../e1rm'
 import { exposuresOf, type ExerciseExposure } from '../history'
 import { findPRs } from '../prs'
-import { recommend } from '../progression'
+import { SPIKE_REPS, isSpike, recommend } from '../progression'
 import { trendOf } from '../stagnation'
 import type { Exercise, SetEntry } from '../types'
 import { exclusionReason, validSets } from '../validity'
@@ -174,5 +174,39 @@ describe('e1RM, PRs y estancamiento', () => {
   it('e1RM en baja dos veces seguidas → regresión', () => {
     const h = [expo('d1', [W(50, 10)]), expo('d2', [W(50, 9)]), expo('d3', [W(50, 8)])]
     expect(trendOf(ex, h, K).trend).toBe('regressing')
+  })
+})
+
+describe('pico de reps entre dos sesiones (D-94)', () => {
+  const ex = { unit: 'per_hand', barKg: 0, sledKg: 0, increment: 1, range: [8, 12] as [number, number] } as const
+  const h = (a: number[], b: number[], wa = 20, wb = 20) => [expo('2026-11-02', a.map((r) => W(wa, r))), expo('2026-11-05', b.map((r) => W(wb, r)))]
+  const opt = { kgPerBrick: K }
+  it('constante', () => expect(SPIKE_REPS).toBe(3))
+  it('todas las series subieron 3 o más con el mismo peso: no suma rep, repite', () => {
+    const r = recommend(ex, 3, h([8, 8, 8], [11, 11, 11]), opt)
+    expect(r).toMatchObject({ status: 'same', weight: 20, targets: [11, 11, 11], note: 'spike' })
+  })
+  it('un pico que llega al tope no sube de peso: repetir para confirmar', () => {
+    const r = recommend(ex, 3, h([9, 9, 9], [12, 12, 12]), opt)
+    expect(r).toMatchObject({ status: 'same', weight: 20, targets: [12, 12, 12], note: 'spike' })
+    // confirmado (dos veces al tope): ahí sí sube
+    const again = recommend(ex, 3, [...h([9, 9, 9], [12, 12, 12]), expo('2026-11-09', [12, 12, 12].map((r) => W(20, r)))], opt)
+    expect(again).toMatchObject({ status: 'increase', weight: 21 })
+  })
+  it('un salto de 2, o de 3 solo en alguna serie, es progreso normal', () => {
+    expect(recommend(ex, 3, h([8, 8, 8], [10, 10, 10]), opt)).toMatchObject({ targets: [11, 11, 11] })
+    expect(recommend(ex, 3, h([8, 8, 8], [11, 9, 9]), opt).note).toBeUndefined()
+  })
+  it('con otro peso la sesión anterior no es comparable', () => {
+    expect(recommend(ex, 3, h([6, 6, 6], [10, 10, 10], 17.5, 20), opt).note).toBeUndefined()
+  })
+  it('el pico gana sobre "sumá hasta 2 reps" por RIR', () => {
+    const e2 = [expo('2026-11-02', [8, 8, 8].map((r) => W(20, r))), expo('2026-11-05', [11, 11, 11].map((r, i) => W(20, r, i === 2 ? { rir: 4 } : {})))]
+    expect(recommend(ex, 3, e2, opt)).toMatchObject({ targets: [11, 11, 11], note: 'spike' })
+  })
+  it('isSpike pide al menos 2 series comparables', () => {
+    const v = (reps: number[]) => reps.map((r) => ({ set: W(20, r), weight: 20, reps: r })) as never
+    expect(isSpike(v([11]), v([8]))).toBe(false)
+    expect(isSpike(v([11, 11]), v([8, 8]))).toBe(true)
   })
 })
