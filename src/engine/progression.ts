@@ -1,3 +1,4 @@
+import { RIR_EASY_GAP, RIR_HARD_GAP, rirGap } from './effort'
 import { comparableKg } from './load'
 import { deloadWeight } from './periodization'
 import type { Exercise } from './types'
@@ -22,7 +23,7 @@ export interface Recommendation {
   /** Día de sueño/energía bajos: se mantiene el peso y no se suma rep ni carga (D-49). */
   held?: boolean
   /** Uso del RIR (D-51): repetir porque llegaste al tope sin reservas, o sumar hasta 2 reps porque te sobró. */
-  note?: 'rir_defer' | 'rir_fast'
+  note?: 'rir_defer' | 'rir_fast' | 'rir_hold'
   /** Molestia o dolor en la última exposición (D-52). */
   pain?: 'molestia' | 'dolor'
 }
@@ -69,6 +70,9 @@ function baseRecommend(
   const prev = history.at(-2)
   // RIR de la última serie efectiva al peso de trabajo (D-51); sin dato = sin efecto.
   const lastRir = work.at(-1)?.set.rir
+  // Contra la meta de esa sesión (D-91): sin meta se usa el criterio de antes (3 o más de reserva = sobró).
+  const gap = rirGap(lastRir, last.targetRir)
+  const tooHard = gap != null && gap <= RIR_HARD_GAP
   const prevWork = prev ? validSets(prev.item).filter((v) => v.weight === ww) : []
   const prevAtCap = prevWork.length >= targetSets && prevWork.slice(0, targetSets).every((v) => v.reps >= cap)
   const fatigue = belowMin(valid, min) >= 2 && !!prev && belowMin(validSets(prev.item), min) >= 2
@@ -91,7 +95,7 @@ function baseRecommend(
   }
 
   const allAtCap = work.slice(0, targetSets).every((v) => v.reps >= cap)
-  if (allAtCap && !extended && lastRir === 0 && !prevAtCap) {
+  if (allAtCap && !extended && (lastRir === 0 || tooHard) && !prevAtCap) {
     // Primera vez que llegás al tope y fue al fallo: repetí para llegar con margen. Si lo repetís, se sube.
     return {
       status: 'same',
@@ -100,7 +104,7 @@ function baseRecommend(
       fatigue: false,
       repCap: cap,
       note: 'rir_defer',
-      message: 'Mismo peso: llegaste al tope sin reservas',
+      message: tooHard && lastRir !== 0 ? 'Mismo peso: llegaste al tope más cerca del fallo que la meta' : 'Mismo peso: llegaste al tope sin reservas',
       basedOn: last.date,
     }
   }
@@ -128,20 +132,23 @@ function baseRecommend(
       basedOn: last.date,
     }
   }
-  const fast = !fatigue && lastRir != null && lastRir >= 3
+  const fast = !fatigue && lastRir != null && (gap != null ? gap >= RIR_EASY_GAP : lastRir >= 3)
+  const hold = !fatigue && !fast && tooHard
   return {
     status: 'same',
     weight: ww,
-    targets: Array.from({ length: targetSets }, (_, i) => Math.min(cap, repsFor(i)! + (fast ? 2 : 1))),
+    targets: Array.from({ length: targetSets }, (_, i) => Math.min(cap, repsFor(i)! + (fast ? 2 : hold ? 0 : 1))),
     fatigue,
     ...(extended ? { bigJumpPct: Math.round(big * 100) } : {}),
-    ...(fast ? { note: 'rir_fast' as const } : {}),
+    ...(fast ? { note: 'rir_fast' as const } : hold ? { note: 'rir_hold' as const } : {}),
     repCap: cap,
     message: fatigue
       ? 'Mismo peso. Dos sesiones flojas: considerá bajar 5-10 % o revisar la fatiga.'
       : fast
         ? 'Mismo peso, sumá hasta 2 reps'
-        : 'Mismo peso, sumá una rep',
+        : hold
+          ? 'Mismo peso y reps: terminaste más cerca del fallo que la meta'
+          : 'Mismo peso, sumá una rep',
     basedOn: last.date,
   }
 }

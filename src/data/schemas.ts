@@ -153,6 +153,7 @@ const session = z.object({
   short: z.boolean().optional(),
   /** Opcionales (D-90): llegó a duras penas, y agujetas por músculo al empezar. */
   offDay: z.boolean().optional(),
+  targetRir: z.number().int().min(0).max(5).optional(),
   soreness: z.partialRecord(muscle, z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   note: z.string(),
   startedAt: z.number().nullable(),

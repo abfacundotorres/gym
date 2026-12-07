@@ -159,6 +159,8 @@ export interface Session {
   short?: boolean
   /** Se llegó a duras penas (D-90): hoy no se suben cargas y se sugiere una serie menos. */
   offDay?: boolean
+  /** RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque o en deload). */
+  targetRir?: number
   /** Agujetas por músculo al empezar (D-90). Solo los músculos por los que se preguntó y marcaron algo. */
   soreness?: Partial<Record<Muscle, 1 | 2 | 3>>
   note: string

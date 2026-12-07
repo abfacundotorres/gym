@@ -67,6 +67,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `short?` | boolean | se empezó con "poco tiempo hoy" (sin ejercicios opcionales) |
 | `offDay?` | boolean | se llegó a duras penas (D-90): ese día no se suben cargas |
 | `soreness?` | objeto músculo → 1, 2 o 3 | agujetas al empezar (D-90): 1 poco, 2 bastante, 3 mucho. Solo los músculos que se marcaron |
+| `targetRir?` | entero 0 a 5 | RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque, deload o vuelta tras una pausa) |
 | `comebackDays?` | entero ≥ 1 | sesión de vuelta tras una pausa (D-74): los días sin entrenar al empezar. Menos series y carga; no es base de progresión. Un backup anterior no lo trae y se lee igual |
 | `note` | string | |
 | `startedAt`, `finishedAt` | number\|null | null en datos importados |
