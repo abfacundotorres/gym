@@ -24,7 +24,7 @@ export async function startSession(
   short = false,
   comebackDays?: number,
   /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
-  today: { soreness?: SorenessMap; offDay?: boolean } = {},
+  today: { soreness?: SorenessMap; offDay?: boolean; targetRir?: number | null } = {},
 ): Promise<Session> {
   const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined
   const items = newSessionItems(plan, short)
@@ -48,6 +48,7 @@ export async function startSession(
     ...(deload ? { deload: true } : {}),
     ...(short ? { short: true } : {}),
     ...(today.offDay ? { offDay: true } : {}),
+    ...(today.targetRir != null && !deload && comebackDays == null ? { targetRir: today.targetRir } : {}),
     ...(soreness ? { soreness } : {}),
     ...(comebackDays != null ? { comebackDays } : {}),
   }

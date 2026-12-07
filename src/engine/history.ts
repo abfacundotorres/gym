@@ -7,6 +7,8 @@ export interface ExerciseExposure {
   item: SessionItem
   /** Hora de inicio de la sesión (ms), para ordenar sesiones del mismo día. */
   at?: number
+  /** RIR objetivo que tenía esa sesión (D-91). */
+  targetRir?: number
 }
 
 /**
@@ -21,7 +23,7 @@ export function exposuresOf(sessions: Session[], exerciseId: string, opts: { bef
     if (opts.before && s.date > opts.before) continue
     for (const item of s.items) {
       if (soreExcluded(item.sore) && !opts.includeDeload) continue
-      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0 })
+      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0, ...(s.targetRir != null ? { targetRir: s.targetRir } : {}) })
     }
   }
   return out.sort((a, b) =>

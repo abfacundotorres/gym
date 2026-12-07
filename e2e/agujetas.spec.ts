@@ -38,3 +38,15 @@ test('cansancio: "vengo a duras penas" avisa que hoy no se suben cargas', async 
   await page.getByRole('link', { name: /Press banca plano/ }).click()
   await expect(page.getByText('Hoy podés dejarlo en 2 series.')).toBeVisible()
 })
+
+// El reloj es la semana 4 de un bloque de 5 semanas de acumulación: la meta de esa semana es dejar 2 en reserva.
+test('meta de esfuerzo: Hoy muestra la de la semana, queda en la sesión y se recuerda en el ejercicio', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect(page.getByText(/Esta semana:\s*dejá 2 en reserva/)).toBeVisible()
+  await page.getByRole('button', { name: 'Empezar' }).click()
+  await page.getByRole('button', { name: 'Omitir y empezar' }).click()
+  await page.getByRole('link', { name: /Press banca plano/ }).click()
+  await expect(page.getByText(/Meta de esfuerzo: dejá 2 en reserva/)).toBeVisible()
+})

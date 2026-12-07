@@ -7,6 +7,7 @@ import { useRules } from '../../data/hooks'
 import { activeSession, discardSession, finishStaleSession, startSession } from '../../data/sessionRepo'
 import { comebackFor, daysOff, type Comeback } from '../../engine/comeback'
 import { dayLabel } from '../../engine/dayLabel'
+import { rirText, targetRir } from '../../engine/effort'
 import { addDays, formatDDMM, toISODate, weekStart, weekdayOf, WEEKDAYS_ES } from '../../engine/dates'
 import { deloadSuggestion, mesocycleEnd, mesocycleWeek, pausedWeeks, type DeloadReason } from '../../engine/periodization'
 import { deloadThisWeek, dismissDeloadSuggestion, META_DELOAD_DISMISSED, postponeDeloadThisWeek, toggleSkipped } from '../../data/planRepo'
@@ -96,7 +97,8 @@ export function TodayPage() {
   const comeback = comebackFor(daysOff(data.allSessions, today), rules)
 
   async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean } = {}) {
-    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, how)
+    const rir = week && !week.isDeload && data!.meso ? targetRir(week.week, data!.meso.accumulationWeeks) : null
+    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, { ...how, targetRir: rir })
     navigate(`/sesion/${s.id}`)
   }
 
@@ -118,6 +120,9 @@ export function TodayPage() {
           )}
         </div>
         <h1 className="title mt-1.5 text-4xl">{plan ? dayLabel(plan, data.planDays) : 'Día libre'}</h1>
+        {week && !week.isDeload && data.meso && targetRir(week.week, data.meso.accumulationWeeks) != null && (
+          <p className="mt-2 text-sm text-slate-300">Esta semana: <span className="font-semibold">{rirText(targetRir(week.week, data.meso.accumulationWeeks)!)}</span> en cada serie.</p>
+        )}
         {(week?.pausedWeeks || week?.isDeload) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             {week?.isDeload && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">deload</span>}

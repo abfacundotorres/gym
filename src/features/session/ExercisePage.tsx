@@ -6,6 +6,7 @@ import { useActiveZones, useExerciseMap, useRules, useSettings } from '../../dat
 import { addSet, deleteSet, setItemNote, setItemPain, setSkipped, swapExercise, updateSet } from '../../data/sessionRepo'
 import { familyReference, planVariants, variantLabel, variantOptions } from '../../engine/variants'
 import { formatDDMM } from '../../engine/dates'
+import { rirText } from '../../engine/effort'
 import { formatLoad } from '../../engine/load'
 import { formatRest } from '../../engine/format'
 import { formatSet, lastExposure } from '../../engine/session'
@@ -311,7 +312,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} sore={item.sore} />
+        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} sore={item.sore} targetRir={session.targetRir} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
@@ -494,8 +495,9 @@ function ItemNote({ initial, onSave }: { initial: string; onSave: (n: string) =>
 
 /** Recomendación de hoy en grande + última vez, en una sola tarjeta. */
 function TodayCard({
-  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, sore,
+  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, sore, targetRir,
 }: {
+  targetRir: number | undefined
   holdReason: 'low' | 'offDay' | 'sore' | null
   sore: 1 | 2 | 3 | undefined
   rec: Recommendation
@@ -544,7 +546,9 @@ function TodayCard({
       )}
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
       {rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
-      {rec.note === 'rir_fast' && <p className={note}>Te sobraron 3 o más en la última serie: probá sumar hasta 2 reps.</p>}
+      {rec.note === 'rir_hold' && <p className={note}>La última vez terminaste más cerca del fallo que la meta: repetí el peso y las reps, y dejá más en reserva.</p>}
+      {targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
+      {rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}
       {rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
       {rec.held && holdReason === 'offDay' && <p className={note}>Venís cansado: hoy no se suben cargas.</p>}
       {holdReason === 'sore' && sore && (
