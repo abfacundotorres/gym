@@ -3,7 +3,7 @@ import { newSessionItems } from '../engine/session'
 import { restBetween } from '../engine/rest'
 import { soreLevelFor, type SorenessMap } from '../engine/soreness'
 import { groupItems, ungroupItems } from '../engine/superset'
-import type { PlanDay, Readiness, Session, SessionItem, SetEntry } from '../engine/types'
+import type { Muscle, MuscleFeedback, PlanDay, Readiness, Session, SessionItem, SetEntry } from '../engine/types'
 import type { ISODate } from '../engine/dates'
 import type { GymDB } from './db'
 
@@ -179,6 +179,20 @@ export async function swapExercise(db: GymDB, sessionId: string, index: number, 
     await db.sessions.put({ ...s, items, exerciseIds: [...new Set(items.map((i) => i.exerciseId))] })
   })
   return target
+}
+
+/** Guarda (o saca, con `value` null) una respuesta de pump o de carga de un músculo en la sesión (D-92). */
+export async function setFeedback(db: GymDB, sessionId: string, muscle: Muscle, field: 'pump' | 'work', value: 1 | 2 | 3 | null): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(sessionId)
+    if (!s) throw new Error('Sesión inexistente')
+    const { [field]: _old, ...rest } = s.feedback?.[muscle] ?? {}
+    const next: MuscleFeedback = value ? { ...rest, [field]: value } : rest
+    const { [muscle]: _m, ...others } = s.feedback ?? {}
+    const feedback = Object.keys(next).length ? { ...others, [muscle]: next } : others
+    const { feedback: _f, ...base } = s
+    await db.sessions.put(Object.keys(feedback).length ? { ...base, feedback } : base)
+  })
 }
 
 /** Marca o desmarca molestia o dolor en el ejercicio (D-52). */

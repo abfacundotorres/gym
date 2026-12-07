@@ -145,6 +145,9 @@ export interface SessionItem {
 
 export interface Readiness { sleep: number; energy: number }
 
+/** Cómo fue el músculo en una sesión (D-92): pump 1 poco, 2 bien, 3 mucho; carga 1 fácil, 2 justa, 3 pesada. */
+export interface MuscleFeedback { pump?: 1 | 2 | 3; work?: 1 | 2 | 3 }
+
 export interface Session {
   id: string
   date: ISODate
@@ -161,6 +164,8 @@ export interface Session {
   offDay?: boolean
   /** RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque o en deload). */
   targetRir?: number
+  /** Pump y carga por músculo, respondidos al terminar (D-92). Solo lo que se contestó. */
+  feedback?: Partial<Record<Muscle, MuscleFeedback>>
   /** Agujetas por músculo al empezar (D-90). Solo los músculos por los que se preguntó y marcaron algo. */
   soreness?: Partial<Record<Muscle, 1 | 2 | 3>>
   note: string

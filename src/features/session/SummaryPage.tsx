@@ -14,6 +14,8 @@ import { MUSCLE_LABELS, type Muscle } from '../../engine/types'
 import { volumeByMuscle } from '../../engine/volume'
 import { copyText } from '../../lib/clipboard'
 import { Button, Card, LINK_BUTTON } from '../../ui/Button'
+import { FeedbackCard } from './FeedbackCard'
+import { feedbackMuscles } from '../../engine/feedback'
 import { useSessionData } from './useSessionData'
 
 export function SummaryPage() {
@@ -56,6 +58,7 @@ export function SummaryPage() {
           <div className="text-xs text-slate-400">ejercicios del plan</div>
         </Card>
       </div>
+      {session.status === 'finished' && <FeedbackCard session={session} muscles={feedbackMuscles(session, exercises)} />}
       {rir.total > 0 && rir.withRir < rir.total && (
         <p role="status" className="px-1 text-sm text-slate-400">
           RIR cargado en {rir.withRir} de {rir.total} {rir.total === 1 ? 'ejercicio' : 'ejercicios'}. Con el RIR, los avisos de fallo y la progresión son más precisos.
