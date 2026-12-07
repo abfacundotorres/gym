@@ -548,6 +548,7 @@ function TodayCard({
       )}
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
       {rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
+      {rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
       {rec.note === 'rir_hold' && <p className={note}>La última vez terminaste más cerca del fallo que la meta: repetí el peso y las reps, y dejá más en reserva.</p>}
       {targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
       {rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}

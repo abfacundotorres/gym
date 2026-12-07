@@ -65,3 +65,26 @@ test('plan: crear un ejercicio nuevo desde el día y que quede en el plan y en E
   await expect(page.getByRole('heading', { name: 'Remo unilateral (mancuerna)' })).toBeVisible()
   await expect(page.getByText('Usado en 0 sesiones')).toBeVisible()
 })
+
+test('plan: avisa cuando un músculo junta más de 10 series en un día y deja de avisar al bajarlas', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect(page.getByText('Hacer otro día')).toBeVisible()
+  await page.goto('./#/plan')
+  const aviso = page.getByRole('note', { name: 'Reparto del plan' })
+  await expect(aviso).toHaveCount(0) // el plan de partida está bien repartido
+
+  // Pecho en el primer día: press plano (3) sube a 8 y se suma el press inclinado (3 más): 11 series.
+  const banca = page.locator('li', { hasText: 'Press banca plano' }).first()
+  for (let i = 0; i < 5; i++) await banca.getByRole('button', { name: 'Más Series' }).click()
+  await page.getByRole('button', { name: 'Editar ejercicios' }).click()
+  await page.getByRole('button', { name: '+ Agregar ejercicio' }).first().click()
+  await page.getByRole('textbox', { name: 'Buscar ejercicio' }).fill('inclinado')
+  await page.getByRole('button', { name: /^\+ Press inclinado/ }).first().click()
+  await expect(aviso).toContainText(/Pecho en Lunes: Torso: \d+ series en un día/)
+
+  await banca.getByRole('button', { name: 'Menos Series' }).click()
+  await banca.getByRole('button', { name: 'Menos Series' }).click()
+  await expect(aviso).toHaveCount(0)
+})
