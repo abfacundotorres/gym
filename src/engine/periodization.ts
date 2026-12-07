@@ -6,9 +6,9 @@ import { promoteVariant } from './nextBlock'
 import { phaseVolumeTarget } from './phase'
 import { findPRs, type PR } from './prs'
 import { trendOf, type Trend } from './stagnation'
-import type { Exercise, Mesocycle, Muscle, Phase, PlanDay, PlanItem, Session, SessionItem, Settings } from './types'
+import type { Exercise, Mesocycle, Muscle, Phase, PlanDay, PlanItem, Session, Settings } from './types'
 import { volumeByMuscle } from './volume'
-import { validSets } from './validity'
+import { setsAtOneWeight } from './validity'
 
 // ---------- Semanas ----------
 
@@ -227,13 +227,6 @@ export const MAX_ADDED_SETS = 2
 /** La revisión nunca propone pasar de acá: con 3 días y carga pesada, más series por ejercicio no se recuperan (D-89). */
 export const MAX_PROPOSED_SETS = 3
 
-/** Series efectivas completadas a un mismo peso en una exposición (el peso con más series). */
-function workingSetCount(item: Pick<SessionItem, 'sets' | 'confidence'>): number {
-  const counts = new Map<number, number>()
-  for (const v of validSets(item)) counts.set(v.weight, (counts.get(v.weight) ?? 0) + 1)
-  return Math.max(0, ...counts.values())
-}
-
 export function reviewMesocycle(
   meso: Mesocycle,
   allSessions: Session[],
@@ -330,7 +323,7 @@ export function reviewMesocycle(
       // Las dos últimas veces tienen que haber completado las series que tenía el plan durante el bloque (no las de la plantilla).
       const had = planDays.flatMap((d) => d.items).find((i) => i.exerciseId === it.exerciseId)?.sets ?? it.sets
       const last2 = exposuresOf(finishedAll, it.exerciseId).slice(-2)
-      return last2.length === 2 && last2.every((e) => workingSetCount(e.item) >= had)
+      return last2.length === 2 && last2.every((e) => setsAtOneWeight(e.item) >= had)
     }
     const additions: Proposal[] = []
     const added = new Set<string>()

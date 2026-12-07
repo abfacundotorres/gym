@@ -8,13 +8,18 @@ import { progressionWeight, validSets } from '../../engine/validity'
 import { readinessLevel, suggestFewerSets } from '../../engine/readiness'
 import type { Exercise, PlanItem, Session } from '../../engine/types'
 
+/** Reps objetivo para `n` series a partir de las de la progresión: las que faltan repiten la última, las que sobran se descartan. */
+export function fitTargets(targets: number[], n: number): number[] {
+  return Array.from({ length: n }, (_, i) => targets[i] ?? targets.at(-1)!)
+}
+
 /**
  * Recomendación de hoy para un ejercicio de la sesión: series planificadas, deload, día bajo y progresión.
  * Una sola fuente para la pantalla del ejercicio y la lista de la sesión.
  */
 export function todaysRecommendation(
   ex: Exercise,
-  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay'>,
+  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta'>,
   planItem: PlanItem | undefined,
   history: Session[],
   kgPerBrick: number,
@@ -33,13 +38,16 @@ export function todaysRecommendation(
   const holdReason: 'low' | 'offDay' | 'sore' | null = !lowDay ? null : soreToday != null ? 'sore' : offDay ? 'offDay' : 'low'
   const fewer = !reduced && (suggestFewerSets(session.readiness, session.short) || offDay || soreToday === 3)
   const fullSets = planItem?.sets ?? 3
-  const plannedSets = sessionSets(session, fullSets, rules)
+  const plannedSets = sessionSets(session, fullSets, rules, planItem?.exerciseId)
+  // La progresión se decide con las series del plan, no con la de más o de menos de hoy (D-93): si no, una serie extra hoy se leería como "sin datos suficientes".
+  const progressionSets = sessionSets({ ...(session.deload ? { deload: true } : {}), ...(session.comebackDays != null ? { comebackDays: session.comebackDays } : {}) }, fullSets, rules)
   const previous: ExerciseExposure[] = exposuresOf(history, ex.id, { before: session.date, excludeSessionId: session.id })
   const soreLoad = soreFactor(soreToday)
   const holdMessage = holdReason === 'sore'
     ? soreLoad ? `Agujetas: hoy ${soreLoad === 0.95 ? '5' : '10'} % menos de carga, mismas reps` : 'Agujetas: hoy no se suben cargas'
     : holdReason === 'offDay' ? 'Hoy mantené el peso: venís cansado' : undefined
-  const baseRec = recommend(ex, reduced ? fullSets : plannedSets, previous, { kgPerBrick, range: planItem?.rangeOverride, hold: lowDay, ...(holdMessage ? { holdMessage } : {}) })
+  const progressed = recommend(ex, reduced ? fullSets : progressionSets, previous, { kgPerBrick, range: planItem?.rangeOverride, hold: lowDay, ...(holdMessage ? { holdMessage } : {}) })
+  const baseRec = !reduced && progressed.targets.length > 0 && progressed.targets.length !== plannedSets ? { ...progressed, targets: fitTargets(progressed.targets, plannedSets) } : progressed
   let rec: Recommendation = baseRec
   if (!reduced && soreLoad && baseRec.held && baseRec.weight != null) {
     // Agujetas de 2 o más: se mantienen las reps de la última vez con menos carga (la sesión no es base de progresión).

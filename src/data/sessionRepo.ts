@@ -1,5 +1,6 @@
 import { isDeloadWeek, postponeDeload } from '../engine/periodization'
 import { newSessionItems } from '../engine/session'
+import { rampDelta } from '../engine/ramp'
 import { restBetween } from '../engine/rest'
 import { soreLevelFor, type SorenessMap } from '../engine/soreness'
 import { groupItems, ungroupItems } from '../engine/superset'
@@ -24,13 +25,25 @@ export async function startSession(
   short = false,
   comebackDays?: number,
   /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
-  today: { soreness?: SorenessMap; offDay?: boolean; targetRir?: number | null } = {},
+  today: { soreness?: SorenessMap; offDay?: boolean; targetRir?: number | null; rampWeek?: number | null } = {},
 ): Promise<Session> {
   const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined
   const items = newSessionItems(plan, short)
   if (soreness) {
     const exs = await db.exercises.bulkGet(items.map((i) => i.exerciseId))
     items.forEach((it, i) => { const lvl = exs[i] ? soreLevelFor(exs[i]!, soreness) : undefined; if (lvl) it.sore = lvl })
+  }
+  // Series de hoy según cómo viene cada músculo (D-93): se deciden acá y quedan fijas en la sesión.
+  const setsDelta: Record<string, 1 | -1> = {}
+  if (today.rampWeek != null && !deload && comebackDays == null) {
+    const finished = await db.sessions.where('status').equals('finished').toArray()
+    for (const pi of plan.items) {
+      const it = items.find((i) => i.exerciseId === pi.exerciseId)
+      const ex = it ? await db.exercises.get(pi.exerciseId) : undefined
+      if (!it || !ex) continue
+      const d = rampDelta({ ex, planned: pi.sets, week: today.rampWeek, sessions: finished, today: date, ...(it.sore ? { sore: it.sore } : {}), ...(today.offDay ? { offDay: true } : {}) })
+      if (d) setsDelta[pi.exerciseId] = d
+    }
   }
   const s: Session = {
     id: `s-${date}-${newId().slice(0, 8)}`,
@@ -48,6 +61,7 @@ export async function startSession(
     ...(deload ? { deload: true } : {}),
     ...(short ? { short: true } : {}),
     ...(today.offDay ? { offDay: true } : {}),
+    ...(Object.keys(setsDelta).length ? { setsDelta } : {}),
     ...(today.targetRir != null && !deload && comebackDays == null ? { targetRir: today.targetRir } : {}),
     ...(soreness ? { soreness } : {}),
     ...(comebackDays != null ? { comebackDays } : {}),

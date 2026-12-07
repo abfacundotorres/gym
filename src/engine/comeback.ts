@@ -46,10 +46,11 @@ export function comebackSets(planned: number, c: Comeback): number {
  * Series que se hacen hoy por ejercicio: las planificadas, o menos en deload y en una sesión de vuelta. Si coinciden, gana
  * la reducción más fuerte (no se suman).
  */
-export function sessionSets(session: { deload?: boolean; comebackDays?: number }, planned: number, rules: Rules = DEFAULT_RULES): number {
+export function sessionSets(session: { deload?: boolean; comebackDays?: number; setsDelta?: Record<string, number> }, planned: number, rules: Rules = DEFAULT_RULES, exerciseId?: string): number {
   const cb = comebackFor(session.comebackDays, rules)
-  const a = session.deload ? deloadSets(planned) : planned
-  return cb ? Math.min(a, comebackSets(planned, cb)) : a
+  const adjusted = planned + (exerciseId ? (session.setsDelta?.[exerciseId] ?? 0) : 0) // D-93: el ajuste por cómo viene el músculo
+  const a = session.deload ? deloadSets(adjusted) : adjusted
+  return cb ? Math.min(a, comebackSets(adjusted, cb)) : a
 }
 
 /** Factor de carga de hoy: el deload (según el modo) y la vuelta no se suman, gana el más bajo. */

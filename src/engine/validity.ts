@@ -47,6 +47,13 @@ export function validSets(item: Pick<SessionItem, 'sets' | 'confidence'>): Valid
   return out
 }
 
+/** Series efectivas completadas a un mismo peso en una exposición (el peso con más series). */
+export function setsAtOneWeight(item: Pick<SessionItem, 'sets' | 'confidence'>): number {
+  const counts = new Map<number, number>()
+  for (const v of validSets(item)) counts.set(v.weight, (counts.get(v.weight) ?? 0) + 1)
+  return Math.max(0, ...counts.values())
+}
+
 /** Peso de trabajo (D-01): el mayor peso con series válidas. */
 export function workingWeight(valid: ValidSet[]): number | null {
   return valid.length ? Math.max(...valid.map((v) => v.weight)) : null

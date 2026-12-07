@@ -166,6 +166,8 @@ export interface Session {
   targetRir?: number
   /** Pump y carga por músculo, respondidos al terminar (D-92). Solo lo que se contestó. */
   feedback?: Partial<Record<Muscle, MuscleFeedback>>
+  /** Series de más (+1) o de menos (−1) que el plan para hoy, por ejercicio del plan (D-93). Fijadas al empezar. Solo los ejercicios con ajuste. */
+  setsDelta?: Record<string, 1 | -1>
   /** Agujetas por músculo al empezar (D-90). Solo los músculos por los que se preguntó y marcaron algo. */
   soreness?: Partial<Record<Muscle, 1 | 2 | 3>>
   note: string

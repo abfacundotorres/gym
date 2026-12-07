@@ -98,7 +98,7 @@ export function TodayPage() {
 
   async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean } = {}) {
     const rir = week && !week.isDeload && data!.meso ? targetRir(week.week, data!.meso.accumulationWeeks) : null
-    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, { ...how, targetRir: rir })
+    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, { ...how, targetRir: rir, rampWeek: week && !week.isDeload ? week.week : null })
     navigate(`/sesion/${s.id}`)
   }
 
