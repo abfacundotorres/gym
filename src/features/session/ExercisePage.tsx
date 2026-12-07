@@ -83,7 +83,7 @@ function ExerciseScreen() {
   const item = session.items[idx]!
   const ex = ctx.ex
   const planItem = plan?.items.find((p) => p.exerciseId === item.exerciseId || p.exerciseId === item.swappedFrom)
-  const { deload, comeback, fewer, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules)
+  const { deload, comeback, fewer, holdReason, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules, item.sore)
   const last = lastExposure(ctx.history, ex.id, session.date, session.id)
   const lastW = last?.item.sets.filter((s) => s.type === 'W') ?? []
   const targets = rec.targets
@@ -311,7 +311,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} />
+        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} sore={item.sore} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
@@ -494,8 +494,10 @@ function ItemNote({ initial, onSave }: { initial: string; onSave: (n: string) =>
 
 /** Recomendación de hoy en grande + última vez, en una sola tarjeta. */
 function TodayCard({
-  rec, ex, deload, comeback, kgPerBrick, last, famRef, family,
+  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, sore,
 }: {
+  holdReason: 'low' | 'offDay' | 'sore' | null
+  sore: 1 | 2 | 3 | undefined
   rec: Recommendation
   ex: Exercise
   deload: boolean
@@ -543,7 +545,15 @@ function TodayCard({
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
       {rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
       {rec.note === 'rir_fast' && <p className={note}>Te sobraron 3 o más en la última serie: probá sumar hasta 2 reps.</p>}
-      {rec.held && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
+      {rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
+      {rec.held && holdReason === 'offDay' && <p className={note}>Venís cansado: hoy no se suben cargas.</p>}
+      {holdReason === 'sore' && sore && (
+        <p className={note}>
+          Agujetas en el músculo ({sore === 3 ? 'muchas' : sore === 2 ? 'bastantes' : 'pocas'}).{' '}
+          {rec.held ? (sore >= 2 ? 'Hoy se baja la carga. ' : 'Hoy no se suben cargas. ') : ''}
+          {sore >= 2 ? 'Este ejercicio no cuenta como base de progresión.' : ''}
+        </p>
+      )}
       {rec.status === 'ready_big_jump' && (
         <p className={note}>El siguiente peso es {formatLoad(ex, (rec.weight ?? 0) + ex.increment, kgPerBrick)}. Si subís, el objetivo vuelve a {ex.range[0]} reps.</p>
       )}

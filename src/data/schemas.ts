@@ -151,6 +151,9 @@ const session = z.object({
   /** Opcional (D-74): sesión de vuelta tras una pausa, con los días sin entrenar al empezar. */
   comebackDays: z.number().int().min(1).optional(),
   short: z.boolean().optional(),
+  /** Opcionales (D-90): llegó muy cansado o con resaca, y agujetas por músculo al empezar. */
+  offDay: z.boolean().optional(),
+  soreness: z.partialRecord(muscle, z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   note: z.string(),
   startedAt: z.number().nullable(),
   finishedAt: z.number().nullable(),
@@ -165,6 +168,7 @@ const session = z.object({
       swappedFrom: z.string().optional(),
       confidence: confidence.optional(),
       pain: z.enum(['molestia', 'dolor']).optional(),
+      sore: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
       group: z.string().optional(),
     }),
   ),

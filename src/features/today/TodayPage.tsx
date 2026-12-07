@@ -14,7 +14,8 @@ import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
 import type { Rules } from '../../engine/rules'
 import { sessionProgress } from '../../engine/session'
-import type { Exercise, PlanDay, Readiness, Session } from '../../engine/types'
+import { MUSCLE_LABELS, type Exercise, type Muscle, type PlanDay, type Readiness, type Session } from '../../engine/types'
+import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
 import { ImportFlow } from '../settings/ImportFlow'
@@ -94,8 +95,8 @@ export function TodayPage() {
   // Vuelta tras una pausa (D-74): se ofrece al empezar y se puede desactivar.
   const comeback = comebackFor(daysOff(data.allSessions, today), rules)
 
-  async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number) {
-    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays)
+  async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean } = {}) {
+    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, how)
     navigate(`/sesion/${s.id}`)
   }
 
@@ -179,7 +180,11 @@ export function TodayPage() {
           onDiscard={() => confirm('¿Descartar la sesión? Se borran todas las series registradas.') && void discardSession(db, data.active!.id)}
         />
       ) : readinessFor ? (
-        <ReadinessCheck comeback={comeback} onDone={(r, short, back) => void begin(readinessFor, r, short, back ? comeback?.days : undefined)} />
+        <ReadinessCheck
+          comeback={comeback}
+          ask={musclesToAsk(readinessFor.items.flatMap((i) => { const e = data.exMap.get(i.exerciseId); return e ? [e] : [] }), data.allSessions, data.exMap, today)}
+          onDone={(r, short, back, how) => void begin(readinessFor, r, short, back ? comeback?.days : undefined, how)}
+        />
       ) : (
         <>
           {plan ? (
@@ -330,9 +335,12 @@ function ScaleRow({ label, value, set }: { label: string; value: number | null; 
   )
 }
 
-function ReadinessCheck({ comeback, onDone }: { comeback: Comeback | null; onDone: (r?: Readiness, short?: boolean, back?: boolean) => void }) {
+function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; ask: Muscle[]; onDone: (r?: Readiness, short?: boolean, back?: boolean, how?: { soreness?: SorenessMap; offDay?: boolean }) => void }) {
   const [sleep, setSleep] = useState<number | null>(null)
   const [short, setShort] = useState(false)
+  const [offDay, setOffDay] = useState(false)
+  const [sore, setSore] = useState<SorenessMap>({})
+  const how = () => ({ soreness: sore, offDay })
   const [back, setBack] = useState(true)
   return (
     <Card className="space-y-4">
@@ -350,9 +358,41 @@ function ReadinessCheck({ comeback, onDone }: { comeback: Comeback | null; onDon
         <Chip active={short} onClick={() => setShort(!short)}>Poco tiempo hoy</Chip>
         {short && <p className="text-xs text-slate-400">Sin ejercicios opcionales y con la sugerencia de una serie menos por ejercicio.</p>}
       </div>
+      <div className="space-y-1">
+        <Chip active={offDay} onClick={() => setOffDay(!offDay)}>Vengo muy cansado o con resaca</Chip>
+        {offDay && <p className="text-xs text-slate-400">Hoy no se suben cargas: mismo peso que la última vez y una serie menos por ejercicio.</p>}
+      </div>
+      {ask.length > 0 && (
+        <div role="group" aria-label="Agujetas" className="space-y-2">
+          <p className="text-sm text-slate-300">¿Cómo estás de agujetas?</p>
+          <ul className="space-y-1.5">
+            {ask.map((m) => (
+              <li key={m} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm">{MUSCLE_LABELS[m]}</span>
+                {([1, 2, 3] as const).map((n) => (
+                  <Chip
+                    key={n}
+                    compact
+                    active={sore[m] === n}
+                    label={`${MUSCLE_LABELS[m]}: agujetas ${SORE_LABEL[n].toLowerCase()}`}
+                    onClick={() => setSore((cur) => { const { [m]: _x, ...rest } = cur; return cur[m] === n ? rest : { ...rest, [m]: n } })}
+                  >
+                    {SORE_LABEL[n]}
+                  </Chip>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-400">
+            {Object.keys(sore).length === 0
+              ? 'Sin marcar = sin agujetas. Poco: no se sube carga. Bastante o mucho: se baja 5 % o 10 % y ese ejercicio no cuenta como base de progresión.'
+              : 'Solo se baja la carga de los ejercicios de esos músculos.'}
+          </p>
+        </div>
+      )}
       <ScaleRow label="¿Cómo dormiste?" value={sleep} set={setSleep} />
-      <ScaleRow label="¿Energía?" value={null} set={(energy) => sleep != null && onDone({ sleep, energy }, short, back)} />
-      <Button variant="ghost" className="w-full" onClick={() => onDone(undefined, short, back)}>Omitir y empezar</Button>
+      <ScaleRow label="¿Energía?" value={null} set={(energy) => sleep != null && onDone({ sleep, energy }, short, back, how())} />
+      <Button variant="ghost" className="w-full" onClick={() => onDone(undefined, short, back, how())}>Omitir y empezar</Button>
     </Card>
   )
 }

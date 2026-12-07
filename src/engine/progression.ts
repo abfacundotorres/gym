@@ -159,7 +159,7 @@ export function recommend(
   ex: Pick<Exercise, 'unit' | 'barKg' | 'sledKg' | 'increment' | 'range'>,
   targetSets: number,
   history: ExerciseExposure[],
-  opts: { kgPerBrick: number; range?: [number, number]; hold?: boolean },
+  opts: { kgPerBrick: number; range?: [number, number]; hold?: boolean; holdMessage?: string },
 ): Recommendation {
   const rec = baseRecommend(ex, targetSets, history, opts)
   const pain = history.at(-1)?.item.pain
@@ -179,7 +179,7 @@ export function recommend(
     targets: reps.slice(0, targetSets),
     fatigue: false,
     held: true,
-    message: 'Hoy mantené el peso: sueño y energía bajos',
+    message: opts.holdMessage ?? 'Hoy mantené el peso: sueño y energía bajos',
   }
 }
 
