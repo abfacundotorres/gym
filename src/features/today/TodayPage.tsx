@@ -285,6 +285,7 @@ function ActiveSessionCard({ rules, session, plan, exMap, stale, onContinue, onF
 function reasonText(r: DeloadReason, s: { stagnantShare: number; readinessAvg: number | null }): string {
   if (r === 'stagnation') return `${Math.round(s.stagnantShare * 100)} % de los ejercicios estancados o en baja.`
   if (r === 'readiness') return `Sueño y energía promedio ${String(s.readinessAvg?.toFixed(1)).replace('.', ',')} en las últimas 3 sesiones.`
+  if (r === 'workload') return 'Venís marcando la carga como pesada en la mayoría de los músculos.'
   return 'Te sentís quemado.'
 }
 

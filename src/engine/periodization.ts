@@ -1,4 +1,5 @@
 import { addDays, daysBetween, weekStart, type ISODate } from './dates'
+import { HEAVY_SHARE, heavyShare } from './feedback'
 import { comparableKg } from './load'
 import { exposuresOf } from './history'
 import { promoteVariant } from './nextBlock'
@@ -108,8 +109,8 @@ export function isDeloadWeek(meso: Mesocycle, sessions: Pick<Session, 'date' | '
 
 // ---------- Deload sugerido ----------
 
-export type DeloadReason = 'stagnation' | 'readiness' | 'burned_out'
-export interface DeloadSuggestion { reasons: DeloadReason[]; stagnantShare: number; readinessAvg: number | null; stalled: string[] }
+export type DeloadReason = 'stagnation' | 'readiness' | 'burned_out' | 'workload'
+export interface DeloadSuggestion { reasons: DeloadReason[]; stagnantShare: number; readinessAvg: number | null; stalled: string[]; heavyShare?: number }
 
 /** Promedio de (sueño + energía) / 2 de las últimas `n` sesiones con readiness; null si hay menos. */
 export function readinessAverage(sessions: Session[], n = 3): number | null {
@@ -140,7 +141,10 @@ export function deloadSuggestion(
   if (ids.length && stagnantShare >= 0.4) reasons.push('stagnation')
   if (readinessAvg != null && readinessAvg <= 2.5) reasons.push('readiness')
   if (burnedOut) reasons.push('burned_out')
-  return { reasons, stagnantShare, readinessAvg, stalled }
+  // Lo que respondiste al terminar las sesiones (D-92): la carga viene pesada.
+  const heavy = heavyShare(sessions)
+  if (heavy != null && heavy >= HEAVY_SHARE) reasons.push('workload')
+  return { reasons, stagnantShare, readinessAvg, stalled, ...(heavy != null ? { heavyShare: heavy } : {}) }
 }
 
 // ---------- Volumen semanal (§7) ----------
