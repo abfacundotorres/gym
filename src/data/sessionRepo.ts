@@ -23,7 +23,7 @@ export async function startSession(
   deload = false,
   short = false,
   comebackDays?: number,
-  /** Cómo llegás hoy (D-90): agujetas por músculo y si venís muy cansado o con resaca. */
+  /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
   today: { soreness?: SorenessMap; offDay?: boolean } = {},
 ): Promise<Session> {
   const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined

@@ -65,7 +65,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `readiness?` | `{ sleep 1-5, energy 1-5 }` | |
 | `deload?` | boolean | la sesión se hizo en semana de deload |
 | `short?` | boolean | se empezó con "poco tiempo hoy" (sin ejercicios opcionales) |
-| `offDay?` | boolean | se llegó muy cansado o con resaca (D-90): ese día no se suben cargas |
+| `offDay?` | boolean | se llegó a duras penas (D-90): ese día no se suben cargas |
 | `soreness?` | objeto músculo → 1, 2 o 3 | agujetas al empezar (D-90): 1 poco, 2 bastante, 3 mucho. Solo los músculos que se marcaron |
 | `comebackDays?` | entero ≥ 1 | sesión de vuelta tras una pausa (D-74): los días sin entrenar al empezar. Menos series y carga; no es base de progresión. Un backup anterior no lo trae y se lee igual |
 | `note` | string | |

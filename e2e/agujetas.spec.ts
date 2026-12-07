@@ -27,12 +27,12 @@ test('agujetas: se pregunta por lo que entrenaste hace poco, queda en la sesión
   await expect(page.getByText(/Agujetas en el músculo/)).toHaveCount(0)
 })
 
-test('cansancio: "vengo muy cansado o con resaca" avisa que hoy no se suben cargas', async ({ page }) => {
+test('cansancio: "vengo a duras penas" avisa que hoy no se suben cargas', async ({ page }) => {
   await page.goto('./')
   await page.locator('input[type=file]').setInputFiles(seed)
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
-  await page.getByRole('button', { name: 'Vengo muy cansado o con resaca' }).click()
+  await page.getByRole('button', { name: 'Vengo a duras penas' }).click()
   await expect(page.getByText(/Hoy no se suben cargas: mismo peso/)).toBeVisible()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press banca plano/ }).click()

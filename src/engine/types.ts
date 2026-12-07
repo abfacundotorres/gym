@@ -157,7 +157,7 @@ export interface Session {
   comebackDays?: number
   /** Se empezó con "poco tiempo hoy": sin ejercicios opcionales (D-53). */
   short?: boolean
-  /** Se llegó muy cansado o con resaca (D-90): hoy no se suben cargas y se sugiere una serie menos. */
+  /** Se llegó a duras penas (D-90): hoy no se suben cargas y se sugiere una serie menos. */
   offDay?: boolean
   /** Agujetas por músculo al empezar (D-90). Solo los músculos por los que se preguntó y marcaron algo. */
   soreness?: Partial<Record<Muscle, 1 | 2 | 3>>

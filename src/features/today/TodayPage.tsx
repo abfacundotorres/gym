@@ -359,7 +359,7 @@ function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; 
         {short && <p className="text-xs text-slate-400">Sin ejercicios opcionales y con la sugerencia de una serie menos por ejercicio.</p>}
       </div>
       <div className="space-y-1">
-        <Chip active={offDay} onClick={() => setOffDay(!offDay)}>Vengo muy cansado o con resaca</Chip>
+        <Chip active={offDay} onClick={() => setOffDay(!offDay)}>Vengo a duras penas</Chip>
         {offDay && <p className="text-xs text-slate-400">Hoy no se suben cargas: mismo peso que la última vez y una serie menos por ejercicio.</p>}
       </div>
       {ask.length > 0 && (

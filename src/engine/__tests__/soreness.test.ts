@@ -70,7 +70,7 @@ describe('agujetas (D-90)', () => {
     it('sin nada, sube', () => {
       expect(rec().rec).toMatchObject({ status: 'increase', weight: 27.5 })
     })
-    it('llegar muy cansado o con resaca: mismo peso y una serie menos', () => {
+    it('llegar a duras penas: mismo peso y una serie menos', () => {
       const r = rec({ offDay: true })
       expect(r.rec).toMatchObject({ status: 'same', weight: 25, held: true, message: 'Hoy mantené el peso: venís cansado' })
       expect(r.fewer).toBe(true)

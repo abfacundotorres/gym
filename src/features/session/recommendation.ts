@@ -28,7 +28,7 @@ export function todaysRecommendation(
   const reduced = factor != null
   const offDay = !reduced && !!session.offDay
   const soreToday = reduced ? undefined : sore
-  // Hoy no se suben cargas: sueño/energía bajos, llegar muy cansado o con resaca, o agujetas en el músculo (D-49, D-90).
+  // Hoy no se suben cargas: sueño/energía bajos, llegar a duras penas, o agujetas en el músculo (D-49, D-90).
   const lowDay = !reduced && (readinessLevel(session.readiness) === 'low' || offDay || soreToday != null)
   const holdReason: 'low' | 'offDay' | 'sore' | null = !lowDay ? null : soreToday != null ? 'sore' : offDay ? 'offDay' : 'low'
   const fewer = !reduced && (suggestFewerSets(session.readiness, session.short) || offDay || soreToday === 3)

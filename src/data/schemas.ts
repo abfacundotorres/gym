@@ -151,7 +151,7 @@ const session = z.object({
   /** Opcional (D-74): sesión de vuelta tras una pausa, con los días sin entrenar al empezar. */
   comebackDays: z.number().int().min(1).optional(),
   short: z.boolean().optional(),
-  /** Opcionales (D-90): llegó muy cansado o con resaca, y agujetas por músculo al empezar. */
+  /** Opcionales (D-90): llegó a duras penas, y agujetas por músculo al empezar. */
   offDay: z.boolean().optional(),
   soreness: z.partialRecord(muscle, z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   note: z.string(),
