@@ -3,7 +3,7 @@ import { comebackFor, sessionLoadFactor, sessionSets } from '../../engine/comeba
 import { DEFAULT_RULES, type Rules } from '../../engine/rules'
 import { deloadWeight } from '../../engine/periodization'
 import { recommend, type Recommendation } from '../../engine/progression'
-import { validSets, workingWeight } from '../../engine/validity'
+import { progressionWeight, validSets } from '../../engine/validity'
 import { readinessLevel, suggestFewerSets } from '../../engine/readiness'
 import type { Exercise, PlanItem, Session } from '../../engine/types'
 
@@ -35,7 +35,7 @@ export function todaysRecommendation(
     // progresa al volver), con las mismas reps de la última vez; si no hay una última vez válida, como el deload.
     const last = comeback ? previous.at(-1) : undefined
     const valid = last ? validSets(last.item) : []
-    const lastWeight = workingWeight(valid)
+    const lastWeight = progressionWeight(valid, plannedSets)
     const lastReps = lastWeight == null ? [] : valid.filter((v) => v.weight === lastWeight).map((v) => Math.min(baseRec.repCap, v.reps))
     const fromLast = lastWeight != null && lastReps.length >= plannedSets
     rec = {

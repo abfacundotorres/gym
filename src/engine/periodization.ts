@@ -5,8 +5,9 @@ import { promoteVariant } from './nextBlock'
 import { phaseVolumeTarget } from './phase'
 import { findPRs, type PR } from './prs'
 import { trendOf, type Trend } from './stagnation'
-import type { Exercise, Mesocycle, Muscle, Phase, PlanDay, Session, Settings } from './types'
+import type { Exercise, Mesocycle, Muscle, Phase, PlanDay, PlanItem, Session, SessionItem, Settings } from './types'
 import { volumeByMuscle } from './volume'
+import { validSets } from './validity'
 
 // ---------- Semanas ----------
 
@@ -216,6 +217,16 @@ export function withAllRotations(proposals: Proposal[], toggled: Set<number>, on
   return next
 }
 
+/** Máximo de series que la revisión propone sumar en un bloque (D-88). */
+export const MAX_ADDED_SETS = 2
+
+/** Series efectivas completadas a un mismo peso en una exposición (el peso con más series). */
+function workingSetCount(item: Pick<SessionItem, 'sets' | 'confidence'>): number {
+  const counts = new Map<number, number>()
+  for (const v of validSets(item)) counts.set(v.weight, (counts.get(v.weight) ?? 0) + 1)
+  return Math.max(0, ...counts.values())
+}
+
 export function reviewMesocycle(
   meso: Mesocycle,
   allSessions: Session[],
@@ -301,18 +312,37 @@ export function reviewMesocycle(
     }
   }
   if (weeks.length) {
+    // Sumar series (D-88): solo donde hay base para pedir más y sin acumular. Cada músculo por debajo del objetivo es un candidato; se
+    // ordenan por cuánto les falta y se suman a lo sumo MAX_ADDED_SETS series en todo el bloque (más es volumen que no se recupera).
+    const fatigued = (readinessAverage(inMeso) ?? 5) <= 2.5
+    const stalledSet = new Set(stalled)
+    const finishedAll = allSessions.filter((s) => s.status === 'finished' && s.date < mesocycleEnd(meso, paused))
+    const grows = (it: PlanItem): boolean => {
+      const ex = exercises.get(it.exerciseId)
+      if (!ex || it.optional || ex.cardio || stalledSet.has(it.exerciseId) || it.sets >= 6) return false
+      // Las dos últimas veces tienen que haber completado las series que tenía el plan durante el bloque (no las de la plantilla).
+      const had = planDays.flatMap((d) => d.items).find((i) => i.exerciseId === it.exerciseId)?.sets ?? it.sets
+      const last2 = exposuresOf(finishedAll, it.exerciseId).slice(-2)
+      return last2.length === 2 && last2.every((e) => workingSetCount(e.item) >= had)
+    }
+    const additions: Proposal[] = []
+    const added = new Set<string>()
+    for (const v of [...volume].filter((x) => x.status === 'below').sort((a, b) => (b.target[0] - b.avg) - (a.target[0] - a.avg))) {
+      if (fatigued || additions.length >= MAX_ADDED_SETS) break
+      const cands = nextPlan.flatMap((d) => d.items.filter((i) => exercises.get(i.exerciseId)?.primary.includes(v.muscle) && grows(i) && !added.has(i.exerciseId)).map((i) => ({ d, i })))
+      if (!cands.length) continue
+      const c = cands.reduce((a, b) => (b.i.sets < a.i.sets ? b : a))
+      added.add(c.i.exerciseId)
+      additions.push({ kind: 'sets', planDayId: c.d.id, exerciseId: c.i.exerciseId, from: c.i.sets, to: c.i.sets + 1, muscle: v.muscle, reason: `${v.avg} series/semana, por debajo de ${v.target[0]}; viene completando las series` })
+    }
+    proposals.push(...additions)
+    // Sacar series sigue como antes: el que más tiene, entre los músculos por encima del objetivo.
     for (const v of volume) {
-      if (v.status === 'in') continue
-      // ejercicio del plan con este músculo como primario
+      if (v.status !== 'above') continue
       const cands = nextPlan.flatMap((d) => d.items.filter((i) => !i.optional && exercises.get(i.exerciseId)?.primary.includes(v.muscle)).map((i) => ({ d, i })))
       if (!cands.length) continue
-      if (v.status === 'below') {
-        const c = cands.reduce((a, b) => (b.i.sets < a.i.sets ? b : a))
-        if (c.i.sets < 6) proposals.push({ kind: 'sets', planDayId: c.d.id, exerciseId: c.i.exerciseId, from: c.i.sets, to: c.i.sets + 1, muscle: v.muscle, reason: `${v.avg} series/semana, por debajo de ${v.target[0]}` })
-      } else {
-        const c = cands.reduce((a, b) => (b.i.sets > a.i.sets ? b : a))
-        if (c.i.sets > 2) proposals.push({ kind: 'sets', planDayId: c.d.id, exerciseId: c.i.exerciseId, from: c.i.sets, to: c.i.sets - 1, muscle: v.muscle, reason: `${v.avg} series/semana, por encima de ${v.target[1]}` })
-      }
+      const c = cands.reduce((a, b) => (b.i.sets > a.i.sets ? b : a))
+      if (c.i.sets > 2) proposals.push({ kind: 'sets', planDayId: c.d.id, exerciseId: c.i.exerciseId, from: c.i.sets, to: c.i.sets - 1, muscle: v.muscle, reason: `${v.avg} series/semana, por encima de ${v.target[1]}` })
     }
   }
   return { prs, volume, stalled, proposals, variantsUsed: variantsUsedIn(meso, allSessions, planDays, paused) }

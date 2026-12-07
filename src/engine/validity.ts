@@ -51,3 +51,15 @@ export function validSets(item: Pick<SessionItem, 'sets' | 'confidence'>): Valid
 export function workingWeight(valid: ValidSet[]): number | null {
   return valid.length ? Math.max(...valid.map((v) => v.weight)) : null
 }
+
+/**
+ * Peso de trabajo para progresar (D-88): el mayor peso al que se completaron las series planificadas. Una sola serie más pesada
+ * al final (probar un disco más, una serie de "a ver si sale") no cambia la base de la sugerencia. Si ningún peso completa las
+ * series, el mayor (D-01): así "sin datos suficientes" sigue siendo sin datos suficientes.
+ */
+export function progressionWeight(valid: ValidSet[], targetSets: number): number | null {
+  const counts = new Map<number, number>()
+  for (const v of valid) counts.set(v.weight, (counts.get(v.weight) ?? 0) + 1)
+  const full = [...counts].filter(([, n]) => n >= targetSets).map(([w]) => w)
+  return full.length ? Math.max(...full) : workingWeight(valid)
+}

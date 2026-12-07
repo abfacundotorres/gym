@@ -2,7 +2,7 @@ import { comparableKg } from './load'
 import { deloadWeight } from './periodization'
 import type { Exercise } from './types'
 import type { ExerciseExposure } from './history'
-import { validSets, workingWeight, type ValidSet } from './validity'
+import { progressionWeight, validSets, type ValidSet } from './validity'
 
 export type RecStatus = 'increase' | 'same' | 'ready_big_jump' | 'insufficient' | 'no_history'
 
@@ -59,7 +59,7 @@ function baseRecommend(
   }
 
   const valid = validSets(last.item)
-  const ww = workingWeight(valid)
+  const ww = progressionWeight(valid, targetSets)
   const big = ww != null ? jumpPct(ex, ww, opts.kgPerBrick) : 0
   const extended = ww != null && big > MAX_AUTO_JUMP
   const cap = extended ? max + 3 : max
@@ -167,7 +167,7 @@ export function recommend(
   if (!opts.hold || (rec.status !== 'increase' && rec.status !== 'same' && rec.status !== 'ready_big_jump')) return rec
   const last = history.at(-1)
   const valid = last ? validSets(last.item) : []
-  const ww = workingWeight(valid)
+  const ww = progressionWeight(valid, targetSets)
   if (ww == null) return rec
   const reps = valid.filter((v) => v.weight === ww).map((v) => Math.min(rec.repCap, v.reps))
   if (reps.length < targetSets) return rec
@@ -197,9 +197,9 @@ function painAdjust(
   const marked = { ...rec, pain }
   if (rec.status !== 'increase' && rec.status !== 'same' && rec.status !== 'ready_big_jump') return marked
   const valid = validSets(last.item)
-  const ww = workingWeight(valid)
-  if (ww == null) return marked
   const n = rec.targets.length
+  const ww = progressionWeight(valid, n)
+  if (ww == null) return marked
   const reps = valid.filter((v) => v.weight === ww).map((v) => Math.min(rec.repCap, v.reps))
   if (reps.length < n) return marked
   const { bigJumpPct: _b, note: _n, ...rest } = rec
