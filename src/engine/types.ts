@@ -180,7 +180,7 @@ export interface Settings {
 
 export function defaultSettings(): Settings {
   const volumeTarget = {} as Record<Muscle, [number, number]>
-  for (const m of MUSCLES) volumeTarget[m] = [10, 20]
+  for (const m of MUSCLES) volumeTarget[m] = [6, 12]
   return { kgPerBrick: 4.2, restSecOverrides: {}, volumeTarget, theme: 'dark', lastBackupAt: null }
 }
 

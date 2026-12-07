@@ -86,7 +86,7 @@ describe('deload sugerido', () => {
 describe('revisión de fin de mesociclo', () => {
   const plan = [{ id: 'p', name: 'P', weekday: 1, items: [
     { exerciseId: 'row_low_cable', sets: 3, alt: ['row_chest_supported_45'] },
-    { exerciseId: 'curl_cable_low', sets: 3, alt: [] },
+    { exerciseId: 'curl_cable_low', sets: 2, alt: [] },
   ] }]
   const sessions = ['2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09'].map((d, i) =>
     sess(d, [
@@ -105,7 +105,7 @@ describe('revisión de fin de mesociclo', () => {
 
   it('propone rotar el estancado y sumar series donde falta volumen', () => {
     expect(review.proposals).toContainEqual(expect.objectContaining({ kind: 'rotate', exerciseId: 'row_low_cable', to: 'row_chest_supported_45' }))
-    expect(review.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 3, to: 4, muscle: 'biceps' }))
+    expect(review.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 2, to: 3, muscle: 'biceps' }))
     const next = applyProposals(plan, review.proposals)
     // remo: rota de variante, y como estaba estancado no se le suma una serie (D-88)
     expect(next[0]!.items[0]).toEqual({ exerciseId: 'row_chest_supported_45', sets: 3, alt: ['row_low_cable'] })
@@ -183,9 +183,9 @@ describe('variantes del bloque y "rotar todas" (D-72)', () => {
 describe('series que propone la revisión (D-88)', () => {
   const settings = { ...defaultSettings(), kgPerBrick: K }
   const plan = [{ id: 'p', name: 'P', weekday: 1, items: [
-    { exerciseId: 'curl_cable_low', sets: 3, alt: [] },
-    { exerciseId: 'triceps_pushdown_cable', sets: 3, alt: [] },
-    { exerciseId: 'lateral_raise_db', sets: 3, alt: [] },
+    { exerciseId: 'curl_cable_low', sets: 2, alt: [] },
+    { exerciseId: 'triceps_pushdown_cable', sets: 2, alt: [] },
+    { exerciseId: 'lateral_raise_db', sets: 2, alt: [] },
   ] }]
   const dates = ['2026-10-19', '2026-10-26', '2026-11-02', '2026-11-09']
   const full = (id: string, i: number, sets = 3) => ({ exerciseId: id, sets: Array.from({ length: sets }, () => W(40, 8 + i)) })
@@ -199,11 +199,11 @@ describe('series que propone la revisión (D-88)', () => {
     for (const p of adds(r)) expect(p.to).toBe(p.from + 1)
   })
 
-  const onlyCurl = [{ id: 'p', name: 'P', weekday: 1, items: [{ exerciseId: 'curl_cable_low', sets: 3, alt: [] }] }]
+  const onlyCurl = [{ id: 'p', name: 'P', weekday: 1, items: [{ exerciseId: 'curl_cable_low', sets: 2, alt: [] }] }]
   const curlSessions = (sets = 3, extra: Partial<Session> = {}) => dates.map((d, i) => sess(d, [full('curl_cable_low', i, sets)], extra))
   it('con un solo ejercicio que cumple, es el que suma', () => {
     const r = reviewMesocycle(meso, curlSessions(), ex as Map<string, Exercise>, onlyCurl, settings)
-    expect(adds(r)).toEqual([expect.objectContaining({ exerciseId: 'curl_cable_low', from: 3, to: 4, muscle: 'biceps' })])
+    expect(adds(r)).toEqual([expect.objectContaining({ exerciseId: 'curl_cable_low', from: 2, to: 3, muscle: 'biceps' })])
   })
 
   it('a lo sumo MAX_ADDED_SETS series por bloque, aunque haya más músculos por debajo', () => {
@@ -213,7 +213,7 @@ describe('series que propone la revisión (D-88)', () => {
   })
 
   it('no suma si las últimas dos veces no completó las series que tenía', () => {
-    expect(adds(reviewMesocycle(meso, curlSessions(2), ex as Map<string, Exercise>, onlyCurl, settings))).toEqual([])
+    expect(adds(reviewMesocycle(meso, curlSessions(1), ex as Map<string, Exercise>, onlyCurl, settings))).toEqual([])
   })
 
   it('no suma si el ejercicio está estancado', () => {
@@ -229,9 +229,10 @@ describe('series que propone la revisión (D-88)', () => {
     expect(adds(reviewMesocycle(meso, tired, ex as Map<string, Exercise>, onlyCurl, settings))).toEqual([])
   })
 
-  it('nunca pasa de 6 series en un ejercicio', () => {
-    const six = [{ ...plan[0]!, items: plan[0]!.items.map((i) => ({ ...i, sets: 6 })) }]
-    const s = dates.map((d, i) => sess(d, [full('curl_cable_low', i, 6), full('triceps_pushdown_cable', i, 6), full('lateral_raise_db', i, 6)]))
-    expect(adds(reviewMesocycle(meso, s, ex as Map<string, Exercise>, six, settings))).toEqual([])
+  it('nunca propone pasar de 3 series en un ejercicio (D-89)', () => {
+    const three = [{ ...plan[0]!, items: plan[0]!.items.map((i) => ({ ...i, sets: 3 })) }]
+    const r = reviewMesocycle(meso, sessions(), ex as Map<string, Exercise>, three, settings)
+    expect(r.volume.some((v) => v.status === 'below')).toBe(true)
+    expect(adds(r)).toEqual([])
   })
 })

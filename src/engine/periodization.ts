@@ -220,6 +220,9 @@ export function withAllRotations(proposals: Proposal[], toggled: Set<number>, on
 /** Máximo de series que la revisión propone sumar en un bloque (D-88). */
 export const MAX_ADDED_SETS = 2
 
+/** La revisión nunca propone pasar de acá: con 3 días y carga pesada, más series por ejercicio no se recuperan (D-89). */
+export const MAX_PROPOSED_SETS = 3
+
 /** Series efectivas completadas a un mismo peso en una exposición (el peso con más series). */
 function workingSetCount(item: Pick<SessionItem, 'sets' | 'confidence'>): number {
   const counts = new Map<number, number>()
@@ -319,7 +322,7 @@ export function reviewMesocycle(
     const finishedAll = allSessions.filter((s) => s.status === 'finished' && s.date < mesocycleEnd(meso, paused))
     const grows = (it: PlanItem): boolean => {
       const ex = exercises.get(it.exerciseId)
-      if (!ex || it.optional || ex.cardio || stalledSet.has(it.exerciseId) || it.sets >= 6) return false
+      if (!ex || it.optional || ex.cardio || stalledSet.has(it.exerciseId) || it.sets >= MAX_PROPOSED_SETS) return false
       // Las dos últimas veces tienen que haber completado las series que tenía el plan durante el bloque (no las de la plantilla).
       const had = planDays.flatMap((d) => d.items).find((i) => i.exerciseId === it.exerciseId)?.sets ?? it.sets
       const last2 = exposuresOf(finishedAll, it.exerciseId).slice(-2)

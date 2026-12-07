@@ -4,7 +4,7 @@ import { seedSchema } from '../../data/schemas'
 import { seedToData } from '../../data/seedImport'
 import { resolveRules } from '../rules'
 import { blockSummary, summaryText, weekSummary, type SummaryInput } from '../summary'
-import { defaultSettings, type Exercise, type Mesocycle, type PlanDay, type Session, type SessionItem, type SetEntry, type ZoneIssue } from '../types'
+import { defaultSettings, MUSCLES, type Muscle, type Exercise, type Mesocycle, type PlanDay, type Session, type SessionItem, type SetEntry, type ZoneIssue } from '../types'
 
 const data = seedToData(seedSchema.parse(fixture), 0)
 const exercises = new Map(data.exercises.map((e) => [e.id, e])) as Map<string, Exercise>
@@ -23,7 +23,7 @@ const sess = (date: string, items: SessionItem[], extra: Partial<Session> = {}):
   items, exerciseIds: items.map((i) => i.exerciseId), ...extra,
 })
 const base = (over: Partial<SummaryInput> = {}): SummaryInput => ({
-  sessions: [], exercises, planDays, mesocycles: [meso], zoneIssues: [], bodyweights: [], settings: { ...defaultSettings(), kgPerBrick: 4.2 }, ...over,
+  sessions: [], exercises, planDays, mesocycles: [meso], zoneIssues: [], bodyweights: [], settings: { ...defaultSettings(), volumeTarget: Object.fromEntries(MUSCLES.map((m) => [m, [10, 20]])) as Record<Muscle, [number, number]>, kgPerBrick: 4.2 }, ...over,
 })
 const LAT = 'lateral_raise_db'
 const PRESS = 'incline_db_press'

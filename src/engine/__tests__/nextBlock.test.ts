@@ -108,20 +108,28 @@ describe('plantilla del bloque siguiente (D-73)', () => {
       exerciseIds: ['row_low_cable', 'curl_cable_low'],
     }))
     const settings = { ...defaultSettings(), kgPerBrick: 4.2 }
+    // El curl hoy tiene 2 series (las completó siempre): la revisión puede proponer la tercera, nunca una cuarta (D-89).
     const base = plan()
+    for (const day of base) for (const i of day.items) if (i.exerciseId === 'curl_cable_low') i.sets = 2
 
     it('sin plantilla es lo de siempre: rota el estancado y suma una serie al curl', () => {
       const r = reviewMesocycle(meso, sessions, ex, base, settings)
       expect(r.proposals).toContainEqual(expect.objectContaining({ kind: 'rotate', exerciseId: 'row_low_cable' }))
-      expect(r.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 3, to: 4 }))
+      expect(r.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 2, to: 3 }))
     })
 
-    it('parte de las series de la plantilla (4 en el curl → propone 5) y no vuelve a rotar lo que ya rotaste', () => {
+    it('nunca propone una cuarta serie, ni desde la plantilla', () => {
       const d = startDraft(base)
-      for (const day of d) for (const i of day.items) if (i.exerciseId === 'curl_cable_low') i.sets = 4
+      for (const day of d) for (const i of day.items) if (i.exerciseId === 'curl_cable_low') i.sets = 3
+      const r = reviewMesocycle(meso, sessions, ex, base, settings, [], d)
+      expect(r.proposals.some((p) => p.kind === 'sets' && p.to > 3)).toBe(false)
+    })
+
+    it('parte de las series de la plantilla (2 en el curl del lunes → propone 3) y no vuelve a rotar lo que ya rotaste', () => {
+      const d = startDraft(base)
       d[0]!.items[0] = promoteVariant(d[0]!.items[0]!, 'row_chest_supported_45')
       const r = reviewMesocycle(meso, sessions, ex, base, settings, [], d)
-      expect(r.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 4, to: 5 }))
+      expect(r.proposals).toContainEqual(expect.objectContaining({ kind: 'sets', exerciseId: 'curl_cable_low', from: 2, to: 3 }))
       expect(r.proposals.some((p) => p.kind === 'rotate' && p.exerciseId === 'row_low_cable' && !p.optional)).toBe(false)
       // y lo que se ve del bloque que termina sigue saliendo del plan de hoy
       expect(r.stalled).toEqual(['row_low_cable'])
