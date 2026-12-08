@@ -70,6 +70,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `targetRir?` | entero 0 a 5 | RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque, deload o vuelta tras una pausa) |
 | `feedback?` | objeto músculo → `{ pump?, work? }` | cómo fue cada músculo, respondido al terminar (D-92): `pump` 1 poco, 2 bien, 3 mucho; `work` (carga) 1 fácil, 2 justa, 3 pesada. Solo lo contestado |
 | `setsDelta?` | objeto ejercicio → 1 o −1 | series de más o de menos que el plan para ese ejercicio hoy (D-93). Solo los que cambian |
+| `factors?` | lista de `slept_badly`, `heat`, `stress`, `underfed`, `sick`, `alcohol` | factores del día marcados antes de empezar (D-95). Sin campo = ninguno |
 | `comebackDays?` | entero ≥ 1 | sesión de vuelta tras una pausa (D-74): los días sin entrenar al empezar. Menos series y carga; no es base de progresión. Un backup anterior no lo trae y se lee igual |
 | `note` | string | |
 | `startedAt`, `finishedAt` | number\|null | null en datos importados |

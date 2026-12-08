@@ -2,6 +2,7 @@ import { exposuresOf, type ExerciseExposure } from '../../engine/history'
 import { comebackFor, sessionLoadFactor, sessionSets } from '../../engine/comeback'
 import { DEFAULT_RULES, type Rules } from '../../engine/rules'
 import { deloadWeight } from '../../engine/periodization'
+import { factorEffect, factorsText } from '../../engine/factors'
 import { soreFactor, type Soreness } from '../../engine/soreness'
 import { recommend, type Recommendation } from '../../engine/progression'
 import { progressionWeight, validSets } from '../../engine/validity'
@@ -19,7 +20,7 @@ export function fitTargets(targets: number[], n: number): number[] {
  */
 export function todaysRecommendation(
   ex: Exercise,
-  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta'>,
+  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'factors'>,
   planItem: PlanItem | undefined,
   history: Session[],
   kgPerBrick: number,
@@ -33,10 +34,12 @@ export function todaysRecommendation(
   const reduced = factor != null
   const offDay = !reduced && !!session.offDay
   const soreToday = reduced ? undefined : sore
+  const fx = factorEffect(session.factors)
+  const factorHold = !reduced && fx.hold
   // Hoy no se suben cargas: sueño/energía bajos, llegar a duras penas, o agujetas en el músculo (D-49, D-90).
-  const lowDay = !reduced && (readinessLevel(session.readiness) === 'low' || offDay || soreToday != null)
-  const holdReason: 'low' | 'offDay' | 'sore' | null = !lowDay ? null : soreToday != null ? 'sore' : offDay ? 'offDay' : 'low'
-  const fewer = !reduced && (suggestFewerSets(session.readiness, session.short) || offDay || soreToday === 3)
+  const lowDay = !reduced && (readinessLevel(session.readiness) === 'low' || offDay || factorHold || soreToday != null)
+  const holdReason: 'low' | 'offDay' | 'sore' | 'factor' | null = !lowDay ? null : soreToday != null ? 'sore' : offDay ? 'offDay' : factorHold ? 'factor' : 'low'
+  const fewer = !reduced && (suggestFewerSets(session.readiness, session.short) || offDay || (!reduced && fx.fewer) || soreToday === 3)
   const fullSets = planItem?.sets ?? 3
   const plannedSets = sessionSets(session, fullSets, rules, planItem?.exerciseId)
   // La progresión se decide con las series del plan, no con la de más o de menos de hoy (D-93): si no, una serie extra hoy se leería como "sin datos suficientes".
@@ -45,7 +48,7 @@ export function todaysRecommendation(
   const soreLoad = soreFactor(soreToday)
   const holdMessage = holdReason === 'sore'
     ? soreLoad ? `Agujetas: hoy ${soreLoad === 0.95 ? '5' : '10'} % menos de carga, mismas reps` : 'Agujetas: hoy no se suben cargas'
-    : holdReason === 'offDay' ? 'Hoy mantené el peso: venís cansado' : undefined
+    : holdReason === 'offDay' ? 'Hoy mantené el peso: venís cansado' : holdReason === 'factor' ? 'Hoy mantené el peso: ' + factorsText(session.factors ?? []) : undefined
   const progressed = recommend(ex, reduced ? fullSets : progressionSets, previous, { kgPerBrick, range: planItem?.rangeOverride, hold: lowDay, ...(holdMessage ? { holdMessage } : {}) })
   const baseRec = !reduced && progressed.targets.length > 0 && progressed.targets.length !== plannedSets ? { ...progressed, targets: fitTargets(progressed.targets, plannedSets) } : progressed
   let rec: Recommendation = baseRec
@@ -70,5 +73,5 @@ export function todaysRecommendation(
       message: deload ? 'Deload' : `Vuelta tras ${comeback!.days} días`,
     }
   }
-  return { deload, comeback, lowDay, holdReason, fewer, plannedSets, previous, rec }
+  return { deload, comeback, heat: !reduced && fx.heat, lowDay, holdReason, fewer, plannedSets, previous, rec }
 }

@@ -1,5 +1,6 @@
 import { isDeloadWeek, postponeDeload } from '../engine/periodization'
 import { newSessionItems } from '../engine/session'
+import { factorEffect, type Factor } from '../engine/factors'
 import { rampDelta } from '../engine/ramp'
 import { restBetween } from '../engine/rest'
 import { soreLevelFor, type SorenessMap } from '../engine/soreness'
@@ -25,7 +26,7 @@ export async function startSession(
   short = false,
   comebackDays?: number,
   /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
-  today: { soreness?: SorenessMap; offDay?: boolean; targetRir?: number | null; rampWeek?: number | null } = {},
+  today: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[]; targetRir?: number | null; rampWeek?: number | null } = {},
 ): Promise<Session> {
   const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined
   const items = newSessionItems(plan, short)
@@ -41,7 +42,7 @@ export async function startSession(
       const it = items.find((i) => i.exerciseId === pi.exerciseId)
       const ex = it ? await db.exercises.get(pi.exerciseId) : undefined
       if (!it || !ex) continue
-      const d = rampDelta({ ex, planned: pi.sets, week: today.rampWeek, sessions: finished, today: date, ...(it.sore ? { sore: it.sore } : {}), ...(today.offDay ? { offDay: true } : {}) })
+      const d = rampDelta({ ex, planned: pi.sets, week: today.rampWeek, sessions: finished, today: date, ...(it.sore ? { sore: it.sore } : {}), ...(today.offDay || factorEffect(today.factors).hold ? { offDay: true } : {}) })
       if (d) setsDelta[pi.exerciseId] = d
     }
   }
@@ -61,6 +62,7 @@ export async function startSession(
     ...(deload ? { deload: true } : {}),
     ...(short ? { short: true } : {}),
     ...(today.offDay ? { offDay: true } : {}),
+    ...(today.factors?.length ? { factors: today.factors } : {}),
     ...(Object.keys(setsDelta).length ? { setsDelta } : {}),
     ...(today.targetRir != null && !deload && comebackDays == null ? { targetRir: today.targetRir } : {}),
     ...(soreness ? { soreness } : {}),

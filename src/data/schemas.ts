@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FACTORS } from '../engine/factors'
 import { DELOAD_MODES, RULE_LIMITS } from '../engine/rules'
 import { MUSCLES, SET_FLAGS, UNITS, ZONES } from '../engine/types'
 
@@ -153,6 +154,7 @@ const session = z.object({
   short: z.boolean().optional(),
   /** Opcionales (D-90): llegó a duras penas, y agujetas por músculo al empezar. */
   offDay: z.boolean().optional(),
+  factors: z.array(z.enum(FACTORS)).optional(),
   targetRir: z.number().int().min(0).max(5).optional(),
   setsDelta: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).optional(),
   feedback: z.partialRecord(muscle, z.object({ pump: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), work: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() })).optional(),
