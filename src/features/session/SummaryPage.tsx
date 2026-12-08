@@ -1,3 +1,4 @@
+import { BackupNudge } from '../settings/BackupNudge'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { getDB } from '../../data/db'
@@ -58,6 +59,7 @@ export function SummaryPage() {
           <div className="text-xs text-slate-400">ejercicios del plan</div>
         </Card>
       </div>
+      {session.status === 'finished' && <BackupNudge />}
       {session.status === 'finished' && <FeedbackCard session={session} muscles={feedbackMuscles(session, exercises)} />}
       {rir.total > 0 && rir.withRir < rir.total && (
         <p role="status" className="px-1 text-sm text-slate-400">
