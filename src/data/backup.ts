@@ -148,11 +148,15 @@ export async function markBackupDone(db: GymDB, now = Date.now()): Promise<void>
   await db.settings.put({ key: SETTINGS_KEY, value: { ...s, lastBackupAt: now } })
 }
 
-/** Aviso: pasaron más de 7 días desde el último backup y hay sesiones nuevas desde entonces. */
+/** Con esta cantidad de sesiones sin respaldar ya se avisa, aunque no haya pasado una semana (D-98). */
+export const BACKUP_EVERY_SESSIONS = 3
+
+/** Aviso: nunca hiciste backup y hay sesiones; o pasaron más de 7 días y hay sesiones nuevas; o hay 3 o más sesiones sin respaldar. */
 export function needsBackupReminder(lastBackupAt: number | null, sessionTimes: number[], now = Date.now()): boolean {
   const WEEK = 7 * 86_400_000
   if (lastBackupAt == null) return sessionTimes.length > 0
-  return now - lastBackupAt > WEEK && sessionTimes.some((t) => t > lastBackupAt)
+  const unsaved = sessionTimes.filter((t) => t > lastBackupAt).length
+  return unsaved >= BACKUP_EVERY_SESSIONS || (now - lastBackupAt > WEEK && unsaved > 0)
 }
 
 // ---------- CSV ----------

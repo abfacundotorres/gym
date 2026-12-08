@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import fixture from '../__fixtures__/seed.fixture.json'
-import { applyImport, exportBackup, markBackupDone, needsBackupReminder, parseImportText, previewImport, toCSV } from '../backup'
+import { BACKUP_EVERY_SESSIONS, applyImport, exportBackup, markBackupDone, needsBackupReminder, parseImportText, previewImport, toCSV } from '../backup'
 import { createDB, type GymDB } from '../db'
 import { defaultSettings } from '../../engine/types'
 
@@ -101,6 +101,15 @@ describe('backup', () => {
     expect(needsBackupReminder(NOW - 8 * day, [NOW - day], NOW)).toBe(true)
     expect(needsBackupReminder(NOW - 8 * day, [NOW - 9 * day], NOW)).toBe(false)
     expect(needsBackupReminder(NOW - 3 * day, [NOW - day], NOW)).toBe(false)
+  })
+
+  it('aviso de backup: 3 sesiones sin respaldar avisan aunque no pase una semana (D-98)', () => {
+    const day = 86_400_000
+    expect(BACKUP_EVERY_SESSIONS).toBe(3)
+    expect(needsBackupReminder(NOW - 3 * day, [NOW - 2 * day, NOW - day, NOW - 1000], NOW)).toBe(true)
+    expect(needsBackupReminder(NOW - 3 * day, [NOW - 2 * day, NOW - day], NOW)).toBe(false)
+    // las sesiones anteriores al último backup no cuentan
+    expect(needsBackupReminder(NOW - day, [NOW - 5 * day, NOW - 4 * day, NOW - 3 * day, NOW - 2 * day], NOW)).toBe(false)
   })
 })
 
