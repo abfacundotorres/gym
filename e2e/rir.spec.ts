@@ -86,3 +86,20 @@ test('RIR: con todos los ejercicios cargados el resumen no dice nada', async ({ 
   await finish(page)
   await expect(page.getByText(/RIR cargado en/)).toHaveCount(0)
 })
+
+test('autorregulación: una serie por debajo del mínimo ofrece bajar el peso para las que quedan', async ({ page }) => {
+  await startThursday(page)
+  await page.getByRole('link', { name: /Press inclinado/ }).click()
+  const oferta = page.getByRole('note', { name: 'Bajar el peso' })
+  // Una serie dentro del rango (7-10): no ofrece nada.
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  await expect(page.getByRole('button', { name: /^Editar serie 1/ })).toBeVisible()
+  await expect(oferta).toHaveCount(0)
+  // Una serie con 4 reps: ofrece bajar, y al aceptar la oferta se va.
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Menos Reps' }).click()
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  await expect(oferta).toBeVisible()
+  await expect(oferta).toContainText(/por debajo de las 7 reps/)
+  await oferta.getByRole('button', { name: /^Bajar a/ }).click()
+  await expect(oferta).toHaveCount(0)
+})
