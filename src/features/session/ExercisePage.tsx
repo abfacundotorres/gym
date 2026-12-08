@@ -25,6 +25,7 @@ import { markZone } from '../../data/zoneRepo'
 import { ZoneChips } from '../zones/ZoneChips'
 import { haptic } from '../../lib/haptics'
 import { restFromSkip, DEFAULT_WARMUP_REST_SEC } from '../../engine/rest'
+import { liveSuggestion } from '../../engine/autoreg'
 import { startRest, takeRestSkip } from '../../lib/restTimer'
 import { useWakeLock } from '../../lib/wakeLock'
 import { BottomBar } from '../../ui/BottomBar'
@@ -76,6 +77,8 @@ function ExerciseScreen() {
   /** Índice de la serie recién guardada (para animarla) y aviso de récord. */
   const [fresh, setFresh] = useState<number | null>(null)
   const [record, setRecord] = useState<string | null>(null)
+  // Peso ofrecido tras una serie floja (D-96): vale para la serie que sigue y queda como el peso de las próximas.
+  const [lowered, setLowered] = useState<{ exId: string; after: number; weight: number } | null>(null)
   const [typed, setTyped] = useState<{ exId: string; weight: number | null } | null>(null)
   useWakeLock(data?.session.status === 'in_progress')
 
@@ -96,6 +99,8 @@ function ExerciseScreen() {
   const next = nextSetDefaults(done, rec)
   // Mientras no haya efectivas, el peso de trabajo es el que tengas en el stepper (D-43).
   const workWeight = doneW.length === 0 && typed?.exId === ex.id ? typed.weight : next.weight
+  const live = session.status === 'in_progress' && !deload ? liveSuggestion({ ex, ...(planItem?.rangeOverride ? { range: planItem.rangeOverride } : {}), done, startWeight: rec.weight, remaining: plannedSets - doneW.length }) : null
+  const lowerNow = live != null && !(lowered?.exId === ex.id && lowered.after === doneW.length) ? live : null
   const warmups = pendingWarmups(ex, workWeight, settings.kgPerBrick, previous, done)
   const restSec = settings.restSecOverrides[ex.id] ?? ex.restSec
   const isCardio = ex.unit === 'minutes'
@@ -394,16 +399,23 @@ function ExerciseScreen() {
             />
           )}
 
+          {editing == null && lowerNow != null && (
+            <div role="note" aria-label="Bajar el peso" className="space-y-2 rounded-2xl bg-surface p-3">
+              <p className="text-sm">La serie salió por debajo de las {planItem?.rangeOverride?.[0] ?? ex.range[0]} reps. ¿Bajás a <span className="digits font-semibold">{formatLoad(ex, lowerNow, settings.kgPerBrick)}</span> para las que quedan?</p>
+              <Button className="w-full" onClick={() => setLowered({ exId: ex.id, after: doneW.length, weight: lowerNow })}>Bajar a {formatLoad(ex, lowerNow, settings.kgPerBrick)}</Button>
+            </div>
+          )}
+
           {editing == null && (!complete || extraAt === doneW.length) && (
             <SetEditor
-              key={`${ex.id}-${done.length}`}
+              key={`${ex.id}-${done.length}-${lowered?.exId === ex.id && lowered.after === doneW.length ? lowered.weight : ''}`}
               ex={ex}
               deload={deload}
               askRir={doneW.length + 1 >= plannedSets}
               onWorkWeightChange={doneW.length === 0 ? (w) => setTyped({ exId: ex.id, weight: w }) : undefined}
               kgPerBrick={settings.kgPerBrick}
               keepInView={done.length > 0}
-              initial={{ type: 'W', weight: workWeight, reps: isCardio ? null : next.reps, ...(isCardio ? { minutes: lastW.at(-1)?.minutes ?? ex.range[0] } : {}) }}
+              initial={{ type: 'W', weight: lowered?.exId === ex.id && lowered.after === doneW.length ? lowered.weight : workWeight, reps: isCardio ? null : next.reps, ...(isCardio ? { minutes: lastW.at(-1)?.minutes ?? ex.range[0] } : {}) }}
               title={`Serie ${doneW.length + 1}${doneW.length >= plannedSets ? ' (extra)' : ''}`}
               hint={lastW[doneW.length] ? `antes ${formatSet(lastW[doneW.length]!)}` : undefined}
               submitLabel="✓"
