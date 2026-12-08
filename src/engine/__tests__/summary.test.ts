@@ -195,3 +195,44 @@ describe('el resumen como texto', () => {
     expect(t).not.toContain('Molestia:')
   })
 })
+
+describe('cómo te sentiste (D-97)', () => {
+  const sessions = [
+    sess('2026-11-02', [item(LAT, many(3))], { factors: ['heat'], offDay: true }), // semana anterior: no cuenta
+    sess('2026-11-09', [item(LAT, many(3))], { factors: ['slept_badly', 'heat'], soreness: { chest: 2 }, feedback: { chest: { pump: 3, work: 2 }, delt_side: { pump: 1 } } }),
+    sess('2026-11-11', [item(LAT, many(3))], { factors: ['heat'], offDay: true, soreness: { chest: 1 }, feedback: { chest: { work: 3 } } }),
+    sess('2026-11-13', [item(LAT, many(3))], { factors: ['heat'], soreness: { lats: 3 }, status: 'in_progress' }), // en curso: no cuenta
+  ]
+  const f = weekSummary(base({ sessions }), '2026-11-09').felt
+
+  it('cuenta las sesiones por factor, en el orden de siempre, solo de la semana y terminadas', () => {
+    expect(f.factors).toEqual([{ factor: 'slept_badly', sessions: 1 }, { factor: 'heat', sessions: 2 }])
+  })
+  it('cuenta "a duras penas" y las sesiones con agujetas de 2 o más (1 no cuenta)', () => {
+    expect(f.offDays).toBe(1)
+    expect(f.soreSessions).toBe(1)
+  })
+  it('cuenta las respuestas de pump y de carga', () => {
+    expect(f.pump).toEqual([1, 0, 1])
+    expect(f.work).toEqual([0, 1, 1])
+  })
+  it('sin nada marcado queda vacío, y el texto no dice nada', () => {
+    const e = weekSummary(base({ sessions: [sess('2026-11-09', [item(LAT, many(3))])] }), '2026-11-09')
+    expect(e.felt).toEqual({ factors: [], offDays: 0, soreSessions: 0, pump: [0, 0, 0], work: [0, 0, 0] })
+    expect(summaryText(e, exercises)).not.toContain('Cómo te sentiste')
+  })
+  it('el texto copiable lo incluye', () => {
+    const t = summaryText(weekSummary(base({ sessions }), '2026-11-09'), exercises)
+    expect(t).toContain('Cómo te sentiste:')
+    expect(t).toContain('- Factores: dormí mal (1), hace mucho calor (2)')
+    expect(t).toContain('- A duras penas: 1 sesión')
+    expect(t).toContain('- Con agujetas de bastante o más: 1 sesión')
+    expect(t).toContain('- Pump: 1 poco, 0 bien, 1 mucho')
+    expect(t).toContain('- Carga: 0 fácil, 1 justa, 1 pesada')
+  })
+  it('el bloque suma todas sus semanas', () => {
+    const b = blockSummary(base({ sessions }), meso, '2026-11-15').felt
+    expect(b.offDays).toBe(2)
+    expect(b.factors.find((x) => x.factor === 'heat')?.sessions).toBe(3)
+  })
+})

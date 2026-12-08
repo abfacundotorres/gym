@@ -99,3 +99,28 @@ test('resumen: cada sesión lleva a su resumen', async ({ page }) => {
   await expect(page).toHaveURL(/\/sesion\/.+\/resumen$/)
   await expect(page.getByText(/Resumen · 02\/11/)).toBeVisible()
 })
+
+test('resumen: "Cómo te sentiste" junta los factores y el cansancio marcados, y no aparece si no hay nada', async ({ page }) => {
+  await importSeed(page)
+  await page.goto('./#/resumen')
+  await expect(page.getByText('Cómo te sentiste')).toHaveCount(0)
+
+  await page.goto('./#/')
+  await page.getByRole('button', { name: 'Empezar' }).click()
+  await page.getByRole('group', { name: 'Factores del día' }).getByRole('button', { name: 'Dormí mal' }).click()
+  await page.getByRole('button', { name: 'Vengo a duras penas' }).click()
+  await page.getByRole('button', { name: 'Omitir y empezar' }).click()
+  await page.getByRole('link', { name: /Press banca plano/ }).click()
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  await page.getByRole('link', { name: '← Sesión' }).click()
+  await page.getByRole('button', { name: 'Terminar sesión' }).click()
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+  await expect(page).toHaveURL(/resumen$/)
+
+  await page.goto('./#/resumen')
+  const card = page.locator('div', { has: page.getByText('Cómo te sentiste', { exact: true }) }).last()
+  await expect(card).toContainText('Factores: dormí mal (1)')
+  await expect(card).toContainText('A duras penas: 1 sesión')
+  await page.getByText('Ver el texto').click()
+  await expect(page.locator('pre')).toContainText('- Factores: dormí mal (1)')
+})
