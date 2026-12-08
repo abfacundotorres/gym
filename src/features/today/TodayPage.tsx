@@ -16,6 +16,7 @@ import { PHASE_LABEL } from '../../engine/phase'
 import type { Rules } from '../../engine/rules'
 import { sessionProgress } from '../../engine/session'
 import { MUSCLE_LABELS, type Exercise, type Muscle, type PlanDay, type Readiness, type Session } from '../../engine/types'
+import { FACTORS, FACTOR_HINT, FACTOR_LABEL, type Factor } from '../../engine/factors'
 import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
@@ -96,7 +97,7 @@ export function TodayPage() {
   // Vuelta tras una pausa (D-74): se ofrece al empezar y se puede desactivar.
   const comeback = comebackFor(daysOff(data.allSessions, today), rules)
 
-  async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean } = {}) {
+  async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[] } = {}) {
     const rir = week && !week.isDeload && data!.meso ? targetRir(week.week, data!.meso.accumulationWeeks) : null
     const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, { ...how, targetRir: rir, rampWeek: week && !week.isDeload ? week.week : null })
     navigate(`/sesion/${s.id}`)
@@ -341,12 +342,13 @@ function ScaleRow({ label, value, set }: { label: string; value: number | null; 
   )
 }
 
-function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; ask: Muscle[]; onDone: (r?: Readiness, short?: boolean, back?: boolean, how?: { soreness?: SorenessMap; offDay?: boolean }) => void }) {
+function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; ask: Muscle[]; onDone: (r?: Readiness, short?: boolean, back?: boolean, how?: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[] }) => void }) {
   const [sleep, setSleep] = useState<number | null>(null)
   const [short, setShort] = useState(false)
   const [offDay, setOffDay] = useState(false)
   const [sore, setSore] = useState<SorenessMap>({})
-  const how = () => ({ soreness: sore, offDay })
+  const [factors, setFactors] = useState<Factor[]>([])
+  const how = () => ({ soreness: sore, offDay, factors })
   const [back, setBack] = useState(true)
   return (
     <Card className="space-y-4">
@@ -367,6 +369,19 @@ function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; 
       <div className="space-y-1">
         <Chip active={offDay} onClick={() => setOffDay(!offDay)}>Vengo a duras penas</Chip>
         {offDay && <p className="text-xs text-slate-400">Hoy no se suben cargas: mismo peso que la última vez y una serie menos por ejercicio.</p>}
+      </div>
+      <div role="group" aria-label="Factores del día" className="space-y-2">
+        <p className="text-sm text-slate-300">¿Algo más que influya hoy?</p>
+        <div className="flex flex-wrap gap-2">
+          {FACTORS.map((f) => (
+            <Chip key={f} compact active={factors.includes(f)} onClick={() => setFactors((cur) => (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]))}>
+              {FACTOR_LABEL[f]}
+            </Chip>
+          ))}
+        </div>
+        {FACTORS.filter((f) => factors.includes(f)).map((f) => (
+          <p key={f} className="text-xs text-slate-400"><span className="font-semibold text-slate-300">{FACTOR_LABEL[f]}:</span> {FACTOR_HINT[f]}</p>
+        ))}
       </div>
       {ask.length > 0 && (
         <div role="group" aria-label="Agujetas" className="space-y-2">

@@ -1,3 +1,4 @@
+import type { Factor } from './factors'
 // Tipos de dominio compartidos por el motor, la capa de datos y la UI.
 import type { ISODate } from './dates'
 import type { Rules } from './rules'
@@ -162,6 +163,8 @@ export interface Session {
   short?: boolean
   /** Se llegó a duras penas (D-90): hoy no se suben cargas y se sugiere una serie menos. */
   offDay?: boolean
+  /** Factores del día (D-95): dormí mal, calor, estrés, comí poco, enfermo, alcohol. */
+  factors?: Factor[]
   /** RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque o en deload). */
   targetRir?: number
   /** Pump y carga por músculo, respondidos al terminar (D-92). Solo lo que se contestó. */

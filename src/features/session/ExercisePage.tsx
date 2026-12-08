@@ -1,3 +1,4 @@
+import { factorsText, type Factor } from '../../engine/factors'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -84,7 +85,7 @@ function ExerciseScreen() {
   const item = session.items[idx]!
   const ex = ctx.ex
   const planItem = plan?.items.find((p) => p.exerciseId === item.exerciseId || p.exerciseId === item.swappedFrom)
-  const { deload, comeback, fewer, holdReason, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules, item.sore)
+  const { deload, comeback, heat, fewer, holdReason, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules, item.sore)
   const last = lastExposure(ctx.history, ex.id, session.date, session.id)
   const lastW = last?.item.sets.filter((s) => s.type === 'W') ?? []
   const targets = rec.targets
@@ -314,7 +315,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} sore={item.sore} targetRir={session.targetRir} />
+        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={session.targetRir} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
@@ -497,10 +498,12 @@ function ItemNote({ initial, onSave }: { initial: string; onSave: (n: string) =>
 
 /** Recomendación de hoy en grande + última vez, en una sola tarjeta. */
 function TodayCard({
-  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, sore, targetRir,
+  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, heat, factors, sore, targetRir,
 }: {
+  heat: boolean
+  factors: Factor[] | undefined
   targetRir: number | undefined
-  holdReason: 'low' | 'offDay' | 'sore' | null
+  holdReason: 'low' | 'offDay' | 'sore' | 'factor' | null
   sore: 1 | 2 | 3 | undefined
   rec: Recommendation
   ex: Exercise
@@ -553,6 +556,8 @@ function TodayCard({
       {targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
       {rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}
       {rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
+      {rec.held && holdReason === 'factor' && <p className={note}>Hoy ({factorsText(factors ?? [])}): no se suben cargas.</p>}
+      {heat && <p className={note}>Hace calor: descansá unos 30 s más entre series y tomá agua.</p>}
       {rec.held && holdReason === 'offDay' && <p className={note}>Venís cansado: hoy no se suben cargas.</p>}
       {holdReason === 'sore' && sore && (
         <p className={note}>
