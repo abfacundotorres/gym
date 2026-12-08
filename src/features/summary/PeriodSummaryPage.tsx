@@ -1,3 +1,4 @@
+import { FACTOR_LABEL } from '../../engine/factors'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -145,6 +146,17 @@ export function PeriodSummaryPage() {
               <p>RIR cargado en {summary.rir.withRir} de {summary.rir.total} ejercicios</p>
               <p>{summary.failureSessions === 0 ? 'Ninguna sesión con compuestos al fallo.' : `Sesiones con compuestos al fallo: ${summary.failureSessions}.`}</p>
               {summary.spikes.map((s) => <p key={s.muscle}>Salto de volumen: {MUSCLE_LABELS[s.muscle]} {num(s.sets)} series, {s.pct} % sobre tu promedio ({num(s.baseline)}).</p>)}
+            </Card>
+          )}
+
+          {(summary.felt.factors.length > 0 || summary.felt.offDays > 0 || summary.felt.soreSessions > 0 || summary.felt.pump.some(Boolean) || summary.felt.work.some(Boolean)) && (
+            <Card className="space-y-1 text-sm">
+              <p className="eyebrow text-slate-400">Cómo te sentiste</p>
+              {summary.felt.factors.length > 0 && <p>Factores: {summary.felt.factors.map((x) => `${FACTOR_LABEL[x.factor].toLowerCase()} (${x.sessions})`).join(', ')}</p>}
+              {summary.felt.offDays > 0 && <p>A duras penas: {summary.felt.offDays} {summary.felt.offDays === 1 ? 'sesión' : 'sesiones'}</p>}
+              {summary.felt.soreSessions > 0 && <p>Con agujetas de bastante o más: {summary.felt.soreSessions} {summary.felt.soreSessions === 1 ? 'sesión' : 'sesiones'}</p>}
+              {summary.felt.pump.some(Boolean) && <p>Pump: {summary.felt.pump[0]} poco, {summary.felt.pump[1]} bien, {summary.felt.pump[2]} mucho</p>}
+              {summary.felt.work.some(Boolean) && <p>Carga: {summary.felt.work[0]} fácil, {summary.felt.work[1]} justa, {summary.felt.work[2]} pesada</p>}
             </Card>
           )}
 

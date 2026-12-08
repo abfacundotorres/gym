@@ -1,3 +1,4 @@
+import { FACTORS, FACTOR_LABEL, type Factor } from './factors'
 import { weeklySeries, type Bodyweight } from './bodyweight'
 import { addDays, formatDDMM, weekStart, type ISODate } from './dates'
 import { exposuresOf } from './history'
@@ -32,6 +33,19 @@ export interface SessionLine { id: string; date: ISODate; planName: string; sets
 export interface MuscleLine { muscle: Muscle; sets: number; target: [number, number]; status: VolumeStatus }
 export interface ZoneLine { zone: Zone; severity: PainLevel; startedOn: ISODate; resolvedOn?: ISODate }
 
+/** Cómo te sentiste en el período (D-97): lo que marcaste antes y después de entrenar. Solo cuenta lo que respondiste. */
+export interface Felt {
+  /** Sesiones con cada factor del día marcado (dormí mal, calor…). */
+  factors: { factor: Factor; sessions: number }[]
+  /** Sesiones en que dijiste "vengo a duras penas". */
+  offDays: number
+  /** Sesiones con agujetas de 2 (bastante) o más en algún músculo. */
+  soreSessions: number
+  /** Respuestas de pump (poco / bien / mucho) y de carga (fácil / justa / pesada), de todos los músculos. */
+  pump: [number, number, number]
+  work: [number, number, number]
+}
+
 export interface PeriodSummary {
   kind: 'week' | 'block'
   from: ISODate
@@ -53,6 +67,7 @@ export interface PeriodSummary {
   spikes: VolumeSpike[]
   zones: ZoneLine[]
   weight: { kg: number; change: number | null } | null
+  felt: Felt
 }
 
 const round1 = (v: number) => Math.round(v * 10) / 10
@@ -128,11 +143,24 @@ function build(input: SummaryInput, kind: 'week' | 'block', from: ISODate, to: I
     if (pts.length) weight = { kg: pts.at(-1)!.kg, change: pts.length > 1 ? round1(pts.at(-1)!.kg - pts[0]!.kg) : null }
   }
 
+  const answers = (pick: 'pump' | 'work'): [number, number, number] => {
+    const out: [number, number, number] = [0, 0, 0]
+    for (const s of inRange) for (const f of Object.values(s.feedback ?? {})) { const v = f?.[pick]; if (v) out[v - 1]!++ }
+    return out
+  }
+  const felt: Felt = {
+    factors: FACTORS.map((factor) => ({ factor, sessions: inRange.filter((s) => s.factors?.includes(factor)).length })).filter((f) => f.sessions > 0),
+    offDays: inRange.filter((s) => s.offDay).length,
+    soreSessions: inRange.filter((s) => Object.values(s.soreness ?? {}).some((v) => v != null && v >= 2)).length,
+    pump: answers('pump'),
+    work: answers('work'),
+  }
+
   return {
     kind, from, to, ...(phase ? { phase } : {}), weeks: weeks.length, sessions,
     plannedSessions: kind === 'week' ? input.planDays.length : null,
     doneSets: round1(sessions.reduce((a, s) => a + s.sets, 0)),
-    volume, prs, rir: { withRir, total }, failureSessions, spikes, zones, weight,
+    volume, prs, rir: { withRir, total }, failureSessions, spikes, zones, weight, felt,
   }
 }
 
@@ -167,6 +195,14 @@ export function summaryText(p: PeriodSummary, exercises: Map<string, Exercise>):
   if (p.failureSessions) L.push(`Sesiones con compuestos al fallo: ${p.failureSessions}`)
   for (const s of p.spikes) L.push(`Salto de volumen: ${MUSCLE_LABELS[s.muscle]} ${num(s.sets)} series (+${s.pct} % sobre ${num(s.baseline)})`)
   for (const z of p.zones) L.push(`Molestia: ${ZONE_LABELS[z.zone]} (${z.severity}) desde ${formatDDMM(z.startedOn)}${z.resolvedOn ? `, pasó el ${formatDDMM(z.resolvedOn)}` : ''}`)
+  const f = p.felt
+  const feltLines: string[] = []
+  if (f.factors.length) feltLines.push(`Factores: ${f.factors.map((x) => `${FACTOR_LABEL[x.factor].toLowerCase()} (${x.sessions})`).join(', ')}`)
+  if (f.offDays) feltLines.push(`A duras penas: ${f.offDays} ${f.offDays === 1 ? 'sesión' : 'sesiones'}`)
+  if (f.soreSessions) feltLines.push(`Con agujetas de bastante o más: ${f.soreSessions} ${f.soreSessions === 1 ? 'sesión' : 'sesiones'}`)
+  if (f.pump.some(Boolean)) feltLines.push(`Pump: ${f.pump[0]} poco, ${f.pump[1]} bien, ${f.pump[2]} mucho`)
+  if (f.work.some(Boolean)) feltLines.push(`Carga: ${f.work[0]} fácil, ${f.work[1]} justa, ${f.work[2]} pesada`)
+  if (feltLines.length) L.push('Cómo te sentiste:', ...feltLines.map((l) => `- ${l}`))
   if (p.weight) L.push(`Peso: ${num(p.weight.kg)} kg${p.weight.change != null ? ` (${p.weight.change > 0 ? '+' : ''}${num(p.weight.change)})` : ''}`)
   return L.join('\n')
 }
