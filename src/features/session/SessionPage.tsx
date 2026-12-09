@@ -103,7 +103,7 @@ export function SessionPage() {
       )}
       {inProgress && session.deload && (
         <div role="status" className="space-y-2 rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
-          <p>Sesión de deload: la mitad de las series, menos carga y sin rest-pause ni drops. ¿Hoy entrenás normal?</p>
+          <p>Sesión de deload: la mitad de las series, menos carga (o la misma en lo que venía fácil) y sin rest-pause ni drops. ¿Hoy entrenás normal?</p>
           <Button className="w-full" onClick={() => void trainNormal(getDB(), session.id)}>Entrenar normal</Button>
         </div>
       )}

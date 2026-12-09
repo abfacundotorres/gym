@@ -155,6 +155,7 @@ const session = z.object({
   /** Opcionales (D-90): llegó a duras penas, y agujetas por músculo al empezar. */
   offDay: z.boolean().optional(),
   factors: z.array(z.enum(FACTORS)).optional(),
+  lightDeload: z.array(z.string()).optional(),
   targetRir: z.number().int().min(0).max(5).optional(),
   setsDelta: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).optional(),
   feedback: z.partialRecord(muscle, z.object({ pump: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), work: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() })).optional(),

@@ -88,7 +88,7 @@ function ExerciseScreen() {
   const item = session.items[idx]!
   const ex = ctx.ex
   const planItem = plan?.items.find((p) => p.exerciseId === item.exerciseId || p.exerciseId === item.swappedFrom)
-  const { deload, comeback, heat, fewer, holdReason, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules, item.sore)
+  const { deload, light, comeback, heat, fewer, holdReason, plannedSets, previous, rec } = todaysRecommendation(ex, session, planItem, ctx.history, settings.kgPerBrick, rules, item.sore)
   const last = lastExposure(ctx.history, ex.id, session.date, session.id)
   const lastW = last?.item.sets.filter((s) => s.type === 'W') ?? []
   const targets = rec.targets
@@ -320,7 +320,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={session.targetRir} />
+        <TodayCard rec={rec} ex={ex} deload={deload} light={light} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={session.targetRir} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
@@ -510,7 +510,7 @@ function ItemNote({ initial, onSave }: { initial: string; onSave: (n: string) =>
 
 /** Recomendación de hoy en grande + última vez, en una sola tarjeta. */
 function TodayCard({
-  rec, ex, deload, comeback, kgPerBrick, last, famRef, family, holdReason, heat, factors, sore, targetRir,
+  rec, ex, deload, light, comeback, kgPerBrick, last, famRef, family, holdReason, heat, factors, sore, targetRir,
 }: {
   heat: boolean
   factors: Factor[] | undefined
@@ -520,6 +520,7 @@ function TodayCard({
   rec: Recommendation
   ex: Exercise
   deload: boolean
+  light: boolean
   comeback: Comeback | null
   kgPerBrick: number
   last: ReturnType<typeof lastExposure>
@@ -530,7 +531,7 @@ function TodayCard({
   const painAdjusted = !!rec.pain && rec.status === 'same'
   const numeric = rec.weight != null && rec.targets.length > 0 && (reduced || rec.status === 'increase' || rec.status === 'same')
   const label = deload
-    ? 'Deload'
+    ? (light ? 'Deload liviano' : 'Deload')
     : comeback
       ? 'Vuelta'
       : painAdjusted
@@ -556,6 +557,7 @@ function TodayCard({
         <p className="mt-1.5 text-lg font-semibold leading-snug">{reduced ? 'Elegí el peso' : rec.message}</p>
       )}
       {deload && <p className={note}>Sin rest-pause ni drops.</p>}
+      {light && <p className={note}>Este ejercicio venía bien: hoy la mitad de las series con el mismo peso de la última vez.</p>}
       {comeback && (
         <p className={note}>
           Hace {comeback.days} días que no entrenás: ~{Math.round(comeback.loadFactor * 100)} % de la carga de la última vez y menos series. Dejá {comeback.rir} en reserva.{deload ? ' Con el deload se usa la reducción más fuerte.' : ''}
