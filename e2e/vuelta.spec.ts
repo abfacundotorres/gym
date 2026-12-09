@@ -90,3 +90,36 @@ test('vuelta: los días mínimos se cambian en Ajustes → Reglas, y "Restablece
   await page.getByRole('button', { name: 'Empezar' }).click()
   await expect(page.getByRole('button', { name: 'Vuelta tras 15 días' })).toBeVisible()
 })
+
+// El bloque del seed empezó el 19/10: con 25 días sin entrenar, hoy iría por la semana 4 con tres semanas pausadas.
+async function importOpen(page: Page, iso: string) {
+  await page.clock.install({ time: new Date(`${iso}T10:00:00`) })
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+}
+
+test('pausa larga: se ofrece un bloque nuevo, y al aceptarlo el bloque vuelve a la semana 1', async ({ page }) => {
+  await importOpen(page, '2026-11-30')
+  await expect(page.getByText('Pasaron 25 días sin entrenar')).toBeVisible()
+  await page.getByRole('button', { name: 'Bloque nuevo' }).click()
+  await expect(page.getByText('Pasaron 25 días sin entrenar')).toHaveCount(0)
+  await page.goto('./#/plan')
+  await expect(page.getByText('Semana 1 de 6')).toBeVisible()
+  await expect(page.getByText(/Reinicio tras 25 días/)).toBeVisible()
+})
+
+test('pausa larga: "Seguir donde estaba" deja el bloque como estaba y no vuelve a preguntar esa semana', async ({ page }) => {
+  await importOpen(page, '2026-11-30')
+  await page.getByRole('button', { name: 'Seguir donde estaba' }).click()
+  await expect(page.getByText('Pasaron 25 días sin entrenar')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('Pasaron 25 días sin entrenar')).toHaveCount(0)
+  await page.goto('./#/plan')
+  await expect(page.getByText('Semana 4 de 6')).toBeVisible()
+})
+
+test('pausa corta: con 15 días no se ofrece reiniciar', async ({ page }) => {
+  await importOpen(page, '2026-11-20')
+  await expect(page.getByText(/Pasaron \d+ días sin entrenar/)).toHaveCount(0)
+})

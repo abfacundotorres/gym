@@ -10,7 +10,8 @@ import { dayLabel } from '../../engine/dayLabel'
 import { rirText, targetRir } from '../../engine/effort'
 import { addDays, formatDDMM, toISODate, weekStart, weekdayOf, WEEKDAYS_ES } from '../../engine/dates'
 import { deloadSuggestion, mesocycleEnd, mesocycleWeek, pausedWeeks, type DeloadReason } from '../../engine/periodization'
-import { deloadThisWeek, dismissDeloadSuggestion, META_DELOAD_DISMISSED, postponeDeloadThisWeek, toggleSkipped } from '../../data/planRepo'
+import { deloadThisWeek, dismissDeloadSuggestion, dismissRestartOffer, META_DELOAD_DISMISSED, META_RESTART_DISMISSED, postponeDeloadThisWeek, restartMesocycle, toggleSkipped } from '../../data/planRepo'
+import { restartOffer } from '../../engine/restart'
 import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
 import type { Rules } from '../../engine/rules'
@@ -36,7 +37,7 @@ export function TodayPage() {
 
   const data = useLiveQuery(async () => {
     const monday = weekStart(today)
-    const [exerciseCount, planDays, settings, allSessions, active, meso, exercises, marks, dismissed] = await Promise.all([
+    const [exerciseCount, planDays, settings, allSessions, active, meso, exercises, marks, dismissed, restartDismissed] = await Promise.all([
       db.exercises.count(),
       db.planDays.orderBy('weekday').toArray(),
       db.settings.get(SETTINGS_KEY),
@@ -46,6 +47,7 @@ export function TodayPage() {
       db.exercises.toArray(),
       db.dayMarks.where('date').between(monday, addDays(monday, 6), true, true).toArray(),
       db.meta.get(META_DELOAD_DISMISSED),
+      db.meta.get(META_RESTART_DISMISSED),
     ])
     const exMap = new Map(exercises.map((e) => [e.id, e]))
     const appSessions = allSessions.filter((s) => s.source === 'app' && s.finishedAt != null)
@@ -55,6 +57,7 @@ export function TodayPage() {
       latestBw: await db.bodyweights.orderBy('date').last(),
       kgPerBrick: settings?.value.kgPerBrick ?? 4.2,
       dismissedThisWeek: dismissed?.value === monday,
+      restartDismissed: restartDismissed?.value === monday,
       lastBackupAt: settings?.value.lastBackupAt ?? null,
       sessionTimes: appSessions.map((s) => s.finishedAt!),
     }
@@ -81,6 +84,7 @@ export function TodayPage() {
   const suggestion = week && !week.isDeload
     ? deloadSuggestion(data.planDays.flatMap((p) => p.items.map((i) => i.exerciseId)), data.exMap, finished, data.kgPerBrick, burnedOut, data.meso?.phase)
     : null
+  const restart = !data.restartDismissed && !data.active ? restartOffer(data.meso, data.allSessions, today) : null
   const showSuggestion = !!suggestion?.reasons.length && (burnedOut || !data.dismissedThisWeek)
 
   const nextPlan = (() => {
@@ -158,6 +162,19 @@ export function TodayPage() {
           <Button className="w-full" onClick={() => void postponeDeloadThisWeek(db, data.meso!, today)}>Esta semana es normal</Button>
           <p className="text-xs text-sky-200/70">Entrenás normal y el deload pasa a la semana que viene.</p>
         </div>
+      )}
+      {restart && (
+        <Card className="space-y-3">
+          <p className="font-medium">Pasaron {restart.days} días sin entrenar</p>
+          <p className="text-sm text-slate-300">
+            Tu bloque iba por la semana {restart.week}, con la meta de reserva más baja y el deload cerca. Tras una pausa así conviene arrancar de nuevo:
+            un bloque nuevo desde esta semana vuelve a la semana 1, con más reserva y las series del plan. Tus ejercicios y tu historial no cambian.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="ghost" onClick={() => void dismissRestartOffer(db, today)}>Seguir donde estaba</Button>
+            <Button variant="primary" onClick={() => void restartMesocycle(db, data.meso!, today, restart.days)}>Bloque nuevo</Button>
+          </div>
+        </Card>
       )}
       {showSuggestion && suggestion && (
         <Card className="space-y-3">
