@@ -7,11 +7,13 @@ import { startNextMesocycle } from '../../data/planRepo'
 import { formatDDMM, toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
 import { planChanges, resolveNextPlan } from '../../engine/nextBlock'
+import { BLOCK_REASON_TEXT } from '../../engine/blockLength'
 import { applyProposals, mesocycleWeek, nextMesocycleStart, pausedWeeks, reviewMesocycle, withAllRotations, type Proposal } from '../../engine/periodization'
 import { formatSet } from '../../engine/session'
 import { MUSCLE_LABELS, type Phase } from '../../engine/types'
 import { variantLabel } from '../../engine/variants'
 import { Button, Card } from '../../ui/Button'
+import { Chip } from '../../ui/Stepper'
 import { PhasePicker } from './PhasePicker'
 
 export function ReviewPage() {
@@ -27,6 +29,8 @@ export function ReviewPage() {
   }))
   const [toggled, setToggled] = useState<Set<number>>(new Set())
   /** Fase del próximo bloque: sin tocar, hereda la del actual. */
+  /** Largo del próximo bloque: sin tocar, el sugerido (D-107). */
+  const [weeksChoice, setWeeksChoice] = useState<number | undefined>(undefined)
   const [phaseChoice, setPhaseChoice] = useState<Phase | null | undefined>(undefined)
   if (!data || !exercises) return null
   if (!data.meso) return <p className="text-slate-400">No hay un mesociclo activo.</p>
@@ -44,14 +48,16 @@ export function ReviewPage() {
   const rotations = review.proposals.filter((p) => p.kind === 'rotate')
   const allRotating = rotations.length > 0 && rotations.every((p) => accepted.includes(p))
 
+  const nextWeeks = weeksChoice ?? review.block.weeks
   const nextPhase = phaseChoice !== undefined ? phaseChoice : (meso.phase ?? null)
 
   async function begin() {
     const notes = [
       templateChanges.length ? `Plantilla: ${templateChanges.length} ${templateChanges.length === 1 ? 'cambio' : 'cambios'}` : '',
+      nextWeeks !== meso.accumulationWeeks ? `Bloque de ${nextWeeks} semanas de acumulación` : '',
       accepted.length ? `Cambios: ${accepted.map((p) => describe(p, name)).join('; ')}` : '',
     ].filter(Boolean).join('. ')
-    await startNextMesocycle(db, meso, start, applyProposals(nextPlan, accepted), notes, nextPhase)
+    await startNextMesocycle(db, meso, start, applyProposals(nextPlan, accepted), notes, nextPhase, nextWeeks)
     navigate('/plan', { replace: true })
   }
 
@@ -160,6 +166,18 @@ export function ReviewPage() {
           </ul>
         )}
       </div>
+
+      <Card>
+        <h2 className="font-semibold">Largo del próximo bloque</h2>
+        {review.block.reasons.length > 0 && (
+          <p role="note" className="mt-1 text-xs text-slate-300">
+            Sugerido: {review.block.weeks} semanas de acumulación ({review.block.weeks > meso.accumulationWeeks ? 'una más' : 'una menos'} que este): {review.block.reasons.map((r) => BLOCK_REASON_TEXT[r]).join('; ')}. Es una pauta mía, podés cambiarla.
+          </p>
+        )}
+        <div role="group" aria-label="Semanas de acumulación" className="mt-2 flex gap-2">
+          {[...new Set([4, 5, 6, meso.accumulationWeeks, nextWeeks])].sort().map((w) => <Chip key={w} active={nextWeeks === w} onClick={() => setWeeksChoice(w)}>{w} semanas</Chip>)}
+        </div>
+      </Card>
 
       <Card>
         <PhasePicker value={nextPhase ?? undefined} onChange={(p) => setPhaseChoice(p ?? null)} />

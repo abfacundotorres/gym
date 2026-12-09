@@ -54,3 +54,14 @@ describe('la fase en el backup', () => {
     }
   })
 })
+
+describe('largo del siguiente mesociclo (D-107)', () => {
+  it('hereda las semanas de acumulación por defecto y se pueden elegir otras', async () => {
+    fresh()
+    expect((await startNextMesocycle(db, meso(), '2026-11-30', null)).accumulationWeeks).toBe(5)
+    const six = await startNextMesocycle(db, meso({ id: 'm3' }), '2026-12-14', null, '', null, 6)
+    expect(six.accumulationWeeks).toBe(6)
+    expect((await db.mesocycles.get(six.id))!.accumulationWeeks).toBe(6)
+    expect(six.deloadWeeks).toBe(1)
+  })
+})

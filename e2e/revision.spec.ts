@@ -60,3 +60,18 @@ test('revisión del bloque: variantes que hiciste y "rotar todas" con un toque',
   await expect(rotar.first()).not.toBeChecked()
   await expect(rotar.last()).not.toBeChecked()
 })
+
+test('revisión del bloque: el largo del próximo bloque se elige y queda en el plan', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await page.goto('./#/plan/revision')
+  const grupo = page.getByRole('group', { name: 'Semanas de acumulación' })
+  await expect(grupo.getByRole('button', { name: '5 semanas' })).toHaveAttribute('aria-pressed', 'true') // sin señales: el mismo largo
+  await grupo.getByRole('button', { name: '6 semanas' }).click()
+  await expect(grupo.getByRole('button', { name: '6 semanas' })).toHaveAttribute('aria-pressed', 'true')
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('button', { name: /^Empezar el siguiente/ }).click()
+  await expect(page).toHaveURL(/\/plan$/)
+  await expect(page.getByText(/6 de acumulación \+ 1 de deload/)).toBeVisible()
+})

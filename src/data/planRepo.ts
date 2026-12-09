@@ -25,11 +25,11 @@ export async function postponeDeloadThisWeek(db: GymDB, meso: Mesocycle, today: 
 }
 
 /** Cierra el mesociclo actual, aplica el plan nuevo y abre el siguiente. */
-export async function startNextMesocycle(db: GymDB, prev: Mesocycle, start: ISODate, plan: PlanDay[] | null, notes = '', phase: Phase | null = prev.phase ?? null): Promise<Mesocycle> {
+export async function startNextMesocycle(db: GymDB, prev: Mesocycle, start: ISODate, plan: PlanDay[] | null, notes = '', phase: Phase | null = prev.phase ?? null, accumulationWeeks = prev.accumulationWeeks): Promise<Mesocycle> {
   const next: Mesocycle = {
     id: `meso-${start}`,
     startDate: start,
-    accumulationWeeks: prev.accumulationWeeks,
+    accumulationWeeks,
     deloadWeeks: prev.deloadWeeks,
     status: 'active',
     notes,
