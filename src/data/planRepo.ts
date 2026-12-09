@@ -5,6 +5,7 @@ import type { Mesocycle, Phase, PlanDay } from '../engine/types'
 import type { GymDB } from './db'
 
 export const META_DELOAD_DISMISSED = 'deloadDismissedWeek'
+export const META_RESTART_DISMISSED = 'restartDismissedWeek'
 
 export async function activeMesocycle(db: GymDB): Promise<Mesocycle | undefined> {
   return db.mesocycles.where('status').equals('active').first()
@@ -52,6 +53,21 @@ export async function saveNextPlan(db: GymDB, mesoId: string, plan: PlanDay[] | 
     const { nextPlan: _old, ...rest } = m
     await db.mesocycles.put(plan ? { ...rest, nextPlan: plan } : rest)
   })
+}
+
+/** "Seguir donde estaba": no se vuelve a ofrecer el reinicio esta semana (D-99). */
+export async function dismissRestartOffer(db: GymDB, today: ISODate): Promise<void> {
+  await db.meta.put({ key: META_RESTART_DISMISSED, value: weekStart(today) })
+}
+
+/**
+ * Reinicio del bloque tras una pausa larga (D-99): cierra el bloque y abre uno nuevo desde el lunes de esta semana, con el mismo largo
+ * y fase. La plantilla del bloque siguiente, si había una preparada, pasa al nuevo (no se pierde). El plan de ejercicios no cambia.
+ */
+export async function restartMesocycle(db: GymDB, prev: Mesocycle, today: ISODate, days: number): Promise<Mesocycle> {
+  const next = await startNextMesocycle(db, prev, weekStart(today), null, `Reinicio tras ${days} días sin entrenar`)
+  if (prev.nextPlan) await saveNextPlan(db, next.id, prev.nextPlan)
+  return next
 }
 
 export async function createFirstMesocycle(db: GymDB, today: ISODate): Promise<Mesocycle> {
