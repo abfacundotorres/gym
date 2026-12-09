@@ -60,3 +60,9 @@ test('fase: sin fase todo sigue igual y se puede volver a "Sin definir"', async 
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect(page.getByText('Bulk', { exact: true })).toHaveCount(0)
 })
+
+test('volumen: dentro del bloque el objetivo sube de a poco (semana 4 de 5)', async ({ page }) => {
+  await importSeed(page)
+  await page.goto('./#/volumen')
+  await expect(page.getByText(/Semana 4 de 5 del bloque: el objetivo sube de a poco/)).toBeVisible()
+})

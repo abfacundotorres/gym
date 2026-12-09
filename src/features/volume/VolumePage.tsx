@@ -4,9 +4,10 @@ import { getDB } from '../../data/db'
 import { useExerciseMap, useSettings } from '../../data/hooks'
 import { addDays, formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { num } from '../../engine/format'
-import { volumeStatus, weekVolume, type VolumeStatus } from '../../engine/periodization'
+import { mesocycleWeek, pausedWeeks, volumeStatus, weekVolume, type VolumeStatus } from '../../engine/periodization'
 import { PHASE_LABEL, phaseAt, phaseVolumeTarget } from '../../engine/phase'
-import { MUSCLES, MUSCLE_LABELS, type Muscle } from '../../engine/types'
+import { MUSCLES, MUSCLE_LABELS, type Muscle, type Session } from '../../engine/types'
+import { rampVolumeTarget } from '../../engine/volume'
 import { Button, Card } from '../../ui/Button'
 
 const STATUS: Record<VolumeStatus, { label: string; bar: string; text: string }> = {
@@ -23,10 +24,18 @@ export function VolumePage() {
   const exercises = useExerciseMap()
   const sessions = useLiveQuery(() => getDB().sessions.where('date').between(addDays(monday, -7), addDays(monday, 6), true, true).toArray(), [monday])
   const mesos = useLiveQuery(() => getDB().mesocycles.toArray())
-  if (!sessions || !exercises || !mesos) return null
+  const started = mesos?.filter((m) => weekStart(m.startDate) <= monday).sort((a, b) => (a.startDate < b.startDate ? -1 : 1)).at(-1)
+  const sinceStart = useLiveQuery(() => (started ? getDB().sessions.where('date').aboveOrEqual(started.startDate).toArray() : Promise.resolve([] as Session[])), [started?.startDate])
+  if (!sessions || !exercises || !mesos || !sinceStart) return null
   // El objetivo es el de la fase del mesociclo de esa semana (en cut, 80 % de los rangos de Ajustes).
   const phase = phaseAt(mesos, monday)
-  const targetOf = (m: Muscle) => phaseVolumeTarget(settings.volumeTarget[m], phase)
+  // Rampa dentro del bloque (D-104): solo en semanas de acumulación del mesociclo en curso en esa semana.
+  const mw = started ? mesocycleWeek(started, monday, pausedWeeks(started, sinceStart, monday)) : null
+  const ramp = mw && !mw.isDeload && started!.accumulationWeeks >= 2 ? { week: mw.week, of: started!.accumulationWeeks } : null
+  const targetOf = (m: Muscle) => {
+    const t = phaseVolumeTarget(settings.volumeTarget[m], phase)
+    return ramp ? rampVolumeTarget(t, ramp.week, ramp.of) : t
+  }
 
   const cur = weekVolume(sessions, monday, exercises)
   const prev = weekVolume(sessions, addDays(monday, -7), exercises)
@@ -51,6 +60,9 @@ export function VolumePage() {
         <p className="digits text-5xl text-accent">{inRange}<span className="text-2xl text-slate-400">/{MUSCLES.length}</span></p>
         <p className="text-sm text-slate-300">músculos en rango esta semana{belowCount > 0 && <span className="block text-xs text-slate-400">{belowCount} por debajo</span>}</p>
       </Card>
+      {ramp && (
+        <p role="status" className="rounded-xl bg-accent/10 px-3 py-2 text-xs text-slate-300">Semana {ramp.week} de {ramp.of} del bloque: el objetivo sube de a poco, del piso hacia el techo de tu rango.</p>
+      )}
       {phase === 'cut' && (
         <p role="status" className="rounded-xl bg-accent/10 px-3 py-2 text-xs text-slate-300">Objetivo ajustado a {PHASE_LABEL[phase]}: 80 % de los rangos de Ajustes.</p>
       )}

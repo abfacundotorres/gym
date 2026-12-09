@@ -38,3 +38,17 @@ export function volumeByMuscle(items: SessionItem[], exercises: Map<string, Exer
 export function effectiveSets(item: SessionItem): number {
   return item.sets.reduce((acc, s) => acc + setVolume(s), 0)
 }
+
+/**
+ * Rampa del volumen objetivo dentro del bloque (D-104). Arrancar el bloque en el techo del rango no deja margen para subir; la práctica
+ * habitual es empezar cerca del piso y llegar al techo en la última semana de acumulación. El rango se **desliza**: la semana 1 es
+ * [piso, mitad] y la última [mitad, techo] (a medias series, interpolando lineal). Sin ramp en deload ni con una sola semana de acumulación.
+ * Criterio mío, sin validar.
+ */
+export function rampVolumeTarget([lo, hi]: [number, number], week: number, accumulationWeeks: number): [number, number] {
+  if (accumulationWeeks < 2 || week < 1 || week > accumulationWeeks) return [lo, hi]
+  const mid = (lo + hi) / 2
+  const f = (week - 1) / (accumulationWeeks - 1)
+  const r = (v: number) => Math.round(v * 2) / 2
+  return [r(lo + (mid - lo) * f), r(mid + (hi - mid) * f)]
+}
