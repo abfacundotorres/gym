@@ -1,3 +1,5 @@
+import { restBelowFloor } from '../../engine/restGuide'
+import { isCompound } from '../../engine/risk'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -72,6 +74,11 @@ function Form({ initial, used, families }: { initial: Exercise; used: number; fa
           <Stepper compact label={`Incremento (${UNIT_SHORT[ex.unit]})`} value={ex.increment} step={ex.unit === 'bricks' ? 1 : 0.5} min={0.5} onChange={(v) => v && patch({ increment: v })} />
           <Stepper compact label="Descanso (s)" value={ex.restSec} step={15} min={0} decimal={false} onChange={(v) => v != null && patch({ restSec: v })} />
         </div>
+        {restBelowFloor(ex, ex.restSec) && (
+          <p role="note" className="text-xs text-amber-200">
+            {isCompound(ex) ? 'En un compuesto suelen recomendarse 2 min o más entre series: con menos, las series siguientes tienden a bajar las reps.' : 'En un aislado suele alcanzar 1 min o más entre series.'} Podés dejarlo así si te funciona.
+          </p>
+        )}
         <div className="text-sm">
           <span className="text-slate-400">Aproximaciones</span>
           <div className="mt-1 flex gap-2">

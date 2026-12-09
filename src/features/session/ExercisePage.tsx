@@ -16,6 +16,7 @@ import { nextSetDefaults, pendingWarmups, wouldBeRecord, type SetDraft } from '.
 import { findPRs } from '../../engine/prs'
 import { SetBadges } from '../../ui/SetBadges'
 import { sessionSets } from '../../engine/comeback'
+import { shortRealRest } from '../../engine/restGuide'
 import { failureStreak, failureToday, isCompound } from '../../engine/risk'
 import type { Comeback } from '../../engine/comeback'
 import { reducedSets } from '../../engine/readiness'
@@ -103,6 +104,7 @@ function ExerciseScreen() {
   const lowerNow = live != null && !(lowered?.exId === ex.id && lowered.after === doneW.length) ? live : null
   const warmups = pendingWarmups(ex, workWeight, settings.kgPerBrick, previous, done)
   const restSec = settings.restSecOverrides[ex.id] ?? ex.restSec
+  const shortRest = last ? shortRealRest(ex, last.item.sets) : null
   const isCardio = ex.unit === 'minutes'
   const options = variantOptions(ex, planItem, ctx.family)
   // Las variantes del plan (p. ej. mancuernas y máquina) se eligen con un toque, sin pasar por el menú.
@@ -179,6 +181,11 @@ function ExerciseScreen() {
       {streak >= rules.failureStreakMin && (
         <RiskNote id={`fail-streak:${session.id}:${ex.id}`}>
           Las últimas {streak} veces terminaste este ejercicio al fallo (RIR 0). Probá dejar 1 o 2 en reserva y mirá cómo responde.
+        </RiskNote>
+      )}
+      {notStarted && shortRest != null && (
+        <RiskNote id={`rest-short:${session.id}:${ex.id}`}>
+          La última vez descansaste ~{formatRest(shortRest)} entre series. {isCompound(ex) ? 'En un compuesto suelen recomendarse 2 min o más' : 'En un aislado suele alcanzar 1 min o más'}: probá respetar el temporizador y mirá si te rinden más las series siguientes.
         </RiskNote>
       )}
       {notStarted && isCompound(ex) && failed.length >= rules.failureSessionMin && (

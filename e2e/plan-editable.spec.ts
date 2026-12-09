@@ -88,3 +88,23 @@ test('plan: avisa cuando un músculo junta más de 10 series en un día y deja d
   await banca.getByRole('button', { name: 'Menos Series' }).click()
   await expect(aviso).toHaveCount(0)
 })
+
+test('descanso: en un compuesto, bajar el descanso de 2 min muestra la pauta; en un aislado, la de 1 min', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect(page.getByText('Hacer otro día')).toBeVisible()
+
+  await page.goto('./#/ejercicios/bench_flat_barbell') // compuesto, 150 s
+  const nota = page.getByRole('note').filter({ hasText: 'entre series' })
+  await expect(nota).toHaveCount(0)
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Menos Descanso (s)' }).click() // 105 s
+  await expect(nota).toContainText('En un compuesto suelen recomendarse 2 min o más')
+  await page.getByRole('button', { name: 'Más Descanso (s)' }).click() // 120 s: justo en el piso
+  await expect(nota).toHaveCount(0)
+
+  await page.goto('./#/ejercicios/lateral_raise_db') // aislado, 75 s
+  await expect(nota).toHaveCount(0)
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Menos Descanso (s)' }).click() // 45 s
+  await expect(nota).toContainText('En un aislado suele alcanzar 1 min')
+})
