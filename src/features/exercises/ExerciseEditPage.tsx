@@ -1,3 +1,4 @@
+import { repRangeSuggestion } from '../../engine/repGuide'
 import { restBelowFloor } from '../../engine/restGuide'
 import { isCompound } from '../../engine/risk'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -70,6 +71,15 @@ function Form({ initial, used, families }: { initial: Exercise; used: number; fa
           <Stepper compact label={ex.cardio ? 'Mín. (min)' : 'Reps mín.'} value={ex.range[0]} step={1} min={1} decimal={false} onChange={(v) => v && patch({ range: [v, Math.max(v, ex.range[1])] })} />
           <Stepper compact label={ex.cardio ? 'Máx. (min)' : 'Reps máx.'} value={ex.range[1]} step={1} min={1} decimal={false} onChange={(v) => v && patch({ range: [Math.min(v, ex.range[0]), v] })} />
         </div>
+        {(() => {
+          const sug = repRangeSuggestion(ex)
+          return sug && (
+            <p role="note" className="text-xs text-amber-200">
+              {isCompound(ex) ? 'En un compuesto, con tantas repeticiones suele frenarte el cansancio general antes que el músculo: se suele trabajar en 6 a 10.' : 'En un aislado, con cargas tan altas suelen cargarse las articulaciones sin ventaja: funciona bien en 10 a 20.'} Podés dejarlo así si te funciona.{' '}
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => patch({ range: sug })}>Usar {sug[0]}–{sug[1]}</button>
+            </p>
+          )
+        })()}
         <div className="flex gap-2">
           <Stepper compact label={`Incremento (${UNIT_SHORT[ex.unit]})`} value={ex.increment} step={ex.unit === 'bricks' ? 1 : 0.5} min={0.5} onChange={(v) => v && patch({ increment: v })} />
           <Stepper compact label="Descanso (s)" value={ex.restSec} step={15} min={0} decimal={false} onChange={(v) => v != null && patch({ restSec: v })} />
