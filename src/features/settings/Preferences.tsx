@@ -4,6 +4,7 @@ import { getDB, SETTINGS_KEY } from '../../data/db'
 import { useSettings } from '../../data/hooks'
 import { DEFAULT_WARMUP_REST_SEC, MAX_WARMUP_REST_SEC } from '../../engine/rest'
 import type { Settings } from '../../engine/types'
+import { THEMES } from '../../lib/themes'
 import { Chip } from '../../ui/Stepper'
 
 async function update(p: Partial<Settings>) {
@@ -16,10 +17,29 @@ export function Preferences() {
   const [perm, setPerm] = useState(() => ('Notification' in window ? Notification.permission : 'unsupported'))
   return (
     <div className="space-y-4 rounded-2xl bg-surface p-4 text-sm">
-      <div className="flex items-center gap-2" role="group" aria-label="Tema">
-        <span className="flex-1">Tema</span>
-        <Chip active={settings.theme === 'dark'} onClick={() => void update({ theme: 'dark' })}>Oscuro</Chip>
-        <Chip active={settings.theme === 'light'} onClick={() => void update({ theme: 'light' })}>Claro</Chip>
+      <div role="group" aria-label="Tema" className="space-y-2">
+        <span>Tema</span>
+        <div className="grid grid-cols-3 gap-2">
+          {THEMES.map((t) => {
+            const on = settings.theme === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={t.label}
+                onClick={() => void update({ theme: t.id })}
+                className={`flex min-h-11 flex-col items-stretch gap-1.5 rounded-xl p-1.5 text-center text-xs ${on ? 'ring-2 ring-accent' : 'ring-1 ring-line'}`}
+              >
+                <span aria-hidden="true" className="flex h-9 items-end gap-1 rounded-lg p-1.5" style={{ background: t.swatch.bg }}>
+                  <span className="h-full flex-1 rounded-md" style={{ background: t.swatch.surface }} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.swatch.accent }} />
+                </span>
+                <span className={on ? 'font-semibold text-accent' : 'text-slate-300'}>{t.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
       <div className="flex items-center gap-2">
         <span className="flex-1">

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { THEMES } from '../lib/themes'
+import { THEME_IDS } from '../engine/types'
 
 /**
  * Contraste WCAG de los pares de color que usa la UI, leyendo los tokens de src/index.css.
@@ -12,6 +14,10 @@ function tokens(block: string): Record<string, string> {
 }
 const dark = tokens(css.slice(css.indexOf('@theme {'), css.indexOf('html:not(.dark)')))
 const light = { ...dark, ...tokens(css.slice(css.indexOf('html:not(.dark)'), css.indexOf('html.dark {'))) }
+
+// Temas elegibles (D-101): cada uno parte del oscuro o del claro según su modo y redefine lo suyo.
+const blocks = Object.fromEntries([...css.matchAll(/html\[data-theme="(\w+)"\]\s*\{([^}]*)\}/g)].map((m) => [m[1]!, tokens(m[2]!)]))
+const extra = THEMES.filter((t) => t.id !== 'dark' && t.id !== 'light').map((t) => [t.label, { ...(t.mode === 'light' ? light : dark), ...blocks[t.id] }] as const)
 
 // Valores por defecto de Tailwind 4 (oklch convertidos a sRGB) para lo que el tema oscuro no redefine.
 const TW = { 'slate-100': '#f1f5f9', 'slate-300': '#cad5e2', 'slate-400': '#90a1b9', 'amber-300': '#ffd230', 'sky-300': '#74d4ff', 'red-300': '#ffa2a2' }
@@ -28,7 +34,7 @@ const mix = (fg: string, bg: string, a: number) => '#' + rgb(fg).map((v, i) => M
 const TEXT = ['slate-100', 'slate-300', 'slate-400', 'slate-500', 'amber-300', 'sky-300', 'red-300']
 const SURFACES = ['bg', 'surface', 'raised']
 
-describe.each([['oscuro', dark], ['claro', light]] as const)('contraste, tema %s', (_name, theme) => {
+describe.each([['oscuro', dark], ['claro', light], ...extra] as const)('contraste, tema %s', (_name, theme) => {
   it('los tokens existen', () => {
     for (const k of [...SURFACES, 'accent', 'accent-solid', 'on-accent', 'slate-500', 'slate-600']) expect(pick(theme, k), k).toBeTruthy()
   })
@@ -44,5 +50,24 @@ describe.each([['oscuro', dark], ['claro', light]] as const)('contraste, tema %s
   })
   it('texto sobre el botón de acento ≥ 4,5:1', () => {
     expect(ratio(theme['on-accent']!, theme['accent-solid']!)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('temas elegibles (D-101)', () => {
+  it('cada tema de la lista tiene su bloque de colores, y no sobran', () => {
+    expect(Object.keys(blocks).sort()).toEqual(THEMES.map((t) => t.id).filter((id) => id !== 'dark' && id !== 'light').sort())
+    expect(THEMES.map((t) => t.id)).toEqual([...THEME_IDS])
+  })
+  it('la vista previa de Ajustes coincide con los colores del CSS', () => {
+    for (const t of THEMES) {
+      const c = t.id === 'dark' ? dark : t.id === 'light' ? light : { ...(t.mode === 'light' ? light : dark), ...blocks[t.id] }
+      expect(t.swatch, t.id).toEqual({ bg: c['bg'], surface: c['surface'], accent: c['accent'] })
+    }
+  })
+  it('el modo de cada tema es el de su fondo (oscuro o claro)', () => {
+    for (const t of THEMES) {
+      const c = t.id === 'dark' ? dark : t.id === 'light' ? light : { ...(t.mode === 'light' ? light : dark), ...blocks[t.id] }
+      expect(lum(c['bg']!) < 0.2, t.id).toBe(t.mode === 'dark')
+    }
   })
 })
