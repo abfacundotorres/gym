@@ -575,6 +575,7 @@ function TodayCard({
       {rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
       {rec.note === 'rir_hold' && <p className={note}>La última vez terminaste más cerca del fallo que la meta: repetí el peso y las reps, y dejá más en reserva.</p>}
       {targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
+      {rec.note === 'rir_discount' && <p className={note}>Cargaste mucha reserva, pero al repetir el peso las reps no subieron: sumá una rep y fijate si de verdad te sobraba.</p>}
       {rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}
       {rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
       {rec.held && holdReason === 'factor' && <p className={note}>Hoy ({factorsText(factors ?? [])}): no se suben cargas.</p>}
