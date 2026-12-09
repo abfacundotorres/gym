@@ -1,4 +1,5 @@
-import { RIR_EASY_GAP, RIR_HARD_GAP, rirGap } from './effort'
+import { RIR_HARD_GAP, rirGap } from './effort'
+import { reportedEasy, rirLooksOptimistic } from './rirTrust'
 import { comparableKg } from './load'
 import { deloadWeight } from './periodization'
 import type { Exercise } from './types'
@@ -23,7 +24,7 @@ export interface Recommendation {
   /** Día de sueño/energía bajos: se mantiene el peso y no se suma rep ni carga (D-49). */
   held?: boolean
   /** Uso del RIR (D-51): repetir porque llegaste al tope sin reservas, o sumar hasta 2 reps porque te sobró. */
-  note?: 'rir_defer' | 'rir_fast' | 'rir_hold' | 'spike'
+  note?: 'rir_defer' | 'rir_fast' | 'rir_hold' | 'rir_discount' | 'spike'
   /** Molestia o dolor en la última exposición (D-52). */
   pain?: 'molestia' | 'dolor'
 }
@@ -158,7 +159,10 @@ function baseRecommend(
       basedOn: last.date,
     }
   }
-  const fast = !fatigue && !spike && lastRir != null && (gap != null ? gap >= RIR_EASY_GAP : lastRir >= 3)
+  const easy = !fatigue && !spike && reportedEasy(lastRir, last.targetRir)
+  // Cruce con las repeticiones (D-106): si tus RIR altos no se reflejaron en reps, el "fácil" se toma con un punto de descuento.
+  const discounted = easy && rirLooksOptimistic(history, targetSets) && !reportedEasy(lastRir == null ? undefined : lastRir - 1, last.targetRir)
+  const fast = easy && !discounted
   const hold = !fatigue && !fast && !spike && tooHard
   return {
     status: 'same',
@@ -166,7 +170,7 @@ function baseRecommend(
     targets: Array.from({ length: targetSets }, (_, i) => Math.min(cap, repsFor(i)! + (fast ? 2 : hold || spike ? 0 : 1))),
     fatigue,
     ...(extended ? { bigJumpPct: Math.round(big * 100) } : {}),
-    ...(spike ? { note: 'spike' as const } : fast ? { note: 'rir_fast' as const } : hold ? { note: 'rir_hold' as const } : {}),
+    ...(spike ? { note: 'spike' as const } : fast ? { note: 'rir_fast' as const } : discounted ? { note: 'rir_discount' as const } : hold ? { note: 'rir_hold' as const } : {}),
     repCap: cap,
     message: fatigue
       ? 'Mismo peso. Dos sesiones flojas: considerá bajar 5-10 % o revisar la fatiga.'
