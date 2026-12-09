@@ -1,13 +1,14 @@
 import { isDeloadWeek, postponeDeload } from '../engine/periodization'
 import { newSessionItems } from '../engine/session'
 import { factorEffect, type Factor } from '../engine/factors'
+import { deloadKind } from '../engine/deloadMix'
 import { rampDelta } from '../engine/ramp'
 import { restBetween } from '../engine/rest'
 import { soreLevelFor, type SorenessMap } from '../engine/soreness'
 import { groupItems, ungroupItems } from '../engine/superset'
 import type { Muscle, MuscleFeedback, PlanDay, Readiness, Session, SessionItem, SetEntry } from '../engine/types'
 import type { ISODate } from '../engine/dates'
-import type { GymDB } from './db'
+import { SETTINGS_KEY, type GymDB } from './db'
 
 export const newId = () => crypto.randomUUID()
 
@@ -46,6 +47,17 @@ export async function startSession(
       if (d) setsDelta[pi.exerciseId] = d
     }
   }
+  // Deload por ejercicio (D-100): los que vienen fáciles y sin estancarse bajan solo las series, no la carga.
+  const lightDeload: string[] = []
+  if (deload) {
+    const finished = await db.sessions.where('status').equals('finished').toArray()
+    const kgPerBrick = (await db.settings.get(SETTINGS_KEY))?.value.kgPerBrick ?? 4.2
+    const phase = mesocycleId ? (await db.mesocycles.get(mesocycleId))?.phase : undefined
+    for (const pi of plan.items) {
+      const ex = await db.exercises.get(pi.exerciseId)
+      if (ex && deloadKind(ex, finished, date, kgPerBrick, phase) === 'light') lightDeload.push(pi.exerciseId)
+    }
+  }
   const s: Session = {
     id: `s-${date}-${newId().slice(0, 8)}`,
     date,
@@ -64,6 +76,7 @@ export async function startSession(
     ...(today.offDay ? { offDay: true } : {}),
     ...(today.factors?.length ? { factors: today.factors } : {}),
     ...(Object.keys(setsDelta).length ? { setsDelta } : {}),
+    ...(lightDeload.length ? { lightDeload } : {}),
     ...(today.targetRir != null && !deload && comebackDays == null ? { targetRir: today.targetRir } : {}),
     ...(soreness ? { soreness } : {}),
     ...(comebackDays != null ? { comebackDays } : {}),

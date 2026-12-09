@@ -20,7 +20,7 @@ export function fitTargets(targets: number[], n: number): number[] {
  */
 export function todaysRecommendation(
   ex: Exercise,
-  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'factors'>,
+  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'factors' | 'lightDeload'>,
   planItem: PlanItem | undefined,
   history: Session[],
   kgPerBrick: number,
@@ -30,7 +30,9 @@ export function todaysRecommendation(
 ) {
   const deload = !!session.deload
   const comeback = comebackFor(session.comebackDays, rules)
-  const factor = sessionLoadFactor(session, rules) // deload o vuelta: carga reducida y menos series; no se suman, gana la más fuerte
+  // Deload liviano (D-100): este ejercicio baja solo las series; con una vuelta tras una pausa manda la reducción de la vuelta, y con un modo de deload que elegiste (más liviano, semana sin pesas), el de ese modo.
+  const light = !!session.deload && (session.lightDeload?.includes(ex.id) || (!!planItem && !!session.lightDeload?.includes(planItem.exerciseId))) && session.comebackDays == null && rules.deloadMode === 'standard'
+  const factor = light ? 1 : sessionLoadFactor(session, rules) // deload o vuelta: carga reducida y menos series; no se suman, gana la más fuerte
   const reduced = factor != null
   const offDay = !reduced && !!session.offDay
   const soreToday = reduced ? undefined : sore
@@ -59,7 +61,7 @@ export function todaysRecommendation(
   if (reduced) {
     // Deload: −10 % de la sugerencia. Vuelta tras una pausa: se parte del último peso de trabajo, sin la subida pendiente (no se
     // progresa al volver), con las mismas reps de la última vez; si no hay una última vez válida, como el deload.
-    const last = comeback ? previous.at(-1) : undefined
+    const last = comeback || light ? previous.at(-1) : undefined
     const valid = last ? validSets(last.item) : []
     const lastWeight = progressionWeight(valid, plannedSets)
     const lastReps = lastWeight == null ? [] : valid.filter((v) => v.weight === lastWeight).map((v) => Math.min(baseRec.repCap, v.reps))
@@ -67,11 +69,15 @@ export function todaysRecommendation(
     rec = {
       ...baseRec,
       status: 'same',
-      weight: deloadWeight(ex, fromLast ? lastWeight : baseRec.weight, kgPerBrick, baseRec.pain === 'dolor' ? Math.min(factor, 0.9) : factor), // un dolor la última vez (D-52) también baja: gana la reducción más fuerte
+      weight: (() => {
+        const f = baseRec.pain === 'dolor' ? Math.min(factor, 0.9) : factor
+        const w = fromLast ? lastWeight : baseRec.weight
+        return f >= 1 ? w : deloadWeight(ex, w, kgPerBrick, f)
+      })(), // un dolor la última vez (D-52) también baja: gana la reducción más fuerte
       targets: (fromLast ? lastReps : baseRec.targets).slice(0, plannedSets),
       fatigue: false,
-      message: deload ? 'Deload' : `Vuelta tras ${comeback!.days} días`,
+      message: light ? 'Deload liviano: mismo peso' : deload ? 'Deload' : `Vuelta tras ${comeback!.days} días`,
     }
   }
-  return { deload, comeback, heat: !reduced && fx.heat, lowDay, holdReason, fewer, plannedSets, previous, rec }
+  return { deload, light, comeback, heat: !reduced && fx.heat, lowDay, holdReason, fewer, plannedSets, previous, rec }
 }

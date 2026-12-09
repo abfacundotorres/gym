@@ -165,6 +165,8 @@ export interface Session {
   offDay?: boolean
   /** Factores del día (D-95): dormí mal, calor, estrés, comí poco, enfermo, alcohol. */
   factors?: Factor[]
+  /** Ejercicios que tienen deload liviano esta semana (D-100): mitad de series, mismo peso. Solo con `deload`. */
+  lightDeload?: string[]
   /** RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque o en deload). */
   targetRir?: number
   /** Pump y carga por músculo, respondidos al terminar (D-92). Solo lo que se contestó. */
