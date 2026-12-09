@@ -71,6 +71,47 @@ html:not(.dark) {
 }
 html.dark { color-scheme: dark; }
 
+/*
+ * Temas elegibles (D-101). Cada uno redefine solo lo que cambia; lo demás lo hereda del oscuro (los de modo oscuro) o del claro (Papel).
+ * src/ui/contrast.test.ts comprueba el contraste de todos, y src/lib/themes.ts guarda la vista previa de cada uno.
+ */
+html[data-theme="midnight"] {
+  --color-bg: #060a14; --color-surface: #0e1526; --color-raised: #151e33; --color-line: #213050;
+  --color-slate-300: #cbd6e8; --color-slate-400: #93a5c4; --color-slate-500: #7d90b0; --color-slate-600: #5f7194;
+  --color-accent: #5ec8ff; --color-accent-solid: #5ec8ff; --color-on-accent: #04101a; --color-chart: #38bdf8;
+}
+html[data-theme="amber"] {
+  --color-bg: #0b0907; --color-surface: #16120d; --color-raised: #1f1913; --color-line: #302820;
+  --color-slate-100: #f5efe6; --color-slate-300: #dbd0bf; --color-slate-400: #a99d8a; --color-slate-500: #92856f; --color-slate-600: #6f6454;
+  --color-accent: #ffb02e; --color-accent-solid: #ffb02e; --color-on-accent: #1a1000; --color-chart: #f59e0b;
+}
+html[data-theme="forest"] {
+  --color-bg: #060c09; --color-surface: #0e1813; --color-raised: #14221b; --color-line: #1f3329;
+  --color-slate-300: #cadad0; --color-slate-400: #94ab9d; --color-slate-500: #7d9486; --color-slate-600: #5c7266;
+  --color-accent: #6ee7a0; --color-accent-solid: #6ee7a0; --color-on-accent: #04140a; --color-chart: #34d399;
+}
+html[data-theme="violet"] {
+  --color-bg: #0a0711; --color-surface: #130f1e; --color-raised: #1b1529; --color-line: #2b2340;
+  --color-slate-300: #d6cde8; --color-slate-400: #a99dc4; --color-slate-500: #9285b0; --color-slate-600: #6d6190;
+  --color-accent: #c4a1ff; --color-accent-solid: #c4a1ff; --color-on-accent: #12061f; --color-chart: #a78bfa;
+}
+html[data-theme="rose"] {
+  --color-bg: #0e0709; --color-surface: #1a0f13; --color-raised: #23161b; --color-line: #38222a;
+  --color-slate-300: #e6cdd5; --color-slate-400: #bc9ba6; --color-slate-500: #a58591; --color-slate-600: #82606c;
+  --color-accent: #ff7aa8; --color-accent-solid: #ff7aa8; --color-on-accent: #1f0510; --color-chart: #fb7185;
+}
+html[data-theme="contrast"] {
+  --color-bg: #000000; --color-surface: #0a0a0a; --color-raised: #141414; --color-line: #4a4a4a;
+  --color-slate-100: #ffffff; --color-slate-300: #e5e7eb; --color-slate-400: #c7ccd4; --color-slate-500: #b0b8c4; --color-slate-600: #8e97a5;
+  --color-accent: #ffee00; --color-accent-solid: #ffee00; --color-on-accent: #000000; --color-chart: #22d3ee;
+}
+html[data-theme="paper"] {
+  --color-bg: #f6f1e7; --color-surface: #fffdf8; --color-raised: #ece5d6; --color-line: #dcd3bf;
+  --color-slate-100: #1c1710; --color-slate-200: #2b241a; --color-slate-300: #3d3426; --color-slate-400: #55493a; --color-slate-500: #675a47; --color-slate-600: #8a7d68;
+  --color-accent: #8a4b08; --color-accent-solid: #f0a53a; --color-on-accent: #1f1000; --color-chart: #b45309;
+  --color-white: #1c1710;
+}
+
 /* Títulos y números grandes: Archivo condensada, en mayúsculas. */
 @utility title {
   font-stretch: 72%;

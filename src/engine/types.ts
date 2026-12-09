@@ -3,6 +3,10 @@ import type { Factor } from './factors'
 import type { ISODate } from './dates'
 import type { Rules } from './rules'
 
+/** Temas de la app (D-101). Los colores de cada uno viven en src/index.css; el modo (claro u oscuro) y los nombres, en src/lib/themes.ts. */
+export const THEME_IDS = ['dark', 'light', 'midnight', 'amber', 'forest', 'violet', 'rose', 'contrast', 'paper'] as const
+export type ThemeId = (typeof THEME_IDS)[number]
+
 export const MUSCLES = [
   'chest', 'lats', 'upper_back', 'delt_front', 'delt_side', 'delt_rear', 'biceps',
   'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'lower_back',
@@ -190,7 +194,7 @@ export interface Settings {
   /** Overrides por ejercicio; si falta, se usa el del ejercicio. */
   restSecOverrides: Record<string, number>
   volumeTarget: Record<Muscle, [number, number]>
-  theme: 'dark' | 'light'
+  theme: ThemeId
   lastBackupAt: number | null
   /** Descanso entre aproximaciones (s); 0 = sin temporizador. Sin campo = el de por defecto (D-71). */
   warmupRestSec?: number

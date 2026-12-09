@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { FACTORS } from '../engine/factors'
 import { DELOAD_MODES, RULE_LIMITS } from '../engine/rules'
-import { MUSCLES, SET_FLAGS, UNITS, ZONES } from '../engine/types'
+import { MUSCLES, SET_FLAGS, THEME_IDS, UNITS, ZONES } from '../engine/types'
 
 const muscle = z.enum(MUSCLES)
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -209,7 +209,7 @@ const settings = z.object({
   kgPerBrick: z.number().positive(),
   restSecOverrides: z.record(z.string(), z.number().nonnegative()),
   volumeTarget: z.record(muscle, z.tuple([z.number().nonnegative(), z.number().nonnegative()])),
-  theme: z.enum(['dark', 'light']),
+  theme: z.enum(THEME_IDS),
   lastBackupAt: z.number().nullable(),
   warmupRestSec: z.number().int().min(0).max(600).optional(),
   /** Opcional (D-78): reglas del motor que se cambiaron. */
