@@ -584,3 +584,8 @@ Se decide **al empezar la sesión** y queda fija (`Session.lightDeload`, solo lo
 - La revisión del bloque y el resumen del período siguen comparando el promedio contra el rango completo de Ajustes (no se tocó).
 - Se complementa con la rampa de series de hoy (D-93), que mira cómo viene cada músculo; esta fija a qué altura del rango se espera estar.
 **Límites:** es un criterio mío sin validar; no cambia las series planificadas (eso lo decidís en el plan), solo contra qué se mide.
+
+**D-105. Rango de reps sugerido según el tipo de ejercicio.** Cuarto de los cinco puntos de "más ciencia" (D-102). Los rangos de reps de cada ejercicio los definís vos (o vienen del catálogo y de los valores de la unidad). Al **editar un ejercicio**, si su rango queda **entero fuera de lo habitual**, una nota lo explica y un botón aplica el sugerido: compuesto con mínimo > 12 → **6–10** (con tantas reps suele frenar el cansancio general o la técnica antes que el músculo); aislado con máximo < 8 → **10–20** (cargas muy altas cargan las articulaciones sin ventaja). "Podés dejarlo así si te funciona".
+- Es un aviso, nunca un cambio automático ni un bloqueo; el rango entre esos extremos (por ejemplo 12–15 en un compuesto, o 6–10 en un aislado de 8 a 10) no avisa. El cardio no tiene rango de reps.
+- No se avisa en "Ejercicio nuevo": los ejercicios creados a mano arrancan sin músculos secundarios (o sea, aislados) y sus rangos parten de los valores por unidad.
+**Límites:** la hipertrofia se logra en un rango muy amplio de repeticiones si hay cercanía al fallo; los umbrales son criterio mío, sin validar, y "compuesto" = tiene secundarios es una aproximación.

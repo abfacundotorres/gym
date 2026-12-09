@@ -108,3 +108,18 @@ test('descanso: en un compuesto, bajar el descanso de 2 min muestra la pauta; en
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Menos Descanso (s)' }).click() // 45 s
   await expect(nota).toContainText('En un aislado suele alcanzar 1 min')
 })
+
+test('reps: un compuesto con rango muy alto sugiere 6 a 10 y el botón lo aplica', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect(page.getByText('Hacer otro día')).toBeVisible()
+
+  await page.goto('./#/ejercicios/bench_flat_barbell')
+  const nota = page.getByRole('note').filter({ hasText: 'se suele trabajar en 6 a 10' })
+  await expect(nota).toHaveCount(0)
+  for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Más Reps mín.' }).click() // sube también el máximo
+  await expect(nota).toBeVisible()
+  await nota.getByRole('button', { name: 'Usar 6–10' }).click()
+  await expect(nota).toHaveCount(0)
+})
