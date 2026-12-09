@@ -23,7 +23,7 @@ export function exposuresOf(sessions: Session[], exerciseId: string, opts: { bef
     if (opts.before && s.date > opts.before) continue
     for (const item of s.items) {
       if (soreExcluded(item.sore) && !opts.includeDeload) continue
-      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0, ...(s.targetRir != null ? { targetRir: s.targetRir } : {}) })
+      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0, ...((item.targetRir ?? s.targetRir) != null ? { targetRir: (item.targetRir ?? s.targetRir)! } : {}) })
     }
   }
   return out.sort((a, b) =>

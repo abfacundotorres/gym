@@ -3,6 +3,7 @@ import { newSessionItems } from '../engine/session'
 import { factorEffect, type Factor } from '../engine/factors'
 import { deloadKind } from '../engine/deloadMix'
 import { rampDelta } from '../engine/ramp'
+import { rirForExercise } from '../engine/effort'
 import { restBetween } from '../engine/rest'
 import { soreLevelFor, type SorenessMap } from '../engine/soreness'
 import { groupItems, ungroupItems } from '../engine/superset'
@@ -34,6 +35,12 @@ export async function startSession(
   if (soreness) {
     const exs = await db.exercises.bulkGet(items.map((i) => i.exerciseId))
     items.forEach((it, i) => { const lvl = exs[i] ? soreLevelFor(exs[i]!, soreness) : undefined; if (lvl) it.sore = lvl })
+  }
+  // Meta de RIR por tipo de ejercicio (D-103): solo se guarda en el ítem si difiere de la de la sesión.
+  if (today.targetRir != null && !deload && comebackDays == null) {
+    const base = today.targetRir
+    const exs = await db.exercises.bulkGet(items.map((i) => i.exerciseId))
+    items.forEach((it, i) => { if (exs[i]) { const r = rirForExercise(base, exs[i]!); if (r !== base) it.targetRir = r } })
   }
   // Series de hoy según cómo viene cada músculo (D-93): se deciden acá y quedan fijas en la sesión.
   const setsDelta: Record<string, 1 | -1> = {}
@@ -196,9 +203,10 @@ export async function swapExercise(db: GymDB, sessionId: string, index: number, 
     const it = s?.items[index]
     if (!s || !it) throw new Error('Sesión o ejercicio inexistente')
     const origin = it.swappedFrom ?? it.exerciseId
-    const toEx = s.soreness ? await db.exercises.get(toId) : undefined
+    const toEx = s.soreness || s.targetRir != null ? await db.exercises.get(toId) : undefined
     const sore = toEx ? soreLevelFor(toEx, s.soreness) : undefined
-    const fresh: SessionItem = { exerciseId: toId, sets: [], ...(origin !== toId ? { swappedFrom: origin } : {}), ...(sore ? { sore } : {}) }
+    const rir = toEx && s.targetRir != null ? rirForExercise(s.targetRir, toEx) : undefined
+    const fresh: SessionItem = { exerciseId: toId, sets: [], ...(rir != null && rir !== s.targetRir ? { targetRir: rir } : {}), ...(origin !== toId ? { swappedFrom: origin } : {}), ...(sore ? { sore } : {}) }
     const items = [...s.items]
     if (it.sets.length === 0) items[index] = fresh
     else {

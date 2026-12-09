@@ -126,7 +126,7 @@ export function TodayPage() {
         </div>
         <h1 className="title mt-1.5 text-4xl">{plan ? dayLabel(plan, data.planDays) : 'Día libre'}</h1>
         {week && !week.isDeload && data.meso && targetRir(week.week, data.meso.accumulationWeeks) != null && (
-          <p className="mt-2 text-sm text-slate-300">Esta semana: <span className="font-semibold">{rirText(targetRir(week.week, data.meso.accumulationWeeks)!)}</span> en cada serie.</p>
+          <p className="mt-2 text-sm text-slate-300">Esta semana: <span className="font-semibold">{rirText(targetRir(week.week, data.meso.accumulationWeeks)!)}</span> en cada serie; un punto más en los compuestos y uno menos en los aislados.</p>
         )}
         {(week?.pausedWeeks || week?.isDeload) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">

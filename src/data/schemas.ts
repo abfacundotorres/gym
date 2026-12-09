@@ -175,6 +175,7 @@ const session = z.object({
       confidence: confidence.optional(),
       pain: z.enum(['molestia', 'dolor']).optional(),
       sore: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+      targetRir: z.number().int().min(0).max(5).optional(),
       group: z.string().optional(),
     }),
   ),

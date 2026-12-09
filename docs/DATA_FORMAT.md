@@ -67,6 +67,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `short?` | boolean | se empezó con "poco tiempo hoy" (sin ejercicios opcionales) |
 | `offDay?` | boolean | se llegó a duras penas (D-90): ese día no se suben cargas |
 | `soreness?` | objeto músculo → 1, 2 o 3 | agujetas al empezar (D-90): 1 poco, 2 bastante, 3 mucho. Solo los músculos que se marcaron |
+| `items[].targetRir?` | entero 0 a 5 | Meta de RIR de ese ejercicio (D-103): compuesto +1 / aislado −1 sobre la de la sesión; solo si difiere. Sin campo = la de la sesión |
 | `targetRir?` | entero 0 a 5 | RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque, deload o vuelta tras una pausa) |
 | `feedback?` | objeto músculo → `{ pump?, work? }` | cómo fue cada músculo, respondido al terminar (D-92): `pump` 1 poco, 2 bien, 3 mucho; `work` (carga) 1 fácil, 2 justa, 3 pesada. Solo lo contestado |
 | `setsDelta?` | objeto ejercicio → 1 o −1 | series de más o de menos que el plan para ese ejercicio hoy (D-93). Solo los que cambian |
