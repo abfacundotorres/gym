@@ -578,3 +578,9 @@ Se decide **al empezar la sesión** y queda fija (`Session.lightDeload`, solo lo
 - Se guarda en `SessionItem.targetRir` solo si difiere de la base de la sesión (`Session.targetRir`, que no cambia). Al cambiar de ejercicio, el nuevo toma la meta de su tipo. La exposición (`exposuresOf`) y la nota del ejercicio usan la del ítem, y si no hay, la de la sesión; así el cruce con el RIR cargado (D-91) compara contra la meta real de ese ejercicio.
 - Hoy muestra la meta base de la semana con la aclaración de compuestos y aislados.
 **Límites:** "compuesto" = tiene músculos secundarios (los ejercicios que creás vos arrancan sin secundarios, o sea, aislados). El ±1 es criterio mío, sin validar. Datos viejos sin el campo siguen igual.
+
+**D-104. Rampa del volumen objetivo dentro del bloque.** Tercero de los cinco puntos de "más ciencia" (D-102). Antes el rango semanal por músculo (Ajustes, por defecto 6–12 series) era el mismo en todas las semanas; empezar el bloque en el techo no deja margen para subir. Ahora, en la pantalla **Volumen**, el rango se **desliza** a lo largo de las semanas de acumulación: la semana 1 es [piso, mitad] y la última [mitad, techo], interpolando lineal y redondeando a medias series (con 6–12 y 5 semanas: 6–9, 6.8–9.8 → 7–10, 7.5–10.5, …, 9–12). Se aplica sobre el rango de la fase (en cut, el 80 %, D-?? fase), y un aviso arriba dice "Semana N de M del bloque".
+- No hay rampa en deload, fuera de un bloque ni con una sola semana de acumulación. Las semanas pausadas (D-50) no cuentan, igual que en el resto de la app.
+- La revisión del bloque y el resumen del período siguen comparando el promedio contra el rango completo de Ajustes (no se tocó).
+- Se complementa con la rampa de series de hoy (D-93), que mira cómo viene cada músculo; esta fija a qué altura del rango se espera estar.
+**Límites:** es un criterio mío sin validar; no cambia las series planificadas (eso lo decidís en el plan), solo contra qué se mide.
