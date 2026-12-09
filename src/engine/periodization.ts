@@ -1,5 +1,6 @@
 import { addDays, daysBetween, weekStart, type ISODate } from './dates'
 import { HEAVY_SHARE, heavyShare } from './feedback'
+import { blockAdvice, type BlockAdvice } from './blockLength'
 import { comparableKg } from './load'
 import { exposuresOf } from './history'
 import { promoteVariant } from './nextBlock'
@@ -172,6 +173,8 @@ export interface MesoReview {
   proposals: Proposal[]
   /** Qué variante se hizo en el bloque, por ejercicio del plan con alternativas (D-72). */
   variantsUsed: VariantUse[]
+  /** Largo sugerido del próximo bloque (D-107). */
+  block: BlockAdvice
 }
 
 export interface VariantUse { planDayId: string; exerciseId: string; used: { exerciseId: string; sessions: number }[] }
@@ -345,7 +348,17 @@ export function reviewMesocycle(
       if (c.i.sets > 2) proposals.push({ kind: 'sets', planDayId: c.d.id, exerciseId: c.i.exerciseId, from: c.i.sets, to: c.i.sets - 1, muscle: v.muscle, reason: `${v.avg} series/semana, por encima de ${v.target[1]}` })
     }
   }
-  return { prs, volume, stalled, proposals, variantsUsed: variantsUsedIn(meso, allSessions, planDays, paused) }
+  const evaluable = planIds.filter((id) => { const ex = exercises.get(id); return ex && !ex.cardio })
+  const block = blockAdvice({
+    current: meso.accumulationWeeks,
+    deloadEarly: !!meso.deloadFrom,
+    sessions: accum,
+    weeksDone: weeks.length,
+    stalledShare: evaluable.length ? stalled.length / evaluable.length : 0,
+    readinessAvg: readinessAverage(accum),
+    prs: prs.length,
+  })
+  return { prs, volume, stalled, proposals, variantsUsed: variantsUsedIn(meso, allSessions, planDays, paused), block }
 }
 
 /** Aplica propuestas aceptadas al plan (puro). En una rotación, la variante vieja pasa a alternativa. */
