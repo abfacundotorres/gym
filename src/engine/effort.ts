@@ -1,3 +1,6 @@
+import { isCompound } from './risk'
+import type { Exercise } from './types'
+
 /**
  * Meta de esfuerzo por semana (D-91). Las semanas de acumulación empiezan con reservas (RIR 3: llegar a 3 repeticiones del fallo)
  * y se acercan al fallo de a poco hasta RIR 1 en la última; nunca se programa el fallo (RIR 0): con 3 días pesados, la carga que
@@ -13,6 +16,16 @@ export function targetRir(week: number, accumulationWeeks: number): number | nul
   if (accumulationWeeks === 1) return RIR_END
   const t = RIR_START - ((RIR_START - RIR_END) * (week - 1)) / (accumulationWeeks - 1)
   return Math.round(t)
+}
+
+/**
+ * Meta según el tipo de ejercicio (D-103). Llegar cerca del fallo en un compuesto pesado cuesta mucha más fatiga (sistémica y de
+ * técnica) que en un aislado, donde acercarse al fallo es más barato. Por eso, sobre la meta de la semana: **compuesto +1 de reserva**
+ * (hasta RIR_START) y **aislado −1** (hasta RIR_END, nunca el fallo). El cardio no tiene meta. Criterio mío, sin validar.
+ */
+export function rirForExercise(base: number, ex: Pick<Exercise, 'secondary' | 'cardio'>): number {
+  if (ex.cardio) return base
+  return isCompound(ex) ? Math.min(RIR_START, base + 1) : Math.max(RIR_END, base - 1)
 }
 
 /** Texto corto de la meta: "dejá 2 en reserva". */

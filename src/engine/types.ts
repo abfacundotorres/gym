@@ -144,6 +144,8 @@ export interface SessionItem {
   pain?: 'molestia' | 'dolor'
   /** Agujetas en su músculo al empezar la sesión (D-90): 1 poco, 2 bastante, 3 mucho. Con 2 o más no es base de progresión. */
   sore?: 1 | 2 | 3
+  /** Meta de reserva de este ejercicio (D-103), según su tipo. Sin campo = la de la sesión. */
+  targetRir?: number
   /** Superserie (D-66): los ejercicios con el mismo id se hacen juntos, en rondas. Sin campo = ejercicio suelto. */
   group?: string
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RIR_END, RIR_START, rirGap, rirText, targetRir } from '../effort'
+import { RIR_END, RIR_START, rirForExercise, rirGap, rirText, targetRir } from '../effort'
 import { recommend } from '../progression'
 import type { ExerciseExposure } from '../history'
 import type { Exercise, SetEntry } from '../types'
@@ -74,5 +74,23 @@ describe('la progresión contra la meta de esfuerzo (D-91)', () => {
   })
   it('sin RIR cargado no cambia nada, haya meta o no', () => {
     expect(rec(expo([S(8), S(8), S(8)], 3))).toMatchObject({ targets: [9, 9, 9] })
+  })
+})
+
+describe('meta de RIR según el tipo de ejercicio (D-103)', () => {
+  const compound = { secondary: ['triceps'], cardio: false } as never
+  const isolation = { secondary: [], cardio: false } as never
+  it('compuesto: un punto más de reserva, con tope en el inicio del bloque', () => {
+    expect(rirForExercise(2, compound)).toBe(3)
+    expect(rirForExercise(1, compound)).toBe(2)
+    expect(rirForExercise(RIR_START, compound)).toBe(RIR_START)
+  })
+  it('aislado: un punto menos, nunca por debajo del final del bloque (no programa el fallo)', () => {
+    expect(rirForExercise(3, isolation)).toBe(2)
+    expect(rirForExercise(2, isolation)).toBe(1)
+    expect(rirForExercise(RIR_END, isolation)).toBe(RIR_END)
+  })
+  it('el cardio queda con la meta base', () => {
+    expect(rirForExercise(2, { secondary: [], cardio: true } as never)).toBe(2)
   })
 })

@@ -39,7 +39,7 @@ test('cansancio: "vengo a duras penas" avisa que hoy no se suben cargas', async 
   await expect(page.getByText('Hoy podés dejarlo en 2 series.')).toBeVisible()
 })
 
-// El reloj es la semana 4 de un bloque de 5 semanas de acumulación: la meta de esa semana es dejar 2 en reserva.
+// El reloj es la semana 4 de un bloque de 5 semanas de acumulación: la meta de esa semana es dejar 2 en reserva (el press banca es compuesto: 3).
 test('meta de esfuerzo: Hoy muestra la de la semana, queda en la sesión y se recuerda en el ejercicio', async ({ page }) => {
   await page.goto('./')
   await page.locator('input[type=file]').setInputFiles(seed)
@@ -48,7 +48,7 @@ test('meta de esfuerzo: Hoy muestra la de la semana, queda en la sesión y se re
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press banca plano/ }).click()
-  await expect(page.getByText(/Meta de esfuerzo: dejá 2 en reserva/)).toBeVisible()
+  await expect(page.getByText(/Meta de esfuerzo: dejá 3 en reserva/)).toBeVisible()
 })
 
 test('feedback: al terminar se responde pump y carga por músculo, y queda guardado', async ({ page }) => {

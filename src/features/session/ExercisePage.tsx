@@ -327,7 +327,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} light={light} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={session.targetRir} />
+        <TodayCard rec={rec} ex={ex} deload={deload} light={light} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={item.targetRir ?? session.targetRir} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
