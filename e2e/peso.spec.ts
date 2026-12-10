@@ -84,3 +84,17 @@ test('peso corporal: accesos desde Plan y Hoy, y el peso viaja en el backup', as
   await expect(p2.getByRole('list', { name: 'Mediciones' }).getByRole('listitem')).toHaveCount(2, { timeout: 15_000 })
   await other.close()
 })
+
+test('peso corporal: la revisión del bloque sugiere la fase que parece indicar la tendencia', async ({ page }) => {
+  await importSeed(page)
+  await page.goto('./#/plan/revision')
+  await expect(page.getByText(/se parece a/)).toHaveCount(0) // sin pesos, nada
+
+  await page.goto('./#/peso')
+  await anotar(page, '2026-10-19', '84')
+  await anotar(page, '2026-10-26', '83,5')
+  await anotar(page, '2026-11-02', '83')
+  await anotar(page, '2026-11-09', '82,5')
+  await page.goto('./#/plan/revision')
+  await expect(page.getByText('Tu peso viene bajando: se parece a Cut.')).toBeVisible()
+})
