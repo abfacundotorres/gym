@@ -9,6 +9,7 @@ import { comebackFor, daysOff, type Comeback } from '../../engine/comeback'
 import { dayLabel } from '../../engine/dayLabel'
 import { rirText, targetRir } from '../../engine/effort'
 import { addDays, formatDDMM, toISODate, weekStart, weekdayOf, WEEKDAYS_ES } from '../../engine/dates'
+import { REACTIVE_TEXT } from '../../engine/reactive'
 import { deloadSuggestion, mesocycleEnd, mesocycleWeek, pausedWeeks, type DeloadReason } from '../../engine/periodization'
 import { deloadThisWeek, dismissDeloadSuggestion, dismissRestartOffer, META_DELOAD_DISMISSED, META_RESTART_DISMISSED, postponeDeloadThisWeek, restartMesocycle, toggleSkipped } from '../../data/planRepo'
 import { restartOffer } from '../../engine/restart'
@@ -180,7 +181,7 @@ export function TodayPage() {
         <Card className="space-y-3">
           <p className="font-medium">Sugerencia: adelantar el deload</p>
           <ul className="list-disc pl-5 text-sm text-slate-300">
-            {suggestion.reasons.map((r) => <li key={r}>{reasonText(r, suggestion)}</li>)}
+            {suggestion.reasons.flatMap((r) => (r === 'accumulated' ? suggestion.signals.map((g) => REACTIVE_TEXT[g]) : [reasonText(r, suggestion)])).map((t) => <li key={t}>{t}</li>)}
           </ul>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="ghost" onClick={() => { setBurnedOut(false); void dismissDeloadSuggestion(db, today) }}>Ahora no</Button>
@@ -303,6 +304,7 @@ function ActiveSessionCard({ rules, session, plan, exMap, stale, onContinue, onF
 function reasonText(r: DeloadReason, s: { stagnantShare: number; readinessAvg: number | null }): string {
   if (r === 'stagnation') return `${Math.round(s.stagnantShare * 100)} % de los ejercicios estancados o en baja.`
   if (r === 'readiness') return `Sueño y energía promedio ${String(s.readinessAvg?.toFixed(1)).replace('.', ',')} en las últimas 3 sesiones.`
+  if (r === 'accumulated') return 'Se juntaron varias señales de fatiga.'
   if (r === 'workload') return 'Venís marcando la carga como pesada en la mayoría de los músculos.'
   return 'Te sentís quemado.'
 }

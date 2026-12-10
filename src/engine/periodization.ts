@@ -1,5 +1,6 @@
 import { addDays, daysBetween, weekStart, type ISODate } from './dates'
 import { HEAVY_SHARE, heavyShare } from './feedback'
+import { REACTIVE_MIN_SIGNALS, reactiveSignals, type ReactiveSignal } from './reactive'
 import { blockAdvice, type BlockAdvice } from './blockLength'
 import { comparableKg } from './load'
 import { exposuresOf } from './history'
@@ -110,8 +111,8 @@ export function isDeloadWeek(meso: Mesocycle, sessions: Pick<Session, 'date' | '
 
 // ---------- Deload sugerido ----------
 
-export type DeloadReason = 'stagnation' | 'readiness' | 'burned_out' | 'workload'
-export interface DeloadSuggestion { reasons: DeloadReason[]; stagnantShare: number; readinessAvg: number | null; stalled: string[]; heavyShare?: number }
+export type DeloadReason = 'stagnation' | 'readiness' | 'burned_out' | 'workload' | 'accumulated'
+export interface DeloadSuggestion { reasons: DeloadReason[]; /** Señales de fatiga juntas dentro del bloque (D-111). */ signals: ReactiveSignal[]; stagnantShare: number; readinessAvg: number | null; stalled: string[]; heavyShare?: number }
 
 /** Promedio de (sueño + energía) / 2 de las últimas `n` sesiones con readiness; null si hay menos. */
 export function readinessAverage(sessions: Session[], n = 3): number | null {
@@ -145,7 +146,10 @@ export function deloadSuggestion(
   // Lo que respondiste al terminar las sesiones (D-92): la carga viene pesada.
   const heavy = heavyShare(sessions)
   if (heavy != null && heavy >= HEAVY_SHARE) reasons.push('workload')
-  return { reasons, stagnantShare, readinessAvg, stalled, ...(heavy != null ? { heavyShare: heavy } : {}) }
+  // Fatiga que se va juntando (D-111): con 2 o más señales a la vez, se sugiere adelantar.
+  const signals = reactiveSignals(sessions, planExerciseIds, exercises, kgPerBrick)
+  if (signals.length >= REACTIVE_MIN_SIGNALS) reasons.push('accumulated')
+  return { reasons, signals, stagnantShare, readinessAvg, stalled, ...(heavy != null ? { heavyShare: heavy } : {}) }
 }
 
 // ---------- Volumen semanal (§7) ----------
