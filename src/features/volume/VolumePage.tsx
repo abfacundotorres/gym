@@ -8,6 +8,8 @@ import { mesocycleWeek, pausedWeeks, volumeStatus, weekVolume, type VolumeStatus
 import { PHASE_LABEL, phaseAt, phaseVolumeTarget } from '../../engine/phase'
 import { MUSCLES, MUSCLE_LABELS, type Muscle, type Session } from '../../engine/types'
 import { rampVolumeTarget } from '../../engine/volume'
+import { muscleCeiling } from '../../engine/mrv'
+import { setVolumeMax } from '../../data/volumeRepo'
 import { Button, Card } from '../../ui/Button'
 
 const STATUS: Record<VolumeStatus, { label: string; bar: string; text: string }> = {
@@ -26,7 +28,8 @@ export function VolumePage() {
   const mesos = useLiveQuery(() => getDB().mesocycles.toArray())
   const started = mesos?.filter((m) => weekStart(m.startDate) <= monday).sort((a, b) => (a.startDate < b.startDate ? -1 : 1)).at(-1)
   const sinceStart = useLiveQuery(() => (started ? getDB().sessions.where('date').aboveOrEqual(started.startDate).toArray() : Promise.resolve([] as Session[])), [started?.startDate])
-  if (!sessions || !exercises || !mesos || !sinceStart) return null
+  const allSessions = useLiveQuery(() => getDB().sessions.toArray())
+  if (!sessions || !exercises || !mesos || !sinceStart || !allSessions) return null
   // El objetivo es el de la fase del mesociclo de esa semana (en cut, 80 % de los rangos de Ajustes).
   const phase = phaseAt(mesos, monday)
   // Rampa dentro del bloque (D-104): solo en semanas de acumulación del mesociclo en curso en esa semana.
@@ -45,6 +48,9 @@ export function VolumePage() {
   const inRange = statuses.filter((s) => s === 'in').length
   const belowCount = statuses.filter((s) => s === 'below').length
 
+  // Techo personal (D-108): con lo que respondiste de carga y pump, hasta cuántas series por semana parece que recuperás.
+  const ceilings = MUSCLES.flatMap((m) => { const c = muscleCeiling(m, allSessions, exercises, settings.volumeTarget[m]); return c ? [c] : [] })
+
   return (
     <section className="space-y-4">
       <h1 className="title text-3xl">Volumen</h1>
@@ -60,6 +66,20 @@ export function VolumePage() {
         <p className="digits text-5xl text-accent">{inRange}<span className="text-2xl text-slate-400">/{MUSCLES.length}</span></p>
         <p className="text-sm text-slate-300">músculos en rango esta semana{belowCount > 0 && <span className="block text-xs text-slate-400">{belowCount} por debajo</span>}</p>
       </Card>
+      {ceilings.length > 0 && (
+        <Card className="space-y-2">
+          <h2 className="font-semibold">Tu techo de volumen</h2>
+          <p className="text-xs text-slate-400">En estas semanas con más series dijiste que la carga fue pesada (o pesada con poco pump). Es una pista, no un diagnóstico: también influyen el sueño y la comida.</p>
+          <ul className="space-y-1 text-sm">
+            {ceilings.map((c) => (
+              <li key={c.muscle} className="flex items-center gap-2">
+                <span className="flex-1">{MUSCLE_LABELS[c.muscle]}: se pasó en {c.overWeeks} de {c.weeks} semanas; techo probable {num(c.ceiling)}</span>
+                <Button className="!px-3 text-xs" onClick={() => void setVolumeMax(getDB(), c.muscle, c.ceiling)}>Usar {num(c.ceiling)} de máximo</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {ramp && (
         <p role="status" className="rounded-xl bg-accent/10 px-3 py-2 text-xs text-slate-300">Semana {ramp.week} de {ramp.of} del bloque: el objetivo sube de a poco, del piso hacia el techo de tu rango.</p>
       )}
