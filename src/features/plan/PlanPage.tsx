@@ -18,6 +18,7 @@ import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { Chip, Stepper } from '../../ui/Stepper'
 import { ZonePlanSection } from '../zones/ZonePlanSection'
 import { AddExercisePanel } from './AddExercisePanel'
+import { BlockGoals } from './BlockGoals'
 import { PhasePicker } from './PhasePicker'
 
 export function PlanPage() {
@@ -94,6 +95,7 @@ export function PlanPage() {
             )}
           </Card>
         )}
+        {meso && week && !week.isDeload && !editing && <BlockGoals meso={meso} week={week.week} planDays={data.planDays} />}
       </div>
 
       <ZonePlanSection planDays={data.planDays} exercises={exercises} />
