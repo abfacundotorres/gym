@@ -4,7 +4,7 @@ import fixture from '../__fixtures__/seed.fixture.json'
 import { applyImport, parseImportText } from '../backup'
 import { createDB, type GymDB } from '../db'
 import { createExercise } from '../exerciseRepo'
-import { addExerciseToDay, moveExerciseInDay, removeExerciseFromDay } from '../planRepo'
+import { addExerciseToDay, moveExerciseInDay, removeExerciseFromDay, setPlanItemOptional } from '../planRepo'
 
 let n = 0
 const dbs: GymDB[] = []
@@ -67,5 +67,22 @@ describe('plan editable desde la app (D-83)', () => {
     const c = await createExercise(db, { ...input, name: existing.name })
     expect(c.id).not.toBe(existing.id)
     expect(await db.exercises.get(existing.id)).toEqual(existing)
+  })
+})
+
+describe('marcar un ejercicio del plan como opcional (D-112)', () => {
+  it('lo marca y lo desmarca solo en ese día y ese ejercicio, sin tocar series ni orden', async () => {
+    const db = await seeded()
+    const [day, other] = await db.planDays.toArray()
+    const target = day!.items[1]!.exerciseId
+    const before = JSON.stringify(day!.items.map((i) => ({ id: i.exerciseId, sets: i.sets })))
+    await setPlanItemOptional(db, day!.id, target, true)
+    const after = (await db.planDays.get(day!.id))!
+    expect(after.items.find((i) => i.exerciseId === target)!.optional).toBe(true)
+    expect(after.items.filter((i) => i.optional).length).toBe(day!.items.filter((i) => i.optional).length + (day!.items[1]!.optional ? 0 : 1))
+    expect(JSON.stringify(after.items.map((i) => ({ id: i.exerciseId, sets: i.sets })))).toBe(before)
+    expect(JSON.stringify((await db.planDays.get(other!.id))!.items)).toBe(JSON.stringify(other!.items))
+    await setPlanItemOptional(db, day!.id, target, false)
+    expect('optional' in (await db.planDays.get(day!.id))!.items.find((i) => i.exerciseId === target)!).toBe(false)
   })
 })

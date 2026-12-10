@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { getDB } from '../../data/db'
 import { useExerciseMap } from '../../data/hooks'
 import { createVariant } from '../../data/exerciseRepo'
-import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemSets } from '../../data/planRepo'
+import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemOptional, setPlanItemSets } from '../../data/planRepo'
 import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { MAX_SESSION_SETS, distributionIssues } from '../../engine/distribution'
 import { num } from '../../engine/format'
@@ -164,6 +164,14 @@ function PlanItemRow({ dayId, dayName, item, exercises, organizing, first, last,
       </div>
       {organizing && (
         <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2">
+          <Button
+            className="col-span-3 min-h-11 text-sm"
+            aria-pressed={!!item.optional}
+            aria-label={`Opcional: ${ex?.name ?? item.exerciseId}`}
+            onClick={() => void setPlanItemOptional(getDB(), dayId, item.exerciseId, !item.optional)}
+          >
+            {item.optional ? 'Es opcional: va al final y se omite en la sesión corta' : 'Hacerlo opcional (va al final)'}
+          </Button>
           <Button className="min-h-11 text-sm" disabled={first} aria-label={`Subir ${ex?.name ?? item.exerciseId}`} onClick={() => void moveExerciseInDay(getDB(), dayId, item.exerciseId, -1)}>↑ Subir</Button>
           <Button className="min-h-11 text-sm" disabled={last} aria-label={`Bajar ${ex?.name ?? item.exerciseId}`} onClick={() => void moveExerciseInDay(getDB(), dayId, item.exerciseId, 1)}>↓ Bajar</Button>
           <Button

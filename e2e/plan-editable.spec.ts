@@ -123,3 +123,18 @@ test('reps: un compuesto con rango muy alto sugiere 6 a 10 y el botón lo aplica
   await nota.getByRole('button', { name: 'Usar 6–10' }).click()
   await expect(nota).toHaveCount(0)
 })
+
+test('plan: bajar las zancadas a 2 series y hacerlas opcionales; quedan marcadas y persisten', async ({ page }) => {
+  await openPlan(page)
+  const jueves = page.getByRole('heading', { name: 'Jueves: Full body' }).locator('..')
+  const fila = jueves.getByRole('listitem').filter({ hasText: 'Zancadas' })
+  await fila.getByRole('button', { name: 'Menos Series' }).click()
+  await expect(fila.getByRole('button', { name: /Opcional: Zancadas/ })).toHaveAttribute('aria-pressed', 'false')
+  await fila.getByRole('button', { name: /Opcional: Zancadas/ }).click()
+  await expect(fila.getByRole('button', { name: /Opcional: Zancadas/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(fila.getByText('(opcional)')).toBeVisible()
+
+  // Persiste al recargar.
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Jueves: Full body' }).locator('..').getByRole('listitem').filter({ hasText: 'Zancadas' }).getByText('(opcional)')).toBeVisible()
+})

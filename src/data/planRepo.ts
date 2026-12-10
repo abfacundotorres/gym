@@ -84,6 +84,22 @@ export async function setPlanItemSets(db: GymDB, planDayId: string, exerciseId: 
   })
 }
 
+/** Marca o desmarca un ejercicio del plan como opcional (D-112): va al final de la sesión y se omite en la sesión corta. */
+export async function setPlanItemOptional(db: GymDB, planDayId: string, exerciseId: string, optional: boolean): Promise<void> {
+  await db.transaction('rw', db.planDays, async () => {
+    const d = await db.planDays.get(planDayId)
+    if (!d) return
+    await db.planDays.put({
+      ...d,
+      items: d.items.map((i) => {
+        if (i.exerciseId !== exerciseId) return i
+        const { optional: _o, ...rest } = i
+        return optional ? { ...rest, optional: true } : rest
+      }),
+    })
+  })
+}
+
 /**
  * Agrega o quita una opción (variante) a un ejercicio del plan, en todos los días donde aparece: es el mismo ejercicio,
  * y las opciones son las que se ofrecen para elegir en cada sesión (D-67).
