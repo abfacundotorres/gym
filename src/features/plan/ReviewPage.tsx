@@ -10,6 +10,9 @@ import { planChanges, resolveNextPlan } from '../../engine/nextBlock'
 import { BLOCK_REASON_TEXT } from '../../engine/blockLength'
 import { applyProposals, mesocycleWeek, nextMesocycleStart, pausedWeeks, reviewMesocycle, withAllRotations, type Proposal } from '../../engine/periodization'
 import { formatSet } from '../../engine/session'
+import { weeklyRate, weeklySeries } from '../../engine/bodyweight'
+import { PHASE_LABEL } from '../../engine/phase'
+import { ratePct, suggestPhase } from '../../engine/phaseTrend'
 import { MUSCLE_LABELS, type Phase } from '../../engine/types'
 import { variantLabel } from '../../engine/variants'
 import { Button, Card } from '../../ui/Button'
@@ -25,6 +28,7 @@ export function ReviewPage() {
   const data = useLiveQuery(async () => ({
     meso: await db.mesocycles.where('status').equals('active').first(),
     sessions: await db.sessions.toArray(),
+    bodyweights: await db.bodyweights.orderBy('date').toArray(),
     planDays: await db.planDays.orderBy('weekday').toArray(),
   }))
   const [toggled, setToggled] = useState<Set<number>>(new Set())
@@ -50,6 +54,11 @@ export function ReviewPage() {
 
   const nextWeeks = weeksChoice ?? review.block.weeks
   const nextPhase = phaseChoice !== undefined ? phaseChoice : (meso.phase ?? null)
+
+  // Lo que sugiere el peso (D-109): solo con 3 semanas de mediciones.
+  const bwRate = weeklyRate(weeklySeries(data.bodyweights))
+  const bwLast = data.bodyweights.at(-1)
+  const trendPhase = bwRate != null && bwLast ? suggestPhase(ratePct(bwRate, bwLast.kg)) : null
 
   async function begin() {
     const notes = [
@@ -181,6 +190,9 @@ export function ReviewPage() {
 
       <Card>
         <PhasePicker value={nextPhase ?? undefined} onChange={(p) => setPhaseChoice(p ?? null)} />
+        {trendPhase && trendPhase !== nextPhase && (
+          <p role="note" className="mt-2 text-xs text-amber-200">Tu peso viene {trendPhase === 'bulk' ? 'subiendo' : trendPhase === 'cut' ? 'bajando' : 'estable'}: se parece a {PHASE_LABEL[trendPhase]}. Es una pista, la fase la elegís vos.</p>
+        )}
         <p className="mt-2 text-xs text-slate-400">Es la fase del bloque que empieza. Podés cambiarla después en Plan → Editar.</p>
       </Card>
 

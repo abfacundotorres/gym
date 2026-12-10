@@ -7,6 +7,7 @@ import { MAX_KG, MIN_KG, weeklyRate, weeklySeries } from '../../engine/bodyweigh
 import { formatDDMM, toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
+import { PHASE_CHECK_TEXT, phaseCheck, ratePct } from '../../engine/phaseTrend'
 import { Button, Card } from '../../ui/Button'
 import { LineChart } from '../../ui/LineChart'
 
@@ -73,6 +74,12 @@ export function BodyweightPage() {
                 ? 'Estable en las últimas semanas.'
                 : `${rate > 0 ? '+' : '−'}${num(Math.round(Math.abs(rate) * 100) / 100)} kg por semana (promedio de las últimas 4 semanas con datos).`}
           </p>
+          {rate != null && last && data.phase && (() => {
+            const st = phaseCheck(data.phase, ratePct(rate, last.kg))
+            return st === 'on_track'
+              ? <p role="note" className="text-xs text-accent">Va con lo esperado para {PHASE_LABEL[data.phase]}.</p>
+              : <p role="note" className="text-xs text-amber-200">{PHASE_CHECK_TEXT[data.phase][st]} Es una pauta general.</p>
+          })()}
         </Card>
       )}
 
