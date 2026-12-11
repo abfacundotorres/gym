@@ -8,6 +8,7 @@ import { findPRs, type PR } from './prs'
 import { DEFAULT_RULES, type Rules } from './rules'
 import { failureToday, volumeSpikes, type VolumeSpike } from './risk'
 import { rirCoverage, type RirCoverage } from './session'
+import { activeMinutes } from './sessionTime'
 import type { Exercise, Mesocycle, Muscle, PainLevel, Phase, PlanDay, Session, Settings, Zone, ZoneIssue } from './types'
 import { MUSCLE_LABELS, ZONE_LABELS } from './types'
 import { effectiveSets } from './volume'
@@ -73,7 +74,7 @@ export interface PeriodSummary {
 const round1 = (v: number) => Math.round(v * 10) / 10
 
 function minutesOf(s: Session): number | null {
-  return s.startedAt != null && s.finishedAt != null && s.finishedAt > s.startedAt ? Math.round((s.finishedAt - s.startedAt) / 60000) : null
+  return s.finishedAt != null && s.finishedAt > (s.startedAt ?? Infinity) ? activeMinutes(s) : null
 }
 
 function build(input: SummaryInput, kind: 'week' | 'block', from: ISODate, to: ISODate, phase: Phase | undefined): PeriodSummary {

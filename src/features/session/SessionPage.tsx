@@ -1,9 +1,10 @@
+import { activeMinutes, LONG_SESSION_MIN } from '../../engine/sessionTime'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getDB } from '../../data/db'
 import { useActiveZones, useExerciseMap, useRules, useSettings } from '../../data/hooks'
-import { discardSession, finishSession, groupSessionItems, trainNormal } from '../../data/sessionRepo'
+import { discardSession, finishSession, groupSessionItems, setSkipped, trainNormal } from '../../data/sessionRepo'
 import { resolveZone } from '../../data/zoneRepo'
 import { comebackFor } from '../../engine/comeback'
 import { addDays, formatDDMM, weekStart } from '../../engine/dates'
@@ -72,7 +73,11 @@ export function SessionPage() {
   const eligible = (r: (typeof rows)[number]) => !r.it.skipped && !r.complete && !r.it.group && exercises.get(r.it.exerciseId)?.unit !== 'minutes'
   const pickError = groupError(session.items, picked)
   const current = prog.currentIndex != null ? rows[prog.currentIndex] : undefined
-  const minutes = session.startedAt ? Math.max(0, Math.floor((now - session.startedAt) / 60000)) : null
+  const minutes = activeMinutes(session, now)
+  // Sesión larga (D-114): con mucho entrenamiento real y ejercicios sin una serie, se ofrece cerrar saltándolos.
+  const untouched = rows.filter((r) => !r.it.skipped && !r.it.group && r.w === 0 && r.target > 0)
+  const skipAll = async (idxs: number[]) => { for (const i of idxs) await setSkipped(getDB(), session.id, i, true) }
+  const longSession = inProgress && minutes != null && minutes >= LONG_SESSION_MIN && untouched.length > 0
 
   const currentEx = current ? exercises.get(current.it.exerciseId) : undefined
   const currentRec = current && currentEx && history && currentEx.unit !== 'minutes'
@@ -96,6 +101,12 @@ export function SessionPage() {
           </div>
         )}
       </header>
+      {longSession && (
+        <div role="status" className="space-y-2 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-amber-500/30">
+          <p>Llevás {minutes} min entrenando. Faltan {untouched.length} {untouched.length === 1 ? 'ejercicio' : 'ejercicios'} sin empezar. ¿Cerramos con lo que hiciste?</p>
+          <Button className="w-full" onClick={() => void skipAll(untouched.map((r) => r.idx))}>Saltear lo que no empecé</Button>
+        </div>
+      )}
       {inProgress && comeback && (
         <p role="status" className="rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
           Vuelta tras {comeback.days} días: ~{Math.round(comeback.loadFactor * 100)} % de la carga, menos series y {comeback.rir} en reserva.{session.deload ? ' Es semana de deload: se usa la reducción más fuerte.' : ''}
