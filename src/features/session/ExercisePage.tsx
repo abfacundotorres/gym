@@ -403,6 +403,13 @@ function ExerciseScreen() {
               nextName={nextIdx != null ? exercises?.get(session.items[nextIdx]!.exerciseId)?.name : undefined}
               onNext={() => navigate(nextIdx != null ? `/sesion/${session.id}/${nextIdx}` : `/sesion/${session.id}`)}
               onExtra={() => setExtraAt(doneW.length)}
+              {...(!isCardio && doneW.length > 0 && !deload
+                ? {
+                    ...(doneW.at(-1)!.rir != null ? { rir: doneW.at(-1)!.rir } : {}),
+                    ...((item.targetRir ?? session.targetRir) != null ? { target: (item.targetRir ?? session.targetRir)! } : {}),
+                    onRir: (r: number | undefined) => void updateSet(db, session.id, idx, doneW.at(-1)!.id, { rir: r }),
+                  }
+                : {})}
             />
           )}
 
@@ -471,7 +478,7 @@ function ExerciseScreen() {
 }
 
 /** Cuando ya hiciste las series del plan: lo siguiente es pasar de ejercicio (o sumar una extra). */
-function CompleteCard({ sets, planned, nextName, onNext, onExtra }: { sets: number; planned: number; nextName?: string; onNext: () => void; onExtra: () => void }) {
+function CompleteCard({ sets, planned, nextName, onNext, onExtra, rir, target, onRir }: { sets: number; planned: number; nextName?: string; onNext: () => void; onExtra: () => void; rir?: number; target?: number; onRir?: (r: number | undefined) => void }) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const t = setTimeout(() => root.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 200)
@@ -481,6 +488,14 @@ function CompleteCard({ sets, planned, nextName, onNext, onExtra }: { sets: numb
     <div ref={root} style={{ scrollMarginBottom: 'calc(var(--bar-h, 160px) + 16px)' }} className="space-y-3 rounded-2xl bg-gradient-to-br from-accent/15 to-surface p-4 text-center ring-1 ring-accent/40">
       <p className="eyebrow text-accent">Ejercicio completo</p>
       <p className="digits text-4xl">{sets}<span className="text-2xl text-slate-400">/{planned} series</span></p>
+      {onRir && (
+        <div role="group" aria-label="RIR de la última serie" className="space-y-1.5">
+          <p className="text-sm text-slate-300">¿Cuántas reps te quedaron en la última serie?{target != null && <span className="text-slate-400"> Meta: {target === 3 ? '3 o más' : target}.</span>}</p>
+          <div className="flex justify-center gap-2">
+            {[0, 1, 2, 3].map((r) => <Chip key={r} active={rir === r} onClick={() => onRir(rir === r ? undefined : r)}>{r === 3 ? '3+' : r}</Chip>)}
+          </div>
+        </div>
+      )}
       <Button variant="primary" className="w-full" onClick={onNext}>
         <span className="block truncate">{nextName ? `Siguiente: ${nextName} →` : 'Ver la sesión →'}</span>
       </Button>

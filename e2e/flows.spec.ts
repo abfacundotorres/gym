@@ -40,6 +40,28 @@ test('editar y borrar una serie guardada', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Guardar serie' })).toBeVisible()
 })
 
+test('ejercicio completo: el RIR de la última serie se carga con un toque y se puede sacar', async ({ page }) => {
+  await startThursday(page)
+  await openPress(page)
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  await page.getByRole('button', { name: 'Repetir la anterior' }).click()
+  await page.getByRole('button', { name: 'Repetir la anterior' }).click()
+  const grupo = page.getByRole('group', { name: 'RIR de la última serie' })
+  await expect(grupo).toBeVisible()
+  await grupo.getByRole('button', { name: '2', exact: true }).click()
+  await expect(grupo.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // Queda en la última serie (y solo en esa).
+  await page.getByRole('button', { name: /^Editar serie 3/ }).click()
+  await expect(page.getByRole('group', { name: 'RIR' }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.getByRole('button', { name: /^Editar serie 2/ }).click()
+  await expect(page.getByRole('group', { name: 'RIR' }).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  // Tocarlo de nuevo lo saca.
+  await grupo.getByRole('button', { name: '2', exact: true }).click()
+  await expect(grupo.getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('ejercicio completo: pasar al siguiente, serie extra y saltar entre ejercicios', async ({ page }) => {
   await startThursday(page)
   await openPress(page)
