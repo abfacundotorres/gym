@@ -40,6 +40,15 @@ test('editar y borrar una serie guardada', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Guardar serie' })).toBeVisible()
 })
 
+test('por que esta sugerencia: se abre y se cierra con la regla del dia', async ({ page }) => {
+  await startThursday(page)
+  await openPress(page)
+  await page.getByRole('button', { name: '¿Por qué esta sugerencia?' }).click()
+  await expect(page.getByText(/Doble progresión|Doble progresión:|No hay historial/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Ocultar el porqué' }).click()
+  await expect(page.getByText(/Doble progresión/)).toHaveCount(0)
+})
+
 test('ejercicio completo: el RIR de la última serie se carga con un toque y se puede sacar', async ({ page }) => {
   await startThursday(page)
   await openPress(page)
