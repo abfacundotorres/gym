@@ -1,6 +1,7 @@
 import { formatDDMM, type ISODate } from './dates'
 import { formatRest, num } from './format'
 import { averageRest } from './rest'
+import { activeMinutes } from './sessionTime'
 import { UNIT_SHORT } from './load'
 import type { Exercise, PlanDay, Session, SessionItem, SetEntry } from './types'
 import { effectiveSets } from './volume'
@@ -83,7 +84,7 @@ export function sessionStats(session: Session, plan: PlanDay | undefined, rules:
     doneSets,
     exercisesPlanned: planned.size,
     exercisesDone: session.items.filter((it) => plannedFor(it) != null && it.sets.some((s) => s.type === 'W')).length,
-    minutes: session.startedAt && session.finishedAt ? Math.round((session.finishedAt - session.startedAt) / 60_000) : null,
+    minutes: session.finishedAt ? activeMinutes(session) : null,
   }
 }
 
