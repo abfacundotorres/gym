@@ -1,3 +1,4 @@
+import { explainRecommendation } from '../../engine/why'
 import { factorsText, type Factor } from '../../engine/factors'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
@@ -570,6 +571,8 @@ function TodayCard({
       ? 'bg-gradient-to-br from-accent/15 to-surface ring-accent/40'
       : 'bg-surface ring-line'
   const note = 'mt-1.5 text-xs text-slate-400'
+  const [why, setWhy] = useState(false)
+  const whyLines = explainRecommendation({ rec, range: ex.range, increment: ex.increment, deload, light, comebackDays: comeback?.days ?? null, holdReason })
   return (
     <div className={`rounded-2xl p-3.5 ring-1 ${tone}`} role="status">
       <p className={`eyebrow ${reduced ? 'text-sky-300' : 'text-accent'}`}>{label}</p>
@@ -611,6 +614,15 @@ function TodayCard({
       )}
       {rec.status === 'insufficient' && <p className={note}>No sugiero subir hasta tener {rec.targets.length} series válidas al mismo peso.</p>}
       {rec.fatigue && rec.status !== 'same' && <p className="mt-1.5 text-xs text-amber-300">Dos sesiones flojas seguidas: considerá bajar 5-10 % o revisar la fatiga.</p>}
+
+      <button type="button" aria-expanded={why} className="-mx-1 mt-1 min-h-11 rounded-xl px-1 text-left text-xs font-medium text-accent" onClick={() => setWhy((v) => !v)}>
+        {why ? 'Ocultar el porqué' : '¿Por qué esta sugerencia?'}
+      </button>
+      {why && (
+        <ul className="mb-1 space-y-1 rounded-xl bg-raised p-2.5 text-xs text-slate-300">
+          {whyLines.map((l) => <li key={l}>{l}</li>)}
+        </ul>
+      )}
 
       <div className="mt-2.5 border-t border-line pt-2 text-sm">
         {last ? (
