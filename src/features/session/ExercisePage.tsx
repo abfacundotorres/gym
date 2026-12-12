@@ -1,3 +1,4 @@
+import { TechniqueCard } from '../../ui/TechniqueCard'
 import { explainRecommendation } from '../../engine/why'
 import { factorsText, type Factor } from '../../engine/factors'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -324,6 +325,7 @@ function ExerciseScreen() {
       )}
 
       {ex.safetyNote && <SafetyNote sessionId={session.id} ex={ex} />}
+      <TechniqueCard ex={ex} />
       {ex.note && <p className="text-xs text-slate-400">{ex.note}</p>}
 
       {riskNotes}
