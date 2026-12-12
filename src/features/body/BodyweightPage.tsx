@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { deleteBodyweight, saveBodyweight } from '../../data/bodyweightRepo'
+import { getSettings } from '../../data/backup'
 import { getDB } from '../../data/db'
 import { MAX_KG, MIN_KG, weeklyRate, weeklySeries } from '../../engine/bodyweight'
 import { formatDDMM, toISODate } from '../../engine/dates'
@@ -10,6 +11,7 @@ import { PHASE_LABEL } from '../../engine/phase'
 import { PHASE_CHECK_TEXT, phaseCheck, ratePct } from '../../engine/phaseTrend'
 import { Button, Card } from '../../ui/Button'
 import { LineChart } from '../../ui/LineChart'
+import { NutritionCard } from './NutritionCard'
 
 /** Peso corporal (D-70): opcional, una medición por día. Solo se registra y se muestra la tendencia; no cambia ningún cálculo. */
 export function BodyweightPage() {
@@ -18,6 +20,7 @@ export function BodyweightPage() {
   const data = useLiveQuery(async () => ({
     entries: await db.bodyweights.orderBy('date').toArray(),
     phase: (await db.mesocycles.where('status').equals('active').first())?.phase,
+    nutrition: (await getSettings(db)).nutrition,
   }))
   const [date, setDate] = useState(today)
   const [text, setText] = useState('')
@@ -82,6 +85,8 @@ export function BodyweightPage() {
           })()}
         </Card>
       )}
+
+      {data.phase && <NutritionCard phase={data.phase} entries={data.entries} nutrition={data.nutrition} today={today} />}
 
       {series.length >= 2 && (
         <LineChart title="Peso semanal (promedio)" unit="kg" countLabel="semanas" points={series.map((p) => ({ x: formatDDMM(p.monday), y: p.kg, label: p.n > 1 ? `${p.n} mediciones` : '' }))} />

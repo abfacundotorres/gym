@@ -9,3 +9,10 @@ export async function saveRules(db: GymDB, rules: Rules): Promise<void> {
   const overrides = rulesOverrides(resolveRules(rules))
   await db.settings.put({ key: SETTINGS_KEY, value: Object.keys(overrides).length ? { ...rest, rules: overrides } : rest })
 }
+
+/** Guarda las calorías diarias actuales (D-117) y desde qué día rigen; null las borra. */
+export async function saveNutrition(db: GymDB, kcal: number | null, since: string): Promise<void> {
+  const current = await getSettings(db)
+  const { nutrition: _old, ...rest } = current
+  await db.settings.put({ key: SETTINGS_KEY, value: kcal == null ? rest : { ...rest, nutrition: { kcal: Math.round(kcal), since } } })
+}

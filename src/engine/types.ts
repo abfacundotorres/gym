@@ -202,6 +202,8 @@ export interface Settings {
   warmupRestSec?: number
   /** Reglas del motor que se cambiaron (solo esas; el resto, por defecto) (D-78). */
   rules?: Partial<Rules>
+  /** Calorías diarias que comés hoy (promedio) y desde cuándo, para ajustarlas según el peso (D-117). Opcional. */
+  nutrition?: { kcal: number; since: ISODate }
 }
 
 export function defaultSettings(): Settings {
