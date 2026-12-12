@@ -86,7 +86,8 @@ test('plan: avisa cuando un músculo junta más de 10 series en un día y deja d
 
   await banca.getByRole('button', { name: 'Menos Series' }).click()
   await banca.getByRole('button', { name: 'Menos Series' }).click()
-  await expect(aviso).toHaveCount(0)
+  // El día sigue cargado (D-116), pero ya no hay aviso de series de pecho en un día.
+  await expect(aviso).not.toContainText('series en un día')
 })
 
 test('descanso: en un compuesto, bajar el descanso de 2 min muestra la pauta; en un aislado, la de 1 min', async ({ page }) => {

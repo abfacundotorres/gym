@@ -7,6 +7,7 @@ import { createVariant } from '../../data/exerciseRepo'
 import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemOptional, setPlanItemSets } from '../../data/planRepo'
 import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { MAX_SESSION_SETS, distributionIssues } from '../../engine/distribution'
+import { FATIGUE_BUDGET, fatigueIssues } from '../../engine/fatigue'
 import { num } from '../../engine/format'
 import { planChanges } from '../../engine/nextBlock'
 import { deloadStart, mesocycleEnd, mesocycleWeek, pausedWeeks } from '../../engine/periodization'
@@ -37,6 +38,8 @@ export function PlanPage() {
   const paused = meso ? pausedWeeks(meso, data.sessions, today) : []
   const week = meso ? mesocycleWeek(meso, today, paused) : null
   const issues = distributionIssues(data.planDays, exercises)
+  const tired = fatigueIssues(data.planDays, exercises, data.sessions)
+  const exName = (id: string) => (exercises.get(id)?.name ?? id).replace(/\s*\(.*\)\s*$/, '')
 
   return (
     <section className="space-y-6">
@@ -100,7 +103,7 @@ export function PlanPage() {
 
       <ZonePlanSection planDays={data.planDays} exercises={exercises} />
 
-      {issues.length > 0 && (
+      {issues.length + tired.length > 0 && (
         <div role="note" aria-label="Reparto del plan" className="space-y-1 rounded-2xl bg-surface p-3 text-xs text-slate-400">
           <p className="eyebrow text-slate-400">Reparto de la semana</p>
           {issues.map((i) => (
@@ -108,6 +111,13 @@ export function PlanPage() {
               {i.kind === 'low_frequency'
                 ? `${MUSCLE_LABELS[i.muscle]}: ${num(i.weekly)} series en un solo día. Repartirlas en 2 días suele rendir más.`
                 : `${MUSCLE_LABELS[i.muscle]} en ${i.dayName}: ${num(i.sets)} series en un día. Pasadas las ${MAX_SESSION_SETS}, cada serie rinde menos y cansa más.`}
+            </p>
+          ))}
+          {tired.map((t) => (
+            <p key={t.kind === 'over_budget' ? `o-${t.dayId}` : `s-${t.dayId}-${t.exerciseId}`}>
+              {t.kind === 'over_budget'
+                ? `${t.dayName}: día muy cargado (${t.total} puntos de fatiga, más de ${FATIGUE_BUDGET}). Se llega cansado a lo último: probá sacar una serie de ${exName(t.trimExerciseId)} o pasarlo a opcional.`
+                : `${exName(t.exerciseId)} en ${t.dayName}: lo salteaste o quedó sin series ${t.skipped} de las últimas ${t.of} veces. Pasarlo a opcional o sacarlo.`}
             </p>
           ))}
         </div>
