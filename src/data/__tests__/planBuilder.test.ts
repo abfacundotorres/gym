@@ -4,6 +4,7 @@ import fixture from '../__fixtures__/seed.fixture.json'
 import { applyImport, parseImportText } from '../backup'
 import { createDB, type GymDB } from '../db'
 import { replacePlan } from '../planRepo'
+import { listSnapshots } from '../safety'
 import { buildPlan } from '../../engine/planBuilder'
 import { defaultSettings } from '../../engine/types'
 
@@ -41,13 +42,19 @@ describe('replacePlan (D-118)', () => {
     expect(now.every((d) => d.items.length > 0)).toBe(true)
     expect(await db.sessions.count()).toBe(sessions)
     expect((await db.mesocycles.get(meso.id))!.nextPlan).toBeUndefined()
+    // antes de reemplazar quedó una copia con el plan viejo
+    const copy = (await listSnapshots()).find((c) => c.reason === 'reemplazar el plan')!
+    expect(copy.backup.data.planDays.map((d) => d.id).sort()).toEqual(old.map((d) => d.id).sort())
+    expect(copy.sessions).toBe(sessions)
   })
   it('no hace nada si hay una sesión en curso', async () => {
     const db = await seeded()
     const before = await db.planDays.toArray()
     const s = (await db.sessions.toArray())[0]!
     await db.sessions.put({ ...s, id: 'en-curso', status: 'in_progress' })
+    const copies = (await listSnapshots()).length
     expect(await replacePlan(db, await proposal(db, [1, 4]))).toBe(false)
+    expect((await listSnapshots()).length).toBe(copies) // sin cambio no hay copia
     expect(await db.planDays.toArray()).toEqual(before)
   })
 })

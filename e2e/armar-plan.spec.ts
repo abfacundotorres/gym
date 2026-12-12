@@ -27,4 +27,9 @@ test('armar plan: elegir dias y prioridad, ver la propuesta y reemplazar el plan
   await expect(page).toHaveURL(/#\/plan$/)
   await expect(page.getByRole('heading', { name: 'Torso A' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Pierna B' })).toBeVisible()
+
+  // Antes de reemplazar, la app dejó una copia local con el plan viejo.
+  await page.goto('./#/ajustes')
+  await expect(page.getByText('Copias automáticas')).toBeVisible()
+  await expect(page.getByText(/antes de reemplazar el plan/)).toBeVisible()
 })
