@@ -104,6 +104,7 @@ export function PlanPage() {
 
       <ZonePlanSection planDays={data.planDays} exercises={exercises} />
 
+      <Link to="/semana" className={`${LINK_BUTTON} w-full`}>Revisión de la semana</Link>
       <Link to="/plan/armar" className={`${LINK_BUTTON} w-full`}>Armar un plan nuevo</Link>
 
       {issues.length + tired.length > 0 && (

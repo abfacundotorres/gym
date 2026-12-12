@@ -181,3 +181,8 @@ export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[]): Promi
     return true
   })
 }
+
+/** Ignora una acción de la revisión semanal (D-122) por esta semana. La clave ya trae la semana (`reviewKey`). */
+export async function dismissReviewAction(db: GymDB, key: string): Promise<void> {
+  await db.meta.put({ key, value: true })
+}

@@ -6,16 +6,9 @@ import { keyExerciseIds } from '../../engine/blockGoals'
 import { toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
 import { exposuresOf } from '../../engine/history'
-import { adherence, advise, e1rmPoints, projectE1rm, readChanges, READ_WEEKS, PROJ_HORIZON, type Advice } from '../../engine/progress'
+import { ADVICE_TEXT, adherence, advise, e1rmPoints, projectE1rm, readChanges, READ_WEEKS, PROJ_HORIZON } from '../../engine/progress'
 import { Card } from '../../ui/Button'
 
-const ADVICE: Record<Advice, string> = {
-  low_adherence: 'Fuiste a menos del 70 % de las sesiones del plan. Antes de sumar volumen, ganá constancia: la frecuencia pesa más que cualquier ajuste fino.',
-  worse_many: 'Varios ejercicios bajaron. Revisá sueño, comida y el cansancio acumulado; si venís cargando fuerte, un deload suele recuperar el nivel.',
-  all_better: 'Todo lo medible mejoró o quedó parejo: seguí con el plan sin cambios grandes.',
-  mixed: 'Resultado mixto: nada preocupante. Fijate en los ejercicios que bajaron antes de tocar el resto.',
-  few_data: 'Todavía hay pocos datos comparables para sacar una conclusión.',
-}
 const r1 = (x: number) => num(Math.round(x * 10) / 10)
 
 /** Lectura del progreso (D-120): proyección del e1RM de los ejercicios clave y comparación de las últimas 4 semanas con las 4 anteriores. */
@@ -69,7 +62,7 @@ export function ProgressPage() {
         ) : (
           <p className="text-xs text-slate-400">Para comparar hacen falta al menos 2 sesiones de cada ejercicio en las últimas {READ_WEEKS} semanas y en las {READ_WEEKS} anteriores.</p>
         )}
-        <p role="note" className="rounded-xl bg-raised p-2.5 text-sm text-slate-200">{ADVICE[advice]}</p>
+        <p role="note" className="rounded-xl bg-raised p-2.5 text-sm text-slate-200">{ADVICE_TEXT[advice]}</p>
         <p className="text-xs text-slate-400">Se compara el mejor e1RM estimado (Epley, kg comparables) de cada ventana. Un cambio de menos de 1 % se toma como parejo.</p>
       </Card>
 
