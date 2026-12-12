@@ -162,3 +162,22 @@ export const addExerciseToDay = (db: GymDB, dayId: string, exerciseId: string) =
 export const removeExerciseFromDay = (db: GymDB, dayId: string, exerciseId: string) => editDay(db, dayId, (days) => removePlanItem(days, dayId, exerciseId))
 export const moveExerciseInDay = (db: GymDB, dayId: string, exerciseId: string, dir: -1 | 1) =>
   editDay(db, dayId, (days) => days.map((d) => (d.id === dayId ? { ...d, items: moveItem(d.items, exerciseId, dir) } : d)))
+
+/**
+ * Reemplaza el plan por uno armado con el asistente (D-118). Cada día conserva el id del día que ya había en ese día de la semana
+ * (así el historial sigue apuntando a un día del plan); los demás toman `plan-<día>`. Se descarta la plantilla del bloque siguiente
+ * (no cuadraría con los días nuevos). El historial no se toca. Devuelve false si hay una sesión en curso.
+ */
+export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[]): Promise<boolean> {
+  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles], async () => {
+    if ((await db.sessions.where('status').equals('in_progress').count()) > 0) return false
+    const existing = await db.planDays.toArray()
+    const idByWeekday = new Map(existing.map((d) => [d.weekday, d.id]))
+    await db.planDays.clear()
+    await db.planDays.bulkPut(days.map((d) => ({ ...d, id: idByWeekday.get(d.weekday) ?? `plan-${d.weekday}` })))
+    for (const m of await db.mesocycles.where('status').equals('active').toArray()) {
+      if (m.nextPlan) { const { nextPlan: _n, ...rest } = m; await db.mesocycles.put(rest) }
+    }
+    return true
+  })
+}
