@@ -11,6 +11,7 @@ import { HistoryPage } from './features/history/HistoryPage'
 import { ExerciseHistoryPage } from './features/history/ExerciseHistoryPage'
 import { VolumePage } from './features/volume/VolumePage'
 import { PlanPage } from './features/plan/PlanPage'
+import { ProgressPage } from './features/progress/ProgressPage'
 import { PlanBuilderPage } from './features/plan/PlanBuilderPage'
 import { NextBlockPage } from './features/plan/NextBlockPage'
 import { CalibrationPage } from './features/calibration/CalibrationPage'
@@ -39,6 +40,7 @@ export function App() {
           <Route path="calibracion" element={<CalibrationPage />} />
           <Route path="plan" element={<PlanPage />} />
           <Route path="plan/revision" element={<ReviewPage />} />
+          <Route path="progreso" element={<ProgressPage />} />
           <Route path="plan/armar" element={<PlanBuilderPage />} />
           <Route path="plan/siguiente" element={<NextBlockPage />} />
           <Route path="ejercicios" element={<ExercisesPage />} />
