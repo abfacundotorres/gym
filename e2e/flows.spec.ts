@@ -49,6 +49,20 @@ test('por que esta sugerencia: se abre y se cierra con la regla del dia', async 
   await expect(page.getByText(/Doble progresión/)).toHaveCount(0)
 })
 
+test('tecnica: la ficha se despliega en la sesion y en el catalogo', async ({ page }) => {
+  await startThursday(page)
+  await openPress(page)
+  await expect(page.getByText('Errores comunes')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Técnica' }).click()
+  await expect(page.getByText('Errores comunes')).toBeVisible()
+  await expect(page.getByText(/Pautas generales, no reemplazan a un entrenador/)).toBeVisible()
+  await page.getByRole('button', { name: 'Técnica' }).click()
+  await expect(page.getByText('Errores comunes')).toHaveCount(0)
+  await page.goto('./#/ejercicios/bench_flat_barbell')
+  await page.getByRole('button', { name: 'Técnica' }).click()
+  await expect(page.getByText('Escápulas juntas y abajo')).toBeVisible()
+})
+
 test('ejercicio completo: el RIR de la última serie se carga con un toque y se puede sacar', async ({ page }) => {
   await startThursday(page)
   await openPress(page)

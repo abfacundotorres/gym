@@ -11,6 +11,7 @@ import { MUSCLES, MUSCLE_LABELS, UNITS, type Exercise, type Muscle, type Zone } 
 import { exerciseZones } from '../../engine/zones'
 import { Button, Card } from '../../ui/Button'
 import { Chip, Stepper } from '../../ui/Stepper'
+import { TechniqueCard } from '../../ui/TechniqueCard'
 import { ZoneChips } from '../zones/ZoneChips'
 import { UNIT_LABEL } from './unitLabels'
 
@@ -46,6 +47,8 @@ function Form({ initial, used, families }: { initial: Exercise; used: number; fa
       <Link to="/ejercicios" className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← Ejercicios</Link>
       <h1 className="title text-3xl">{initial.name}</h1>
       <p className="text-xs text-slate-400">Usado en {used} {used === 1 ? 'sesión' : 'sesiones'}. Cada variante tiene su propio historial.</p>
+
+      <TechniqueCard ex={ex} />
 
       <Card className="space-y-3">
         <label className="block text-sm">
