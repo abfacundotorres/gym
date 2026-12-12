@@ -9,6 +9,8 @@ import { BACKUP_FORMAT, BACKUP_VERSION, type Backup } from './schemas'
  */
 export const SAFETY_DB_NAME = 'gym-safety'
 export const MAX_SNAPSHOTS = 2
+/** Copias que se sacan antes de un cambio grande (D-123): se guardan aparte de las de migración para no desplazarlas. */
+export const MAX_CHANGE_SNAPSHOTS = 3
 
 export interface Snapshot {
   id: string
@@ -17,6 +19,8 @@ export interface Snapshot {
   fromVersion: number
   toVersion: number
   sessions: number
+  /** Si es una copia previa a un cambio grande (no a una migración): qué cambio. */
+  reason?: string
   /** Mismo formato que "Exportar JSON": se puede importar tal cual. */
   backup: Backup
 }
@@ -123,8 +127,8 @@ export async function snapshotBeforeMigration(now = Date.now(), name = 'gym', sa
     const safety = openSafety(safetyName)
     try {
       await safety.snapshots.put(snapshot)
-      const all = await safety.snapshots.orderBy('takenAt').reverse().primaryKeys()
-      await safety.snapshots.bulkDelete(all.slice(MAX_SNAPSHOTS))
+      const all = (await safety.snapshots.orderBy('takenAt').reverse().toArray()).filter((s) => s.reason == null)
+      await safety.snapshots.bulkDelete(all.slice(MAX_SNAPSHOTS).map((s) => s.id))
     } finally {
       safety.close()
     }
@@ -150,5 +154,26 @@ export async function deleteSnapshot(id: string, safetyName = SAFETY_DB_NAME): P
     await safety.snapshots.delete(id)
   } finally {
     safety.close()
+  }
+}
+
+/**
+ * Copia de lo que hay antes de un cambio grande (D-123): reemplazar el plan o importar en modo Reemplazar. Se guarda en la base de
+ * seguridad, aparte de la principal, y se conservan las últimas MAX_CHANGE_SNAPSHOTS. Si falla, devuelve false y el cambio sigue (la
+ * copia es una red, no una condición).
+ */
+export async function snapshotBeforeChange(backup: Backup, reason: string, now = Date.now(), safetyName = SAFETY_DB_NAME): Promise<boolean> {
+  try {
+    const safety = openSafety(safetyName)
+    try {
+      await safety.snapshots.put({ id: `chg-${now}`, takenAt: now, fromVersion: SCHEMA_VERSION, toVersion: SCHEMA_VERSION, sessions: backup.data.sessions.length, reason, backup })
+      const mine = (await safety.snapshots.orderBy('takenAt').reverse().toArray()).filter((s) => s.reason != null)
+      await safety.snapshots.bulkDelete(mine.slice(MAX_CHANGE_SNAPSHOTS).map((s) => s.id))
+    } finally {
+      safety.close()
+    }
+    return true
+  } catch {
+    return false
   }
 }

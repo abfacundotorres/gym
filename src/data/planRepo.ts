@@ -2,7 +2,9 @@ import { weekStart, type ISODate } from '../engine/dates'
 import { postponeDeload, startDeloadNow } from '../engine/periodization'
 import { addPlanItem, moveItem, removePlanItem } from '../engine/planEdit'
 import type { Mesocycle, Phase, PlanDay } from '../engine/types'
+import { exportBackup } from './backup'
 import type { GymDB } from './db'
+import { snapshotBeforeChange } from './safety'
 
 export const META_DELOAD_DISMISSED = 'deloadDismissedWeek'
 export const META_RESTART_DISMISSED = 'restartDismissedWeek'
@@ -169,6 +171,7 @@ export const moveExerciseInDay = (db: GymDB, dayId: string, exerciseId: string, 
  * (no cuadraría con los días nuevos). El historial no se toca. Devuelve false si hay una sesión en curso.
  */
 export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[]): Promise<boolean> {
+  if ((await db.sessions.where('status').equals('in_progress').count()) === 0) await snapshotBeforeChange(await exportBackup(db), 'reemplazar el plan')
   return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles], async () => {
     if ((await db.sessions.where('status').equals('in_progress').count()) > 0) return false
     const existing = await db.planDays.toArray()

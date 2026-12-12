@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { applyImport, parseImportText, previewImport, type ImportMode, type ImportPreview } from '../../data/backup'
+import { applyImport, exportBackup, parseImportText, previewImport, type ImportMode, type ImportPreview } from '../../data/backup'
 import { getDB } from '../../data/db'
+import { snapshotBeforeChange } from '../../data/safety'
 import type { BackupData } from '../../data/schemas'
 import { Button, Card } from '../../ui/Button'
 
@@ -39,7 +40,10 @@ export function ImportFlow({ label = 'Importar archivo', defaultMode = 'merge' }
 
   async function apply() {
     if (state.step !== 'preview') return
-    await applyImport(getDB(), state.data, state.mode)
+    const db = getDB()
+    // Reemplazar borra lo que hay: antes se deja una copia local (D-123), si hay algo que perder.
+    if (state.mode === 'replace' && (await db.sessions.count()) > 0) await snapshotBeforeChange(await exportBackup(db), 'importar (reemplazar)')
+    await applyImport(db, state.data, state.mode)
     setState({ step: 'done', sessions: state.data.sessions.length })
   }
 

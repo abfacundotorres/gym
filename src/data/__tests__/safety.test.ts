@@ -5,7 +5,7 @@ import fixture from '../__fixtures__/seed.fixture.json'
 import { applyImport, exportBackup, parseImportText } from '../backup'
 import { createDB, SCHEMA_VERSION } from '../db'
 import { backupSchema } from '../schemas'
-import { deleteSnapshot, listSnapshots, MAX_SNAPSHOTS, readRawBackup, snapshotBeforeMigration } from '../safety'
+import { deleteSnapshot, listSnapshots, MAX_CHANGE_SNAPSHOTS, MAX_SNAPSHOTS, readRawBackup, snapshotBeforeChange, snapshotBeforeMigration } from '../safety'
 
 const NOW = 1_762_600_000_000
 let n = 0
@@ -130,5 +130,52 @@ describe('copia previa a la migración (D-82)', () => {
     expect(idb.version).toBe(10) // sigue en la v1 de Dexie
     idb.close()
     expect(await readRawBackup(fresh('gym'), NOW)).toBeNull()
+  })
+})
+
+describe('copia previa a un cambio grande (D-123)', () => {
+  async function backup() {
+    const db = createDB(fresh('gym'))
+    const r = parseImportText(JSON.stringify(fixture), 0)
+    if (!r.ok) throw new Error(r.error)
+    await applyImport(db, r.data, 'merge')
+    const b = await exportBackup(db, NOW)
+    db.close()
+    return b
+  }
+  it('guarda el motivo y la cantidad de sesiones, y es un backup válido', async () => {
+    const safety = fresh('safety')
+    const b = await backup()
+    expect(await snapshotBeforeChange(b, 'reemplazar el plan', NOW, safety)).toBe(true)
+    const [c] = await listSnapshots(safety)
+    expect(c!.reason).toBe('reemplazar el plan')
+    expect(c!.sessions).toBe(b.data.sessions.length)
+    expect(c!.id).toBe(`chg-${NOW}`)
+    expect(backupSchema.safeParse(JSON.parse(JSON.stringify(c!.backup))).success).toBe(true)
+  })
+  it('conserva las últimas 3 sin tocar las de migración, y la migración no borra las de cambios', async () => {
+    const safety = fresh('safety'), name = fresh('gym')
+    const b = await backup()
+    await oldDB(name, 1)
+    await snapshotBeforeMigration(NOW, name, safety)
+    for (let i = 1; i <= 5; i++) await snapshotBeforeChange(b, 'x', NOW + i * 1000, safety)
+    const all = await listSnapshots(safety)
+    expect(all.filter((s) => s.reason != null).map((s) => s.takenAt)).toEqual([NOW + 5000, NOW + 4000, NOW + 3000])
+    expect(MAX_CHANGE_SNAPSHOTS).toBe(3)
+    expect(all.filter((s) => s.reason == null)).toHaveLength(1)
+    // otra migración: la podan entre las de migración (MAX_SNAPSHOTS) y no se llevan las de cambios
+    const n2 = fresh('gym'), n3 = fresh('gym')
+    await oldDB(n2, 1)
+    await snapshotBeforeMigration(NOW + 10_000, n2, safety)
+    await oldDB(n3, 1)
+    await snapshotBeforeMigration(NOW + 20_000, n3, safety)
+    const after = await listSnapshots(safety)
+    expect(after.filter((s) => s.reason == null)).toHaveLength(MAX_SNAPSHOTS)
+    expect(after.filter((s) => s.reason != null)).toHaveLength(3)
+  })
+  it('si no se puede guardar devuelve false sin romper', async () => {
+    const b = await backup()
+    const broken = { ...b, data: { ...b.data, sessions: [() => 1] } } as unknown as typeof b // no se puede guardar (no es clonable)
+    expect(await snapshotBeforeChange(broken, 'x', NOW, fresh('safety'))).toBe(false)
   })
 })
