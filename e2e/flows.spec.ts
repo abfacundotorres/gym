@@ -63,6 +63,30 @@ test('tecnica: la ficha se despliega en la sesion y en el catalogo', async ({ pa
   await expect(page.getByText('Escápulas juntas y abajo')).toBeVisible()
 })
 
+async function heavyRdl(page: Page) {
+  await startThursday(page)
+  await page.getByRole('link', { name: /Peso muerto rumano/ }).click()
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Repetir la anterior' }).click()
+  await page.getByRole('link', { name: '← Sesión' }).click()
+  const aviso = page.getByRole('status', { name: 'Desgaste de hoy' })
+  await expect(aviso).toContainText('más cansado que de costumbre')
+  return aviso
+}
+
+test('fatiga en vivo: avisa tras muchas series pesadas y saltear lo ultimo baja el desgaste', async ({ page }) => {
+  const aviso = await heavyRdl(page)
+  await aviso.getByRole('button', { name: /^Saltear Zancadas/ }).click()
+  await expect(page.getByText('Salteado').first()).toBeVisible()
+  await expect(aviso).toHaveCount(0) // con las zancadas afuera la proyeccion vuelve a lo normal
+})
+
+test('fatiga en vivo: Seguir igual oculta el aviso', async ({ page }) => {
+  const aviso = await heavyRdl(page)
+  await aviso.getByRole('button', { name: 'Seguir igual' }).click()
+  await expect(aviso).toHaveCount(0)
+})
+
 test('ejercicio completo: el RIR de la última serie se carga con un toque y se puede sacar', async ({ page }) => {
   await startThursday(page)
   await openPress(page)

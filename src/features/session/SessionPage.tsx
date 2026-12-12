@@ -1,3 +1,5 @@
+import { liveFatigue } from '../../engine/liveFatigue'
+import { FATIGUE_BUDGET } from '../../engine/fatigue'
 import { activeMinutes, LONG_SESSION_MIN } from '../../engine/sessionTime'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
@@ -36,6 +38,7 @@ export function SessionPage() {
   const [finishing, setFinishing] = useState(false)
   const [note, setNote] = useState('')
   /** Armando una superserie: se eligen los ejercicios que van juntos (D-66). */
+  const [liveHidden, setLiveHidden] = useState(false)
   const [picking, setPicking] = useState(false)
   const [picked, setPicked] = useState<number[]>([])
   const [now, setNow] = useState(() => Date.now())
@@ -77,6 +80,8 @@ export function SessionPage() {
   // Sesión larga (D-114): con mucho entrenamiento real y ejercicios sin una serie, se ofrece cerrar saltándolos.
   const untouched = rows.filter((r) => !r.it.skipped && !r.it.group && r.w === 0 && r.target > 0)
   const skipAll = async (idxs: number[]) => { for (const i of idxs) await setSkipped(getDB(), session.id, i, true) }
+  const live = inProgress && history ? liveFatigue(session, plan, exercises, history, FATIGUE_BUDGET, rules) : null
+  const showLive = live != null && live.level !== 'ok' && !liveHidden
   const longSession = inProgress && minutes != null && minutes >= LONG_SESSION_MIN && untouched.length > 0
 
   const currentEx = current ? exercises.get(current.it.exerciseId) : undefined
@@ -101,6 +106,25 @@ export function SessionPage() {
           </div>
         )}
       </header>
+      {showLive && live && (
+        <div role="status" aria-label="Desgaste de hoy" className="space-y-2 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-amber-500/30">
+          <p>
+            {live.level === 'over' ? 'Vas a terminar bastante más cansado que de costumbre.' : 'Vas a terminar algo más cansado que de costumbre.'}{' '}
+            Desgaste de hoy: {Math.round(live.used)}, proyectado {Math.round(live.projected)} contra {Math.round(live.reference)} {live.usual ? 'que es tu habitual en este día' : 'de referencia'}.
+          </p>
+          {live.trim.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs text-amber-200">Si querés bajarlo, lo que todavía no empezaste:</p>
+              {live.trim.map((i) => (
+                <Button key={i} className="w-full" onClick={() => void setSkipped(getDB(), session.id, i, true)}>
+                  Saltear {(exercises.get(session.items[i]!.exerciseId)?.name ?? '').replace(/\s*\(.*\)\s*$/, '')}
+                </Button>
+              ))}
+            </div>
+          )}
+          <Button variant="ghost" className="w-full text-sm" onClick={() => setLiveHidden(true)}>Seguir igual</Button>
+        </div>
+      )}
       {longSession && (
         <div role="status" className="space-y-2 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-amber-500/30">
           <p>Llevás {minutes} min entrenando. Faltan {untouched.length} {untouched.length === 1 ? 'ejercicio' : 'ejercicios'} sin empezar. ¿Cerramos con lo que hiciste?</p>
