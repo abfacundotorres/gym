@@ -109,3 +109,11 @@ export function advise(changes: ExerciseChange[], adh: Adherence): Advice {
   if (changes.every((c) => c.change !== 'worse') && changes.some((c) => c.change === 'better')) return 'all_better'
   return 'mixed'
 }
+
+export const ADVICE_TEXT: Record<Advice, string> = {
+  low_adherence: 'Fuiste a menos del 70 % de las sesiones del plan. Antes de sumar volumen, ganá constancia: la frecuencia pesa más que cualquier ajuste fino.',
+  worse_many: 'Varios ejercicios bajaron. Revisá sueño, comida y el cansancio acumulado; si venís cargando fuerte, un deload suele recuperar el nivel.',
+  all_better: 'Todo lo medible mejoró o quedó parejo: seguí con el plan sin cambios grandes.',
+  mixed: 'Resultado mixto: nada preocupante. Fijate en los ejercicios que bajaron antes de tocar el resto.',
+  few_data: 'Todavía hay pocos datos comparables para sacar una conclusión.',
+}
