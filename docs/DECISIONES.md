@@ -683,3 +683,6 @@ Corrección en D-124: la consulta de sesiones por ejercicio devuelve la misma se
 
 ## D-125 · Modo esencial (poda de avisos en la sesión)
 Ajustes → "Modo esencial" (`settings.essential`, opcional, apagado por defecto). Encendido, en la sesión se ocultan los avisos que solo informan: patrones de riesgo (`RiskNote`: fallo repetido, descanso corto, salto de volumen), sueño/energía bajos, "poco tiempo" y las aclaraciones de esfuerzo/RIR de la tarjeta de hoy. Se siguen viendo los que piden una decisión o cambian lo que hacés: deload y vuelta tras pausa, molestias activas, sesión larga, desgaste en vivo y la sugerencia de carga misma. Criterio propio, sin validar; no se borró ninguna regla, solo se oculta. Prender o apagar no pierde datos.
+
+## D-126 · Este bloque contra el anterior
+En Progreso, una tarjeta compara el bloque más reciente con el anterior (los dos últimos con al menos 3 sesiones que cuenten; sin deload ni vuelta tras pausa). Por ejercicio del plan: mejor e1RM de cada bloque (Epley, kg comparables) y mejoró/parejo/bajó con ±1 %; solo ejercicios con datos en los dos. Arriba, sesiones y series de trabajo de cada bloque, porque un bloque más largo suma más trabajo. Es descriptivo, sin consejo; criterios propios, sin validar. Un bloque se identifica por el `mesocycleId` de sus sesiones; sesiones importadas sin bloque no entran.

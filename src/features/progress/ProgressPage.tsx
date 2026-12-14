@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { getDB } from '../../data/db'
 import { useExerciseMap, useSettings } from '../../data/hooks'
 import { keyExerciseIds } from '../../engine/blockGoals'
-import { toISODate } from '../../engine/dates'
+import { compareBlocks } from '../../engine/blockCompare'
+import { formatDDMM, toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
 import { exposuresOf } from '../../engine/history'
 import { ADVICE_TEXT, adherence, advise, e1rmPoints, projectE1rm, readChanges, READ_WEEKS, PROJ_HORIZON } from '../../engine/progress'
@@ -34,6 +35,7 @@ export function ProgressPage() {
   const changes = readChanges(planned.flatMap((id) => { const e = exercises.get(id); return e && e.unit !== 'minutes' && !e.cardio ? [e] : [] }), sessions, settings.kgPerBrick, today)
   const adh = adherence(sessions, planDays.length, today)
   const advice = advise(changes, adh)
+  const blocks = compareBlocks(sessions, planned.flatMap((id) => { const e = exercises.get(id); return e && !e.cardio ? [e] : [] }), settings.kgPerBrick)
 
   return (
     <section className="space-y-4">
@@ -64,6 +66,34 @@ export function ProgressPage() {
         )}
         <p role="note" className="rounded-xl bg-raised p-2.5 text-sm text-slate-200">{ADVICE_TEXT[advice]}</p>
         <p className="text-xs text-slate-400">Se compara el mejor e1RM estimado (Epley, kg comparables) de cada ventana. Un cambio de menos de 1 % se toma como parejo.</p>
+      </Card>
+
+      <Card className="space-y-2">
+        <h2 className="font-semibold">Este bloque contra el anterior</h2>
+        {blocks ? (
+          <>
+            <p className="text-sm text-slate-300">
+              Anterior (desde el {formatDDMM(blocks.previous.start)}): {blocks.previous.sessions} sesiones, {blocks.previous.workSets} series de trabajo. Actual (desde el {formatDDMM(blocks.current.start)}): {blocks.current.sessions} sesiones, {blocks.current.workSets} series.
+            </p>
+            {blocks.exercises.length > 0 ? (
+              <ul className="space-y-1 text-sm" aria-label="Bloque contra bloque">
+                {blocks.exercises.map((c) => (
+                  <li key={c.exerciseId} className="flex items-baseline gap-2">
+                    <span className="min-w-0 flex-1 truncate">{name(c.exerciseId)}</span>
+                    <span className={`digits text-xs ${c.change === 'better' ? 'text-accent' : c.change === 'worse' ? 'text-amber-300' : 'text-slate-400'}`}>
+                      {r1(c.before)} → {r1(c.after)} kg · {c.change === 'better' ? 'mejoró' : c.change === 'worse' ? 'bajó' : 'parejo'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-400">No hay ejercicios con datos en los dos bloques.</p>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-slate-400">Hacen falta dos bloques con al menos 3 sesiones cada uno (sin deload ni vueltas tras una pausa).</p>
+        )}
+        <p className="text-xs text-slate-400">Mejor e1RM estimado de cada bloque. Un cambio de menos de 1 % se toma como parejo. Un bloque más largo suma más series: mirá también eso antes de sacar conclusiones.</p>
       </Card>
 
       <Card className="space-y-2">
