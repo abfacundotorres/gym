@@ -34,3 +34,29 @@ test('progreso: con semanas de historial muestra cambios parejos y la proyeccion
   await expect(page.getByRole('list', { name: 'Proyección' }).getByText(/Parejo en ~/).first()).toBeVisible()
   await expect(page.getByRole('note')).toBeVisible()
 })
+
+test('progreso: compara el bloque actual con el anterior', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await expect(page.getByText('Hacer otro día')).toBeVisible()
+  // Un bloque anterior, mas liviano, con el mismo ejercicio que ya tiene el bloque de la semilla.
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((res, rej) => { const r = indexedDB.open('gym'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+    const all = await new Promise<{ mesocycleId: string | null; date: string; items: { exerciseId: string; sets: { weight: number | null }[] }[] }[]>((res) => {
+      const r = db.transaction('sessions').objectStore('sessions').getAll(); r.onsuccess = () => res(r.result)
+    })
+    const base = all.find((x) => x.mesocycleId != null)!
+    const tx = db.transaction('sessions', 'readwrite')
+    for (let i = 0; i < 3; i++) {
+      const items = base.items.map((it) => ({ ...structuredClone(it), sets: it.sets.map((st) => ({ ...st, id: `o${i}${Math.random()}`, weight: st.weight == null ? null : Math.round(st.weight * 0.8 * 2) / 2 })) }))
+      tx.objectStore('sessions').put({ ...structuredClone(base), id: `viejo-${i}`, date: `2026-06-0${i + 1}`, mesocycleId: 'bloque-viejo', items, exerciseIds: items.map((x) => x.exerciseId) })
+    }
+    await new Promise<void>((res) => { tx.oncomplete = () => res() })
+    db.close()
+  })
+  await page.goto('./#/progreso')
+  await expect(page.getByRole('heading', { name: 'Este bloque contra el anterior' })).toBeVisible()
+  await expect(page.getByText(/Anterior \(desde el 01\/06\)/)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Bloque contra bloque' }).getByText(/mejoró/).first()).toBeVisible()
+})
