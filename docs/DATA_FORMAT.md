@@ -104,6 +104,7 @@ sin problema; con "Mezclar" no toca los pesos que ya tenés y con "Reemplazar to
 `{ kgPerBrick, restSecOverrides: {exerciseId: seg}, volumeTarget: {Muscle: [min, max]}, theme: 'dark'|'light'|'midnight'|'amber'|'forest'|'violet'|'rose'|'contrast'|'paper', lastBackupAt: number|null, warmupRestSec?: number }`
 - `warmupRestSec`: descanso del temporizador tras una aproximación, 0 a 600 s; si falta, 45 (D-71).
 - `rules` (opcional, D-78): las reglas del motor que se cambiaron, solo esas: `{ comebackMinDays?: 7-21, comebackLoadPct?: [corta, media, larga] (50-100), failureSessionMin?: 2-5, failureStreakMin?: 2-6, spikePct?: 20-200, spikeMinExtra?: 1-10, deloadMode?: 'standard'|'light'|'rest' }`. Los que faltan valen lo de siempre; un valor fuera de rango se rechaza al importar.
+- `essential` (opcional, D-125): `true` = modo esencial; en la sesión se ocultan los avisos informativos (patrones de riesgo, sueño bajo, poco tiempo y las aclaraciones de esfuerzo). Sin el campo, se ven todos.
 - `nutrition` (opcional, D-117): `{ kcal: 800-10000, since: 'YYYY-MM-DD' }`: las calorías diarias que comés (promedio, anotadas por vos) y desde qué día rigen. Sin el campo no hay calorías anotadas.
 
 ## CSV de series (`gym-series-AAAA-MM-DD.csv`)

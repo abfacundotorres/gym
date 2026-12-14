@@ -680,3 +680,6 @@ Arriba, la cantidad de sesiones de la semana y la lectura en palabras de D-120. 
 **Límites:** una sola persona, 18 sesiones, solo 7 con algún RIR cargado (el resto cuenta como RIR 2); el 40 % es arbitrario; los resultados describen estos datos y no prueban que las reglas sean "correctas". Los datos del backup no se guardan en el repositorio.
 
 Corrección en D-124: la consulta de sesiones por ejercicio devuelve la misma sesión una vez por cada ejercicio compartido; `usualLoad` y `completionRate` ahora cuentan una sola vez por id (antes inflaban el "habitual").
+
+## D-125 · Modo esencial (poda de avisos en la sesión)
+Ajustes → "Modo esencial" (`settings.essential`, opcional, apagado por defecto). Encendido, en la sesión se ocultan los avisos que solo informan: patrones de riesgo (`RiskNote`: fallo repetido, descanso corto, salto de volumen), sueño/energía bajos, "poco tiempo" y las aclaraciones de esfuerzo/RIR de la tarjeta de hoy. Se siguen viendo los que piden una decisión o cambian lo que hacés: deload y vuelta tras pausa, molestias activas, sesión larga, desgaste en vivo y la sugerencia de carga misma. Criterio propio, sin validar; no se borró ninguna regla, solo se oculta. Prender o apagar no pierde datos.
