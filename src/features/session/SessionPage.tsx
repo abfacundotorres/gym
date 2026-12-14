@@ -173,12 +173,12 @@ export function SessionPage() {
           Salto grande de volumen: {MUSCLE_LABELS[sp.muscle]} lleva {num(sp.sets)} series esta semana, {sp.pct} % más que tu promedio de las últimas semanas ({num(sp.baseline)}).
         </RiskNote>
       ))}
-      {inProgress && !session.deload && session.comebackDays == null && readinessLevel(session.readiness) === 'low' && (
+      {inProgress && !settings.essential && !session.deload && session.comebackDays == null && readinessLevel(session.readiness) === 'low' && (
         <p role="status" className="rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-amber-500/30">
           Sueño y energía bajos hoy: mantené los pesos y, si querés, dejá cada ejercicio con una serie menos. Es una sugerencia, vos decidís.
         </p>
       )}
-      {inProgress && !session.deload && session.comebackDays == null && session.short && (
+      {inProgress && !settings.essential && !session.deload && session.comebackDays == null && session.short && (
         <p role="status" className="rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
           Poco tiempo: sin ejercicios opcionales. Si querés, dejá cada ejercicio con una serie menos.
         </p>

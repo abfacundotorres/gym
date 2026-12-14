@@ -204,6 +204,8 @@ export interface Settings {
   rules?: Partial<Rules>
   /** Calorías diarias que comés hoy (promedio) y desde cuándo, para ajustarlas según el peso (D-117). Opcional. */
   nutrition?: { kcal: number; since: ISODate }
+  /** Modo esencial: durante la sesión solo se ven los avisos que cambian una decisión (D-125). */
+  essential?: boolean
 }
 
 export function defaultSettings(): Settings {

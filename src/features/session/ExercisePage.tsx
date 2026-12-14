@@ -330,7 +330,7 @@ function ExerciseScreen() {
 
       {riskNotes}
       {!isCardio && (
-        <TodayCard rec={rec} ex={ex} deload={deload} light={light} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={item.targetRir ?? session.targetRir} />
+        <TodayCard rec={rec} ex={ex} deload={deload} light={light} comeback={comeback} kgPerBrick={settings.kgPerBrick} last={last} famRef={famRef} family={ctx.family} holdReason={holdReason} heat={heat} factors={session.factors} sore={item.sore} targetRir={item.targetRir ?? session.targetRir} essential={settings.essential === true} />
       )}
       {isCardio && last && (
         <div className="rounded-2xl bg-surface p-3 text-sm ring-1 ring-line">
@@ -535,9 +535,10 @@ function ItemNote({ initial, onSave }: { initial: string; onSave: (n: string) =>
 
 /** Recomendación de hoy en grande + última vez, en una sola tarjeta. */
 function TodayCard({
-  rec, ex, deload, light, comeback, kgPerBrick, last, famRef, family, holdReason, heat, factors, sore, targetRir,
+  rec, ex, deload, light, comeback, kgPerBrick, last, famRef, family, holdReason, heat, factors, sore, targetRir, essential,
 }: {
   heat: boolean
+  essential: boolean
   factors: Factor[] | undefined
   targetRir: number | undefined
   holdReason: 'low' | 'offDay' | 'sore' | 'factor' | null
@@ -584,20 +585,20 @@ function TodayCard({
         <p className="mt-1.5 text-lg font-semibold leading-snug">{reduced ? 'Elegí el peso' : rec.message}</p>
       )}
       {deload && <p className={note}>Sin rest-pause ni drops.</p>}
-      {light && <p className={note}>Este ejercicio venía bien: hoy la mitad de las series con el mismo peso de la última vez.</p>}
+      {!essential && light && <p className={note}>Este ejercicio venía bien: hoy la mitad de las series con el mismo peso de la última vez.</p>}
       {comeback && (
         <p className={note}>
           Hace {comeback.days} días que no entrenás: ~{Math.round(comeback.loadFactor * 100)} % de la carga de la última vez y menos series. Dejá {comeback.rir} en reserva.{deload ? ' Con el deload se usa la reducción más fuerte.' : ''}
         </p>
       )}
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
-      {rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
-      {rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
-      {rec.note === 'rir_hold' && <p className={note}>La última vez terminaste más cerca del fallo que la meta: repetí el peso y las reps, y dejá más en reserva.</p>}
-      {targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
-      {rec.note === 'rir_discount' && <p className={note}>Cargaste mucha reserva, pero al repetir el peso las reps no subieron: sumá una rep y fijate si de verdad te sobraba.</p>}
-      {rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}
-      {rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
+      {!essential && rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
+      {!essential && rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
+      {!essential && rec.note === 'rir_hold' && <p className={note}>La última vez terminaste más cerca del fallo que la meta: repetí el peso y las reps, y dejá más en reserva.</p>}
+      {!essential && targetRir != null && !deload && comeback == null && <p className={note}>Meta de esfuerzo: {rirText(targetRir)} en la última serie. Cargá el RIR para que la próxima sugerencia lo tenga en cuenta.</p>}
+      {!essential && rec.note === 'rir_discount' && <p className={note}>Cargaste mucha reserva, pero al repetir el peso las reps no subieron: sumá una rep y fijate si de verdad te sobraba.</p>}
+      {!essential && rec.note === 'rir_fast' && <p className={note}>Te sobraron más reps de las que pedía la meta de esfuerzo: probá sumar hasta 2 reps.</p>}
+      {!essential && rec.held && holdReason === 'low' && <p className={note}>Sueño y energía bajos: hoy no se suben cargas. Si te sentís bien, podés subir igual.</p>}
       {rec.held && holdReason === 'factor' && <p className={note}>Hoy ({factorsText(factors ?? [])}): no se suben cargas.</p>}
       {heat && <p className={note}>Hace calor: descansá unos 30 s más entre series y tomá agua.</p>}
       {rec.held && holdReason === 'offDay' && <p className={note}>Venís cansado: hoy no se suben cargas.</p>}

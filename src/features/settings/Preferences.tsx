@@ -43,6 +43,15 @@ export function Preferences() {
       </div>
       <div className="flex items-center gap-2">
         <span className="flex-1">
+          Modo esencial
+          <span className="block text-xs text-slate-400">En la sesión solo ves lo que cambia una decisión: sin avisos de patrones, sueño, poco tiempo ni aclaraciones de esfuerzo.</span>
+        </span>
+        <Chip active={settings.essential === true} onClick={() => void update({ essential: settings.essential === true ? undefined : true })}>
+          {settings.essential === true ? 'Activo' : 'Activar'}
+        </Chip>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="flex-1">
           Aviso de fin de descanso
           <span className="block text-xs text-slate-400">Vibración y beep siempre; notificación si das permiso.</span>
         </span>
