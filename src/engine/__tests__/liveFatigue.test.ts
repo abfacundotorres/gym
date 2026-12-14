@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveFatigue, rirFactor, sessionLoad, setLoad, usualLoad } from '../liveFatigue'
+import { completionRate, liveFatigue, rirFactor, sessionLoad, setLoad, usualLoad } from '../liveFatigue'
 import type { Exercise, PlanDay, Session, SetEntry } from '../types'
 
 const ex = (id: string, primary: string[], secondary: string[]) => ({ id, primary, secondary, cardio: false }) as unknown as Exercise
@@ -38,6 +38,10 @@ describe('usualLoad', () => {
   it('mediana de las últimas 6 del mismo día, con mínimo 4', () => {
     expect(usualLoad([past(1, 10), past(2, 20), past(3, 30)], 'd', E)).toBeNull()
     expect(usualLoad([past(1, 10), past(2, 20), past(3, 30), past(4, 40)], 'd', E)).toBe(25)
+  })
+  it('una sesión repetida en la lista cuenta una sola vez', () => {
+    const three = [past(1, 10), past(2, 20), past(3, 30)]
+    expect(usualLoad([...three, ...three, ...three], 'd', E)).toBeNull()
   })
   it('ignora otro día, deload, vuelta, sin terminar y la sesión actual; solo las 6 más nuevas', () => {
     const base = [past(1, 10), past(2, 20), past(3, 30), past(4, 40)]
@@ -145,5 +149,46 @@ describe('liveFatigue', () => {
     const r = liveFatigue(s, plan([['comp', 2], ['iso', 3], ['rdl', 1]]), E, hist, 40)!
     expect(r.projected).toBe(10)
     expect(r.level).toBe('high')
+  })
+})
+
+describe('completionRate (D-124)', () => {
+  const pl = plan([['comp', 4], ['iso', 4]]) // 8 series planificadas
+  const past = (n: number, sets: number, o: Partial<Session> = {}) =>
+    sess([item('comp', Array.from({ length: sets }, () => set()))], { id: `p${n}`, date: `2026-10-${10 + n}`, status: 'finished', ...o })
+  const rate = (setsList: number[], o: Partial<Session> = {}) => completionRate(setsList.map((x, i) => past(i + 1, x, o)), pl, 'd')
+  it('una sesión repetida en la lista cuenta una sola vez', () => {
+    const three = [past(1, 2), past(2, 2), past(3, 2)]
+    expect(completionRate([...three, ...three], pl, 'd')).toBe(1)
+  })
+  it('sin plan o con menos de 4 sesiones es 1', () => {
+    expect(completionRate([past(1, 2), past(2, 2), past(3, 2), past(4, 2)], undefined, 'd')).toBe(1)
+    expect(rate([2, 2, 2])).toBe(1)
+  })
+  it('mediana de hechas sobre planificadas', () => {
+    expect(rate([6, 6, 6, 6])).toBe(0.75)
+    expect(rate([4, 6, 6, 8])).toBe(0.75) // mediana de 0,5 0,75 0,75 1
+  })
+  it('mira solo las 6 más nuevas', () => {
+    expect(rate([0, 2, 3, 4, 5, 6, 7])).toBe(0.5625) // sin la más vieja: mediana de 2..7 series sobre 8
+  })
+  it('tiene piso 0,5 y techo 1', () => {
+    expect(rate([1, 1, 1, 1])).toBe(0.5)
+    expect(rate([12, 12, 12, 12])).toBe(1)
+  })
+  it('ignora otro día, deload y sin terminar', () => {
+    expect(rate([6, 6, 6, 6], { planDayId: 'otro' })).toBe(1)
+    expect(rate([6, 6, 6, 6], { deload: true })).toBe(1)
+    expect(rate([6, 6, 6, 6], { status: 'in_progress' })).toBe(1)
+  })
+  it('achica la proyección: lo que falta se escala por lo que solés completar', () => {
+    const hist = [1, 2, 3, 4].map((n) => past(n, 4)) // 4 de 8 → 0,5
+    const cur = sess([item('comp', done4()), item('iso', [])], { id: 'c' })
+    function done4() { return Array.from({ length: 4 }, () => set()) }
+    const r = liveFatigue(cur, pl, E, hist, 40)!
+    // usado 8; faltan iso 4 × costo 1 = 4 → ×0,5 = 2; (sin historial de carga sería 12)
+    expect(r.projected).toBe(10)
+    const sin = liveFatigue(cur, pl, E, [], 40)!
+    expect(sin.projected).toBe(12)
   })
 })

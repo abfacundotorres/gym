@@ -1,5 +1,5 @@
 import { setCost } from './fatigue'
-import { sessionProgress } from './session'
+import { sessionProgress, sessionStats } from './session'
 import { DEFAULT_RULES, type Rules } from './rules'
 import type { Exercise, PlanDay, Session, SetEntry } from './types'
 
@@ -8,7 +8,7 @@ import type { Exercise, PlanDay, Session, SetEntry } from './types'
  * al fallo según el RIR cargado (0 → 1,5; 1 → 1,25; 2 → 1; 3 o más → 0,75; sin RIR → 1) y por 1,3 si fue rest-pause o drop. Con 4 o más series
  * hechas se proyecta cómo terminaría la sesión (lo hecho + lo que falta al ritmo de esfuerzo observado, acotado a 0,75–1,5) y se compara con
  * tu desgaste habitual en ese día (mediana de tus últimas sesiones, mínimo 4) o, sin eso, con el presupuesto de D-116.
- * Solo informa y propone qué saltear: nada se saltea solo.
+ * Lo que falta se escala por cuánto del plan solés hacer en ese día (D-124). Solo informa y propone qué saltear: nada se saltea solo.
  */
 export const LIVE_MIN_SETS = 4
 export const LIVE_MIN_HISTORY = 4
@@ -38,6 +38,9 @@ export function sessionLoad(session: Pick<Session, 'items'>, exercises: Map<stri
   return total
 }
 
+/** Una sesión por id: la consulta por ejercicio de la pantalla devuelve la misma sesión una vez por cada ejercicio que comparte. */
+const unique = (ss: Session[]): Session[] => [...new Map(ss.map((s) => [s.id, s])).values()]
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b)
   const m = Math.floor(s.length / 2)
@@ -46,12 +49,25 @@ const median = (xs: number[]) => {
 
 /** Desgaste habitual de un día del plan: mediana de las últimas sesiones terminadas (sin deload ni vueltas), o null con menos de LIVE_MIN_HISTORY. */
 export function usualLoad(past: Session[], planDayId: string, exercises: Map<string, Exercise>, excludeId?: string): number | null {
-  const loads = past
+  const loads = unique(past)
     .filter((s) => s.planDayId === planDayId && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, LIVE_HISTORY_WINDOW)
     .map((s) => sessionLoad(s, exercises))
   return loads.length >= LIVE_MIN_HISTORY ? median(loads) : null
+}
+
+/** Qué parte del plan (sin opcionales) solés hacer en ese día: mediana de series hechas sobre planificadas en tus últimas sesiones (mínimo LIVE_MIN_HISTORY), entre LIVE_COMPLETION_MIN y 1. */
+export const LIVE_COMPLETION_MIN = 0.5
+export function completionRate(past: Session[], plan: PlanDay | undefined, planDayId: string, excludeId?: string, rules: Rules = DEFAULT_RULES): number {
+  if (!plan) return 1
+  const rates = unique(past)
+    .filter((s) => s.planDayId === planDayId && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, LIVE_HISTORY_WINDOW)
+    .flatMap((s) => { const st = sessionStats(s, plan, rules); return st.plannedSets > 0 ? [st.doneSets / st.plannedSets] : [] })
+  if (rates.length < LIVE_MIN_HISTORY) return 1
+  return Math.min(1, Math.max(LIVE_COMPLETION_MIN, median(rates)))
 }
 
 export type LiveLevel = 'ok' | 'high' | 'over'
@@ -86,7 +102,8 @@ export function liveFatigue(
     if (!ex || it.skipped || optional.has(it.exerciseId) || (it.swappedFrom && optional.has(it.swappedFrom))) return 0
     return Math.max(0, prog.items[i]!.target - prog.items[i]!.done) * setCost(ex) * ratio
   })
-  const projected = used + remaining.reduce((a, x) => a + x, 0)
+  const completion = completionRate(past, plan, session.planDayId, session.id, rules)
+  const projected = used + remaining.reduce((a, x) => a + x, 0) * completion
   const usualRef = usualLoad(past, session.planDayId, exercises, session.id)
   const reference = usualRef ?? budget
   const level: LiveLevel = projected > reference * LIVE_OVER ? 'over' : projected > reference * LIVE_HIGH ? 'high' : 'ok'
@@ -95,7 +112,7 @@ export function liveFatigue(
     let p = projected
     for (let i = session.items.length - 1; i >= 0 && trim.length < 2 && p > reference * LIVE_HIGH; i--) {
       const it = session.items[i]!
-      if (remaining[i]! > 0 && it.sets.length === 0) { trim.push(i); p -= remaining[i]! }
+      if (remaining[i]! > 0 && it.sets.length === 0) { trim.push(i); p -= remaining[i]! * completion }
     }
   }
   return { used, projected, reference, usual: usualRef != null, level, trim }
