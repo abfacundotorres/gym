@@ -106,6 +106,18 @@ export const GUIDES: Record<string, Guide> = {
     feel: 'Isquios y glúteos; la espalda baja trabaja para mantenerse firme.',
     ifBothers: 'Si molesta la lumbar, bajá el peso o el recorrido, o usá el curl femoral para los isquios.',
   },
+  puente_gluteo: {
+    cues: ['Espalda alta apoyada y mentón hacia el pecho; pies a la altura de las rodillas cuando llegás arriba.', 'Empujá con los talones y subí la cadera hasta alinear tronco y muslos.', 'Apretá los glúteos un segundo arriba y bajá controlado.'],
+    mistakes: ['Arquear la lumbar para subir más.', 'Pies muy lejos o muy cerca (se carga el isquio o la rodilla).', 'Subir con un envión.'],
+    feel: 'Glúteos; los isquios ayudan.',
+    ifBothers: 'Si molesta la lumbar, no subas tanto y priorizá apretar el glúteo en vez de empujar más alto.',
+  },
+  extension_cadera: {
+    cues: ['Ajustá el apoyo para que quede bajo la cadera y puedas doblar por ahí.', 'Bajá con la espalda recta hasta sentir el estiramiento en los isquios.', 'Subí hasta alinear el cuerpo, sin pasarte arriba.'],
+    mistakes: ['Hiperextender la lumbar arriba.', 'Balancearse con envión.', 'Cargar tanto que se redondea la espalda abajo.'],
+    feel: 'Glúteos e isquios; la espalda baja trabaja para sostener.',
+    ifBothers: 'Si molesta la lumbar, subí solo hasta alinear el cuerpo, usá menos carga o reemplazalo por curl femoral.',
+  },
   unilateral_pierna: {
     cues: ['Torso erguido o apenas inclinado, paso largo y estable.', 'Bajá hasta que la rodilla de atrás casi roce el piso, con la delantera sobre el pie.', 'Empujá con todo el pie delantero para subir.'],
     mistakes: ['Paso muy corto: la rodilla pasa mucho de los dedos.', 'Perder el equilibrio por apurarse.', 'Meter la rodilla hacia adentro.'],

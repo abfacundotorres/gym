@@ -1,3 +1,4 @@
+import type { CatalogEntry } from '../engine/catalog'
 import { buildExercise, type NewExerciseInput } from '../engine/planEdit'
 import type { Exercise } from '../engine/types'
 import { variantOverrides } from '../engine/variants'
@@ -39,6 +40,15 @@ export async function createExercise(db: GymDB, input: Omit<NewExerciseInput, 'i
   let id = slugify(input.name)
   for (let i = 2; await db.exercises.get(id); i++) id = `${slugify(input.name)}_${i}`
   const ex = buildExercise({ ...input, id })
+  await db.exercises.add(ex)
+  return ex
+}
+
+/** Suma al almacén un ejercicio del catálogo (D-127). Si ya existe con ese id, no lo pisa y devuelve el que había. */
+export async function addCatalogExercise(db: GymDB, entry: CatalogEntry): Promise<Exercise> {
+  const current = await db.exercises.get(entry.id)
+  if (current) return current
+  const ex: Exercise = { ...structuredClone(entry) }
   await db.exercises.add(ex)
   return ex
 }
