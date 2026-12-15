@@ -139,3 +139,21 @@ test('plan: bajar las zancadas a 2 series y hacerlas opcionales; quedan marcadas
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Jueves: Full body' }).locator('..').getByRole('listitem').filter({ hasText: 'Zancadas' }).getByText('(opcional)')).toBeVisible()
 })
+
+test('plan: sumar un ejercicio del catalogo lo crea, queda en el dia y ya no se ofrece', async ({ page }) => {
+  await openPlan(page)
+  const before = await firstDay(page)
+  await page.getByRole('button', { name: '+ Agregar ejercicio' }).first().click()
+  const cat = page.getByRole('group', { name: 'Del catálogo' })
+  await expect(cat.getByRole('button', { name: '+ Hip thrust (máquina)' })).toBeVisible()
+  await expect(cat.getByRole('button', { name: '+ Camilla femoral sentado' })).toHaveCount(0) // ya lo tenés
+  await cat.getByRole('button', { name: '+ Peso muerto rumano (Smith)' }).click()
+  await expect.poll(() => firstDay(page)).toEqual([...before, 'Peso muerto rumano (Smith)'])
+
+  // Quedó creado: ya no se ofrece del catálogo, y aparece entre los ejercicios para otro día.
+  await page.getByRole('button', { name: '+ Agregar ejercicio' }).first().click()
+  await expect(page.getByRole('group', { name: 'Del catálogo' }).getByRole('button', { name: '+ Peso muerto rumano (Smith)' })).toHaveCount(0)
+  await page.reload()
+  await page.getByRole('button', { name: 'Editar ejercicios' }).click()
+  await expect.poll(() => firstDay(page)).toEqual([...before, 'Peso muerto rumano (Smith)'])
+})
