@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { needsBackupReminder } from '../../data/backup'
+import { backupOneTap, ONE_TAP_MSG } from '../../data/backupAction'
 import { getDB, SETTINGS_KEY } from '../../data/db'
 import { useRules } from '../../data/hooks'
 import { activeSession, discardSession, finishStaleSession, startSession } from '../../data/sessionRepo'
@@ -34,6 +35,7 @@ export function TodayPage() {
   const [readinessFor, setReadinessFor] = useState<PlanDay | null>(null)
   const [burnedOut, setBurnedOut] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const rules = useRules()
 
   const data = useLiveQuery(async () => {
@@ -108,12 +110,18 @@ export function TodayPage() {
     navigate(`/sesion/${s.id}`)
   }
 
+  async function saveBackup() {
+    setBackupMsg(ONE_TAP_MSG[await backupOneTap(getDB())])
+  }
+
   return (
     <section className="space-y-4">
-      {needsBackupReminder(data.lastBackupAt, data.sessionTimes) && (
-        <Link to="/ajustes" className="block rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
-          Hace más de 7 días que no hacés backup. Tocá para exportar.
-        </Link>
+      {(needsBackupReminder(data.lastBackupAt, data.sessionTimes) || backupMsg) && (
+        <div role="status" aria-label="Backup pendiente" className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
+          {needsBackupReminder(data.lastBackupAt, data.sessionTimes) && <p>Tenés sesiones sin respaldar. Los datos están solo en este celu.</p>}
+          {needsBackupReminder(data.lastBackupAt, data.sessionTimes) && <Button variant="primary" className="w-full" onClick={() => void saveBackup()}>Guardar backup ahora</Button>}
+          {backupMsg && <p>{backupMsg}</p>}
+        </div>
       )}
       <header>
         <div className="flex items-center justify-between gap-2">

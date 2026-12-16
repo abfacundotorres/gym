@@ -21,12 +21,26 @@ test('copia al terminar: se ofrece si hay sesiones sin respaldar, se descarga ah
   await trainOne(page)
 
   await expect(page.getByText('Hay sesiones sin respaldar')).toBeVisible()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar copia' }).click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar copia ahora' }).click()])
   expect(download.suggestedFilename()).toMatch(/^gym-backup-.*\.json$/)
-  await expect(page.getByRole('status').filter({ hasText: 'Copia guardada' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Descargar copia' })).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: 'Copia descargada' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Guardar copia ahora' })).toHaveCount(0)
 
   // Con la copia hecha, en Hoy ya no está el aviso.
   await page.goto('./#/')
   await expect(page.getByText(/Hace más de 7 días que no hacés backup/)).toHaveCount(0)
+})
+
+test('backup con un toque desde Hoy: el aviso tiene su boton, descarga y se va', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await trainOne(page)
+  await page.goto('./#/')
+  const aviso = page.getByRole('status', { name: 'Backup pendiente' })
+  await expect(aviso).toContainText('sin respaldar')
+  const [download] = await Promise.all([page.waitForEvent('download'), aviso.getByRole('button', { name: 'Guardar backup ahora' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^gym-backup-.*\.json$/)
+  await expect(aviso).toContainText('Copia descargada')
+  await expect(aviso.getByRole('button', { name: 'Guardar backup ahora' })).toHaveCount(0)
 })
