@@ -218,6 +218,29 @@ export async function swapExercise(db: GymDB, sessionId: string, index: number, 
   return target
 }
 
+/**
+ * Suma a la sesión en curso un ejercicio que no está en el plan (D-129), al final. Solo vale para hoy: el plan no cambia.
+ * Si ya está en la sesión no hace nada y devuelve su lugar. Devuelve el índice del ejercicio.
+ */
+export async function addExtraExercise(db: GymDB, sessionId: string, exerciseId: string, sets = 3): Promise<number> {
+  let index = 0
+  await db.transaction('rw', db.sessions, db.exercises, async () => {
+    const s = await db.sessions.get(sessionId)
+    if (!s) throw new Error('Sesión inexistente')
+    const found = s.items.findIndex((i) => i.exerciseId === exerciseId)
+    if (found >= 0) { index = found; return }
+    const ex = await db.exercises.get(exerciseId)
+    if (!ex) throw new Error('Ejercicio inexistente')
+    const sore = soreLevelFor(ex, s.soreness)
+    const rir = s.targetRir != null ? rirForExercise(s.targetRir, ex) : undefined
+    const fresh: SessionItem = { exerciseId, sets: [], ...(rir != null && rir !== s.targetRir ? { targetRir: rir } : {}), ...(sore ? { sore } : {}) }
+    const items = [...s.items, fresh]
+    index = items.length - 1
+    await db.sessions.put({ ...s, items, exerciseIds: [...new Set(items.map((i) => i.exerciseId))], extras: { ...(s.extras ?? {}), [exerciseId]: sets } })
+  })
+  return index
+}
+
 /** Guarda (o saca, con `value` null) una respuesta de pump o de carga de un músculo en la sesión (D-92). */
 export async function setFeedback(db: GymDB, sessionId: string, muscle: Muscle, field: 'pump' | 'work', value: 1 | 2 | 3 | null): Promise<void> {
   await db.transaction('rw', db.sessions, async () => {

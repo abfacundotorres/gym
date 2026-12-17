@@ -20,7 +20,7 @@ export function fitTargets(targets: number[], n: number): number[] {
  */
 export function todaysRecommendation(
   ex: Exercise,
-  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'factors' | 'lightDeload'>,
+  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'extras' | 'factors' | 'lightDeload'>,
   planItem: PlanItem | undefined,
   history: Session[],
   kgPerBrick: number,
@@ -42,7 +42,7 @@ export function todaysRecommendation(
   const lowDay = !reduced && (readinessLevel(session.readiness) === 'low' || offDay || factorHold || soreToday != null)
   const holdReason: 'low' | 'offDay' | 'sore' | 'factor' | null = !lowDay ? null : soreToday != null ? 'sore' : offDay ? 'offDay' : factorHold ? 'factor' : 'low'
   const fewer = !reduced && (suggestFewerSets(session.readiness, session.short) || offDay || (!reduced && fx.fewer) || soreToday === 3)
-  const fullSets = planItem?.sets ?? 3
+  const fullSets = planItem?.sets ?? session.extras?.[ex.id] ?? 3
   const plannedSets = sessionSets(session, fullSets, rules, planItem?.exerciseId)
   // La progresión se decide con las series del plan, no con la de más o de menos de hoy (D-93): si no, una serie extra hoy se leería como "sin datos suficientes".
   const progressionSets = sessionSets({ ...(session.deload ? { deload: true } : {}), ...(session.comebackDays != null ? { comebackDays: session.comebackDays } : {}) }, fullSets, rules)

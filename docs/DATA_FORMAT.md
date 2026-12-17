@@ -70,6 +70,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `items[].targetRir?` | entero 0 a 5 | Meta de RIR de ese ejercicio (D-103): compuesto +1 / aislado −1 sobre la de la sesión; solo si difiere. Sin campo = la de la sesión |
 | `targetRir?` | entero 0 a 5 | RIR objetivo de la sesión (D-91), fijado al empezarla según la semana del bloque. Sin campo = sin meta (sin bloque, deload o vuelta tras una pausa) |
 | `feedback?` | objeto músculo → `{ pump?, work? }` | cómo fue cada músculo, respondido al terminar (D-92): `pump` 1 poco, 2 bien, 3 mucho; `work` (carga) 1 fácil, 2 justa, 3 pesada. Solo lo contestado |
+| `extras?` | objeto ejercicio → series (1–20) | ejercicios que se sumaron a esa sesión sin estar en el plan, con las series que se propusieron (D-129) |
 | `setsDelta?` | objeto ejercicio → 1 o −1 | series de más o de menos que el plan para ese ejercicio hoy (D-93). Solo los que cambian |
 | `factors?` | lista de `slept_badly`, `heat`, `stress`, `underfed`, `sick`, `alcohol` | factores del día marcados antes de empezar (D-95). Sin campo = ninguno |
 | `lightDeload?` | lista de ids de ejercicio | ejercicios con deload liviano en una sesión de deload (D-100): mitad de series y el mismo peso. Sin campo = todos con deload completo |

@@ -87,6 +87,16 @@ describe('avance de la sesión', () => {
     expect(pr.totalSets).toBe(8)
     expect(pr.currentIndex).toBe(1)
   })
+  it('un ejercicio sumado hoy (extras) cuenta con sus series propuestas, sin pisar al del plan', () => {
+    const pr = sessionProgress(session([{ exerciseId: 'a', sets: w(3) }, { exerciseId: 'b', sets: w(2) }, { exerciseId: 'c', sets: w(3) }, { exerciseId: 'x', sets: w(1) }], { extras: { x: 3, a: 9 } }), plan as never)
+    expect(pr.items.map((i) => i.target)).toEqual([3, 2, 3, 3]) // 'a' sigue con las del plan, no con las del extra
+    expect(pr.items.map((i) => i.complete)).toEqual([true, true, true, false])
+    expect(pr.currentIndex).toBe(3)
+    expect(pr.totalSets).toBe(3 + 2 + 3 + 3)
+    const st = sessionStats(session([{ exerciseId: 'x', sets: w(2) }], { extras: { x: 3 } }), plan as never)
+    expect(st.exercisesDone).toBe(1)
+    expect(st.plannedSets).toBe(sessionStats(session([]), plan as never).plannedSets + 3)
+  })
   it('las aproximaciones no cuentan y los salteados no son "el actual"', () => {
     const pr = sessionProgress(session([
       { exerciseId: 'a', sets: [{ id: 'x', type: 'A', weight: 5, reps: 10 }], skipped: true },
