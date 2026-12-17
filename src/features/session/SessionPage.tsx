@@ -23,6 +23,7 @@ import { Button } from '../../ui/Button'
 import { groupError, SUPERSET_MAX, SUPERSET_MIN } from '../../engine/superset'
 import { Segments } from '../../ui/Segments'
 import { Chip } from '../../ui/Stepper'
+import { AddToSessionPanel } from './AddToSessionPanel'
 import { RiskNote } from './RiskNote'
 import { todaysRecommendation } from './recommendation'
 import { useSessionData } from './useSessionData'
@@ -250,6 +251,7 @@ export function SessionPage() {
           )
         })}
       </ol>
+      {inProgress && !finishing && !picking && exercises && <AddToSessionPanel session={session} exercises={exercises} />}
 
       {inProgress && finishing && (
         <div className="space-y-3 rounded-2xl bg-surface p-4 ring-1 ring-line">

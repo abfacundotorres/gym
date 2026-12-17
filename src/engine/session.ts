@@ -52,6 +52,7 @@ export interface SessionProgress {
 /** Avance de la sesión: series efectivas hechas contra las planificadas por ejercicio (deload incluido) y cuál sigue. */
 export function sessionProgress(session: Session, plan: PlanDay | undefined, rules: Rules = DEFAULT_RULES): SessionProgress {
   const planned = new Map(plan?.items.map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
+  for (const [id, n] of Object.entries(session.extras ?? {})) if (!planned.has(id)) planned.set(id, n)
   const items = session.items.map((it): ItemProgress => {
     const target = planned.get(it.exerciseId) ?? (it.swappedFrom ? planned.get(it.swappedFrom) : undefined) ?? 0
     const done = it.sets.filter((s) => s.type === 'W').length
@@ -76,6 +77,7 @@ export interface SessionStats {
 
 export function sessionStats(session: Session, plan: PlanDay | undefined, rules: Rules = DEFAULT_RULES): SessionStats {
   const planned = new Map(plan?.items.filter((i) => !i.optional).map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
+  for (const [id, n] of Object.entries(session.extras ?? {})) if (!planned.has(id)) planned.set(id, n)
   const plannedFor = (it: SessionItem) => planned.get(it.exerciseId) ?? (it.swappedFrom ? planned.get(it.swappedFrom) : undefined)
   let doneSets = 0
   for (const it of session.items) doneSets += effectiveSets(it)

@@ -70,6 +70,28 @@ describe('swapExercise', () => {
   })
 })
 
+describe('addExtraExercise (D-129)', () => {
+  it('suma al final con sus series, no cambia el plan y no duplica', async () => {
+    const { addExtraExercise } = await import('../sessionRepo')
+    db = createDB('extra-test')
+    await db.exercises.put({ id: 'x', name: 'X', family: 'f', unit: 'total', primary: ['delt_side'], secondary: [], range: [10, 15], increment: 2.5, restSec: 60, warmup: 'none' })
+    await db.planDays.put(plan)
+    const s = await startSession(db, plan, '2026-11-09', null, undefined, 1, false, false, undefined, { targetRir: 2 })
+    expect(await addExtraExercise(db, s.id, 'x')).toBe(3)
+    let cur = (await db.sessions.get(s.id))!
+    expect(cur.items.map((i) => i.exerciseId)).toEqual(['b', 'a', 'c', 'x'])
+    expect(cur.extras).toEqual({ x: 3 })
+    expect(cur.exerciseIds).toContain('x')
+    expect(await addExtraExercise(db, s.id, 'x')).toBe(3) // ya estaba: no duplica
+    expect(await addExtraExercise(db, s.id, 'b')).toBe(0) // uno del plan: devuelve su lugar
+    cur = (await db.sessions.get(s.id))!
+    expect(cur.items).toHaveLength(4)
+    expect(cur.extras).toEqual({ x: 3 })
+    expect((await db.planDays.get('p'))!.items).toHaveLength(3)
+    await expect(addExtraExercise(db, s.id, 'nope')).rejects.toThrow()
+  })
+})
+
 describe('exerciseRepo', () => {
   it('crea variantes con id único y sin archivar', async () => {
     const { createVariant, slugify } = await import('../exerciseRepo')
