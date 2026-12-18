@@ -85,7 +85,7 @@ function build(input: SummaryInput, kind: 'week' | 'block', from: ISODate, to: I
   const sessions: SessionLine[] = inRange.map((s) => ({
     id: s.id,
     date: s.date,
-    planName: planName(s.planDayId),
+    planName: s.extra ? 'Sesión extra' : planName(s.planDayId),
     sets: s.items.reduce((a, it) => a + effectiveSets(it), 0),
     minutes: minutesOf(s),
     ...(s.deload ? { tag: 'deload' as const } : s.comebackDays != null ? { tag: 'vuelta' as const } : {}),

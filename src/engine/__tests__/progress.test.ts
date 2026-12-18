@@ -7,6 +7,13 @@ const TODAY = '2026-11-09' // lunes
 const ex = { id: 'x', unit: 'total' as const, barKg: undefined, sledKg: undefined }
 const pt = (weeksAgo: number, e1rm: number, dayOffset = 0) => ({ date: addDays(TODAY, -weeksAgo * 7 + dayOffset), e1rm })
 
+describe('adherence con sesiones extra (D-130)', () => {
+  it('no cuentan como sesión del plan', () => {
+    const s = (i: number, extra: object = {}) => ({ id: `e${i}`, date: '2026-11-03', status: 'finished', ...extra }) as unknown as Session
+    expect(adherence([s(1), s(2, { extra: true })], 3, TODAY).done).toBe(1)
+  })
+})
+
 describe('projectE1rm', () => {
   it('sube parejo: proyecta la recta 4 semanas', () => {
     const p = projectE1rm([6, 5, 4, 3, 2, 1, 0].map((w) => pt(w, 100 + (6 - w) * 1)), TODAY)!

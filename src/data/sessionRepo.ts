@@ -219,6 +219,41 @@ export async function swapExercise(db: GymDB, sessionId: string, index: number, 
 }
 
 /**
+ * Empieza una sesión extra (D-130) con los ejercicios elegidos, en ese orden. `planDayId` es el día del que parte (nombre y opciones).
+ * Los que están en ese día traen sus series del plan; los demás, 3. Sin ajustes de hoy (agujetas, RIR de la semana): es lo que armaste vos.
+ */
+export async function startExtraSession(
+  db: GymDB,
+  input: { planDayId: string; exerciseIds: string[]; date: ISODate; mesocycleId: string | null; deload?: boolean },
+  now = Date.now(),
+): Promise<Session> {
+  const ids = [...new Set(input.exerciseIds)]
+  if (ids.length === 0) throw new Error('Elegí al menos un ejercicio')
+  const day = await db.planDays.get(input.planDayId)
+  const extras: Record<string, number> = {}
+  for (const id of ids) extras[id] = day?.items.find((i) => i.exerciseId === id)?.sets ?? 3
+  const items: SessionItem[] = ids.map((exerciseId) => ({ exerciseId, sets: [] }))
+  const s: Session = {
+    id: `s-${input.date}-${newId().slice(0, 8)}`,
+    date: input.date,
+    planDayId: input.planDayId,
+    mesocycleId: input.mesocycleId,
+    note: '',
+    startedAt: now,
+    finishedAt: null,
+    status: 'in_progress',
+    source: 'app',
+    items,
+    exerciseIds: ids,
+    extra: true,
+    extras,
+    ...(input.deload ? { deload: true } : {}),
+  }
+  await db.sessions.add(s)
+  return s
+}
+
+/**
  * Suma a la sesión en curso un ejercicio que no está en el plan (D-129), al final. Solo vale para hoy: el plan no cambia.
  * Si ya está en la sesión no hace nada y devuelve su lugar. Devuelve el índice del ejercicio.
  */

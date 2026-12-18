@@ -92,6 +92,23 @@ describe('addExtraExercise (D-129)', () => {
   })
 })
 
+describe('startExtraSession (D-130)', () => {
+  it('arma la sesión con los ejercicios elegidos, series del día o 3, y la marca como extra', async () => {
+    const { startExtraSession } = await import('../sessionRepo')
+    db = createDB('extra-session-test')
+    await db.planDays.put(plan)
+    const s = await startExtraSession(db, { planDayId: 'p', exerciseIds: ['a', 'zz', 'a'], date: '2026-11-13', mesocycleId: 'm1', deload: true }, 5)
+    const cur = (await db.sessions.get(s.id))!
+    expect(cur).toMatchObject({ extra: true, planDayId: 'p', mesocycleId: 'm1', deload: true, status: 'in_progress', startedAt: 5, extras: { a: 3, zz: 3 } })
+    expect(cur.items.map((i) => i.exerciseId)).toEqual(['a', 'zz'])
+    expect(cur.exerciseIds).toEqual(['a', 'zz'])
+    expect((await activeSession(db))?.id).toBe(s.id)
+    await expect(startExtraSession(db, { planDayId: 'p', exerciseIds: [], date: '2026-11-13', mesocycleId: null })).rejects.toThrow()
+    const plain = await startExtraSession(db, { planDayId: 'nope', exerciseIds: ['q'], date: '2026-11-14', mesocycleId: null })
+    expect((await db.sessions.get(plain.id))!.deload).toBeUndefined()
+  })
+})
+
 describe('exerciseRepo', () => {
   it('crea variantes con id único y sin archivar', async () => {
     const { createVariant, slugify } = await import('../exerciseRepo')

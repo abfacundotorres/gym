@@ -39,6 +39,11 @@ describe('usualLoad', () => {
     expect(usualLoad([past(1, 10), past(2, 20), past(3, 30)], 'd', E)).toBeNull()
     expect(usualLoad([past(1, 10), past(2, 20), past(3, 30), past(4, 40)], 'd', E)).toBe(25)
   })
+  it('las sesiones extra no son parte del habitual del día', () => {
+    const base = [past(1, 10), past(2, 20), past(3, 30)]
+    expect(usualLoad([...base, past(4, 99, { extra: true })], 'd', E)).toBeNull()
+    expect(usualLoad([...base, past(4, 40)], 'd', E)).toBe(25)
+  })
   it('una sesión repetida en la lista cuenta una sola vez', () => {
     const three = [past(1, 10), past(2, 20), past(3, 30)]
     expect(usualLoad([...three, ...three, ...three], 'd', E)).toBeNull()

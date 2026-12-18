@@ -55,7 +55,7 @@ function ByDate() {
             <Link to={s.status === 'finished' ? `/sesion/${s.id}/resumen` : `/sesion/${s.id}`} className="flex items-center gap-3 rounded-2xl bg-surface p-3 active:bg-raised">
               <span className="digits w-16 shrink-0 rounded-xl bg-raised py-2.5 text-center text-xl">{formatDDMM(s.date)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{data.plans.get(s.planDayId) ?? s.planDayId}</span>
+                <span className="block truncate font-semibold">{s.extra ? 'Sesión extra' : (data.plans.get(s.planDayId) ?? s.planDayId)}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
                   <span className="tabular-nums">{String(sets).replace('.', ',')} series</span>
                   {s.status === 'in_progress' && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-semibold text-accent">en curso</span>}

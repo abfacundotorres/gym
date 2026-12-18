@@ -50,7 +50,7 @@ export function fatigueIssues(days: PlanDay[], exercises: Map<string, Exercise>,
     const f = dayFatigue(d, exercises)
     if (f.total > FATIGUE_BUDGET && f.items.length >= 2) out.push({ kind: 'over_budget', dayId: d.id, dayName: d.name, total: f.total, trimExerciseId: f.items.at(-1)!.exerciseId })
     const recent = sessions
-      .filter((s) => s.planDayId === d.id && s.finishedAt != null && !s.deload)
+      .filter((s) => s.planDayId === d.id && !s.extra && s.finishedAt != null && !s.deload)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, SKIP_WINDOW)
     if (recent.length < SKIP_MIN_SESSIONS) continue

@@ -98,7 +98,7 @@ export function TodayPage() {
     }
     return null
   })()
-  const doneThisWeek = data.thisWeek.filter((x) => x.status === 'finished').length
+  const doneThisWeek = data.thisWeek.filter((x) => x.status === 'finished' && !x.extra).length
   const mesoProgress = week ? Math.min(1, (week.week - 1 + Math.min(1, doneThisWeek / Math.max(1, data.planDays.length))) / week.total) : 0
 
   // Vuelta tras una pausa (D-74): se ofrece al empezar y se puede desactivar.
@@ -154,7 +154,7 @@ export function TodayPage() {
         )}
       </header>
 
-      <WeekStrip today={today} planDays={data.planDays} sessions={data.thisWeek} skipped={data.marks.map((m) => m.date)} />
+      <WeekStrip today={today} planDays={data.planDays} sessions={data.thisWeek.filter((s) => !s.extra)} skipped={data.marks.map((m) => m.date)} />
 
       {mesoEnded && (
         <Link to="/plan/revision" className="block rounded-xl bg-accent/10 p-3 text-sm text-accent ring-1 ring-accent/40">
@@ -272,6 +272,10 @@ export function TodayPage() {
               ))}
             </div>
           </details>
+          <Link to="/extra" className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 text-sm">
+            <span>Sesión extra: elegir qué hacer hoy</span>
+            <span aria-hidden="true" className="text-slate-500">›</span>
+          </Link>
           {(data.latestBw || data.meso?.phase === 'cut' || data.meso?.phase === 'bulk') && (
             <Link to="/peso" className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 text-sm">
               <span className="min-w-0 truncate">

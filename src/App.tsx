@@ -10,6 +10,7 @@ import { SummaryPage } from './features/session/SummaryPage'
 import { HistoryPage } from './features/history/HistoryPage'
 import { ExerciseHistoryPage } from './features/history/ExerciseHistoryPage'
 import { VolumePage } from './features/volume/VolumePage'
+import { ExtraSessionPage } from './features/extra/ExtraSessionPage'
 import { PlanPage } from './features/plan/PlanPage'
 import { WeeklyReviewPage } from './features/progress/WeeklyReviewPage'
 import { ProgressPage } from './features/progress/ProgressPage'
@@ -39,6 +40,7 @@ export function App() {
           <Route path="volumen" element={<VolumePage />} />
           <Route path="resumen" element={<PeriodSummaryPage />} />
           <Route path="calibracion" element={<CalibrationPage />} />
+          <Route path="extra" element={<ExtraSessionPage />} />
           <Route path="plan" element={<PlanPage />} />
           <Route path="plan/revision" element={<ReviewPage />} />
           <Route path="semana" element={<WeeklyReviewPage />} />
