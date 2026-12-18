@@ -47,7 +47,7 @@ export function SummaryPage() {
     <section className="space-y-4">
       <header>
         <p className="eyebrow text-slate-400">Resumen · {formatDDMM(session.date)}{stats.minutes != null && ` · ${stats.minutes} min`}</p>
-        <h1 className="title mt-1 text-4xl">{plan?.name ?? session.planDayId}</h1>
+        <h1 className="title mt-1 text-4xl">{session.extra ? 'Sesión extra' : (plan?.name ?? session.planDayId)}</h1>
       </header>
       <div className="grid grid-cols-2 gap-2">
         <Card>

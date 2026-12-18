@@ -94,7 +94,7 @@ export interface Adherence { done: number; planned: number }
 export function adherence(sessions: Session[], planDaysCount: number, today: ISODate): Adherence {
   const end = addDays(weekStart(today), 7)
   const from = addDays(end, -READ_WEEKS * 7)
-  const done = sessions.filter((s) => s.status === 'finished' && !s.deload && s.date >= from && s.date < end).length
+  const done = sessions.filter((s) => s.status === 'finished' && !s.deload && !s.extra && s.date >= from && s.date < end).length
   return { done, planned: planDaysCount * READ_WEEKS }
 }
 

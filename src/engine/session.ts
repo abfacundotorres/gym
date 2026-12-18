@@ -40,6 +40,9 @@ export function newSessionItems(plan: PlanDay, short = false): SessionItem[] {
   return plan.items.filter((i) => !i.optional).map(item).concat(short ? [] : plan.items.filter((i) => i.optional).map(item))
 }
 
+/** En una sesión extra solo cuentan los ejercicios que se eligieron; en una normal, todos los del plan. */
+const inSession = (s: Session, exerciseId: string) => !s.extra || s.items.some((i) => i.exerciseId === exerciseId || i.swappedFrom === exerciseId)
+
 export interface ItemProgress { done: number; target: number; complete: boolean }
 export interface SessionProgress {
   items: ItemProgress[]
@@ -51,7 +54,7 @@ export interface SessionProgress {
 
 /** Avance de la sesión: series efectivas hechas contra las planificadas por ejercicio (deload incluido) y cuál sigue. */
 export function sessionProgress(session: Session, plan: PlanDay | undefined, rules: Rules = DEFAULT_RULES): SessionProgress {
-  const planned = new Map(plan?.items.map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
+  const planned = new Map(plan?.items.filter((i) => inSession(session, i.exerciseId)).map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
   for (const [id, n] of Object.entries(session.extras ?? {})) if (!planned.has(id)) planned.set(id, n)
   const items = session.items.map((it): ItemProgress => {
     const target = planned.get(it.exerciseId) ?? (it.swappedFrom ? planned.get(it.swappedFrom) : undefined) ?? 0
@@ -76,7 +79,7 @@ export interface SessionStats {
 }
 
 export function sessionStats(session: Session, plan: PlanDay | undefined, rules: Rules = DEFAULT_RULES): SessionStats {
-  const planned = new Map(plan?.items.filter((i) => !i.optional).map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
+  const planned = new Map(plan?.items.filter((i) => !i.optional && inSession(session, i.exerciseId)).map((i) => [i.exerciseId, sessionSets(session, i.sets, rules, i.exerciseId)]) ?? [])
   for (const [id, n] of Object.entries(session.extras ?? {})) if (!planned.has(id)) planned.set(id, n)
   const plannedFor = (it: SessionItem) => planned.get(it.exerciseId) ?? (it.swappedFrom ? planned.get(it.swappedFrom) : undefined)
   let doneSets = 0
@@ -93,7 +96,7 @@ export function sessionStats(session: Session, plan: PlanDay | undefined, rules:
 /** Resumen compacto para pegar en un chat. */
 export function summaryText(session: Session, plan: PlanDay | undefined, exercises: Map<string, Exercise>): string {
   const lines: string[] = []
-  lines.push(`${plan?.name ?? session.planDayId} — ${formatDDMM(session.date)}${session.deload ? ' (deload)' : session.comebackDays != null ? ' (vuelta)' : ''}`)
+  lines.push(`${session.extra ? 'Sesión extra' : (plan?.name ?? session.planDayId)} — ${formatDDMM(session.date)}${session.deload ? ' (deload)' : session.comebackDays != null ? ' (vuelta)' : ''}`)
   if (session.readiness) lines.push(`Sueño ${session.readiness.sleep}/5 · Energía ${session.readiness.energy}/5`)
   for (const it of session.items) {
     const ex = exercises.get(it.exerciseId)

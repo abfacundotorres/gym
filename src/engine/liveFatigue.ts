@@ -50,7 +50,7 @@ const median = (xs: number[]) => {
 /** Desgaste habitual de un día del plan: mediana de las últimas sesiones terminadas (sin deload ni vueltas), o null con menos de LIVE_MIN_HISTORY. */
 export function usualLoad(past: Session[], planDayId: string, exercises: Map<string, Exercise>, excludeId?: string): number | null {
   const loads = unique(past)
-    .filter((s) => s.planDayId === planDayId && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
+    .filter((s) => s.planDayId === planDayId && !s.extra && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, LIVE_HISTORY_WINDOW)
     .map((s) => sessionLoad(s, exercises))
@@ -62,7 +62,7 @@ export const LIVE_COMPLETION_MIN = 0.5
 export function completionRate(past: Session[], plan: PlanDay | undefined, planDayId: string, excludeId?: string, rules: Rules = DEFAULT_RULES): number {
   if (!plan) return 1
   const rates = unique(past)
-    .filter((s) => s.planDayId === planDayId && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
+    .filter((s) => s.planDayId === planDayId && !s.extra && s.status === 'finished' && !s.deload && s.comebackDays == null && s.id !== excludeId)
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, LIVE_HISTORY_WINDOW)
     .flatMap((s) => { const st = sessionStats(s, plan, rules); return st.plannedSets > 0 ? [st.doneSets / st.plannedSets] : [] })

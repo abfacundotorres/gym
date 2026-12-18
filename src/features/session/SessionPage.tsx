@@ -97,7 +97,7 @@ export function SessionPage() {
           <Link to={inProgress ? '/' : '/historial'} className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← {inProgress ? 'Salir' : 'Historial'}</Link>
           {totalSets > 0 && <span className="eyebrow text-accent tabular-nums">{doneSets}/{totalSets} series</span>}
         </div>
-        <h1 className="title text-4xl">{plan?.name ?? session.planDayId}</h1>
+        <h1 className="title text-4xl">{session.extra ? 'Sesión extra' : (plan?.name ?? session.planDayId)}</h1>
         <p className="eyebrow mt-1.5 text-slate-400">
           {inProgress ? `En curso${minutes != null ? ` · ${minutes} min` : ''}` : 'Terminada'} · {formatDDMM(session.date)}
         </p>

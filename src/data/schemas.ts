@@ -157,6 +157,7 @@ const session = z.object({
   factors: z.array(z.enum(FACTORS)).optional(),
   lightDeload: z.array(z.string()).optional(),
   targetRir: z.number().int().min(0).max(5).optional(),
+  extra: z.literal(true).optional(),
   extras: z.record(z.string(), z.number().int().min(1).max(20)).optional(),
   setsDelta: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).optional(),
   feedback: z.partialRecord(muscle, z.object({ pump: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), work: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() })).optional(),

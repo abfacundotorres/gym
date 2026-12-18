@@ -97,6 +97,18 @@ describe('avance de la sesión', () => {
     expect(st.exercisesDone).toBe(1)
     expect(st.plannedSets).toBe(sessionStats(session([]), plan as never).plannedSets + 3)
   })
+  it('una sesión extra solo cuenta los ejercicios elegidos, no todo el día del plan', () => {
+    const items = [{ exerciseId: 'b', sets: w(2) }]
+    const normal = sessionProgress(session(items), plan as never)
+    const extra = sessionProgress(session(items, { extra: true }), plan as never)
+    expect(normal.totalSets).toBe(2)
+    expect(extra.totalSets).toBe(2)
+    const st = sessionStats(session(items, { extra: true }), plan as never)
+    expect(st.plannedSets).toBe(2)
+    expect(st.exercisesPlanned).toBe(1)
+    expect(st.exercisesDone).toBe(1)
+    expect(sessionStats(session(items), plan as never).plannedSets).toBe(8)
+  })
   it('las aproximaciones no cuentan y los salteados no son "el actual"', () => {
     const pr = sessionProgress(session([
       { exerciseId: 'a', sets: [{ id: 'x', type: 'A', weight: 5, reps: 10 }], skipped: true },
