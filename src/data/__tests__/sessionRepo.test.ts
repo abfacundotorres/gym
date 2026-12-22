@@ -109,6 +109,25 @@ describe('startExtraSession (D-130)', () => {
   })
 })
 
+describe('removeItem (D-131)', () => {
+  it('saca un ejercicio sin series de la sesión en curso, no toca el plan, y no saca uno con series ni de una sesión terminada', async () => {
+    const { removeItem } = await import('../sessionRepo')
+    db = createDB('remove-item-test')
+    await db.planDays.put(plan)
+    const s = await startSession(db, plan, '2026-11-09', null)
+    await addSet(db, s.id, 0, { type: 'W', weight: 10, reps: 10 })
+    expect(await removeItem(db, s.id, 0)).toBe(false) // con series
+    expect(await removeItem(db, s.id, 9)).toBe(false) // no existe
+    expect(await removeItem(db, s.id, 1)).toBe(true)
+    const cur = (await db.sessions.get(s.id))!
+    expect(cur.items.map((i) => i.exerciseId)).toEqual(['b', 'c'])
+    expect(cur.exerciseIds).toEqual(['b', 'c'])
+    expect((await db.planDays.get('p'))?.items).toHaveLength(3)
+    await finishSession(db, s.id, '', 5000)
+    expect(await removeItem(db, s.id, 1)).toBe(false) // terminada
+  })
+})
+
 describe('exerciseRepo', () => {
   it('crea variantes con id único y sin archivar', async () => {
     const { createVariant, slugify } = await import('../exerciseRepo')

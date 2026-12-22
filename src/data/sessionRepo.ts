@@ -1,5 +1,5 @@
 import { isDeloadWeek, postponeDeload } from '../engine/periodization'
-import { newSessionItems } from '../engine/session'
+import { newSessionItems, removeSessionItem } from '../engine/session'
 import { factorEffect, type Factor } from '../engine/factors'
 import { deloadKind } from '../engine/deloadMix'
 import { rampDelta } from '../engine/ramp'
@@ -310,5 +310,16 @@ export async function trainNormal(db: GymDB, sessionId: string): Promise<void> {
     await db.sessions.put(rest)
     const meso = await db.mesocycles.where('status').equals('active').first()
     if (meso && isDeloadWeek(meso, await db.sessions.toArray(), s.date)) await db.mesocycles.put(postponeDeload(meso, s.date))
+  })
+}
+
+/** Saca de la sesión en curso un ejercicio sin series (D-131). Devuelve false si no se puede (no existe o ya tiene series). */
+export async function removeItem(db: GymDB, sessionId: string, index: number): Promise<boolean> {
+  return db.transaction('rw', db.sessions, async () => {
+    const s = await db.sessions.get(sessionId)
+    const next = s && s.status === 'in_progress' ? removeSessionItem(s, index) : null
+    if (!next) return false
+    await db.sessions.put(next)
+    return true
   })
 }

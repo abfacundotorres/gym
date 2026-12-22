@@ -3,7 +3,7 @@ import fixture from '../../data/__fixtures__/seed.fixture.json'
 import { seedSchema } from '../../data/schemas'
 import { seedToData } from '../../data/seedImport'
 import { comparableKg, formatLoad } from '../load'
-import { formatSet, lastExposure, rirCoverage, sessionProgress, sessionStats, summaryText } from '../session'
+import { formatSet, lastExposure, removeSessionItem, rirCoverage, sessionProgress, sessionStats, summaryText } from '../session'
 import { mesocycleWeek } from '../periodization'
 import type { Exercise, SessionItem, SetEntry } from '../types'
 import { volumeByMuscle } from '../volume'
@@ -67,6 +67,41 @@ describe('volumen (§7)', () => {
       { exerciseId: 'bench_flat_barbell', sets: 3, role: 'primary' },
       { exerciseId: 'incline_db_press', sets: 3.5, role: 'primary' },
     ])
+  })
+})
+
+describe('removeSessionItem (D-131)', () => {
+  const s = (items: object[], extra: object = {}) => ({ id: 's', date: '2026-11-12', planDayId: 'p', mesocycleId: null, status: 'in_progress', startedAt: 1, finishedAt: null, exerciseIds: [], source: 'app', items, ...extra }) as never as import('../types').Session
+  const sets = [{ id: 'a', type: 'W', weight: 10, reps: 8 }]
+  it('saca un ejercicio sin series y deja el resto en su orden', () => {
+    const next = removeSessionItem(s([{ exerciseId: 'a', sets: [] }, { exerciseId: 'b', sets: [] }, { exerciseId: 'c', sets }]), 1)!
+    expect(next.items.map((i) => i.exerciseId)).toEqual(['a', 'c'])
+    expect(next.exerciseIds).toEqual(['a', 'c'])
+  })
+  it('no saca uno con series, ni uno que no existe', () => {
+    expect(removeSessionItem(s([{ exerciseId: 'a', sets }]), 0)).toBeNull()
+    expect(removeSessionItem(s([{ exerciseId: 'a', sets: [] }]), 3)).toBeNull()
+  })
+  it('un ejercicio repetido: saca solo esa fila y conserva el id y sus extras', () => {
+    const next = removeSessionItem(s([{ exerciseId: 'a', sets }, { exerciseId: 'a', sets: [] }], { extras: { a: 3 } }), 1)!
+    expect(next.items).toHaveLength(1)
+    expect(next.exerciseIds).toEqual(['a'])
+    expect(next.extras).toEqual({ a: 3 })
+  })
+  it('limpia los extras del ejercicio que ya no está, y el campo si queda vacío', () => {
+    expect(removeSessionItem(s([{ exerciseId: 'a', sets: [] }, { exerciseId: 'x', sets: [] }], { extras: { x: 3, y: 2 } }), 1)!.extras).toEqual({ y: 2 })
+    expect(removeSessionItem(s([{ exerciseId: 'x', sets: [] }], { extras: { x: 3 } }), 0)!.extras).toBeUndefined()
+  })
+  it('una superserie que queda con uno solo se deshace', () => {
+    const next = removeSessionItem(s([{ exerciseId: 'a', sets: [], group: 'g' }, { exerciseId: 'b', sets: [], group: 'g' }, { exerciseId: 'c', sets: [] }]), 0)!
+    expect(next.items.every((i) => i.group == null)).toBe(true)
+    const three = removeSessionItem(s([{ exerciseId: 'a', sets: [], group: 'g' }, { exerciseId: 'b', sets: [], group: 'g' }, { exerciseId: 'c', sets: [], group: 'g' }]), 0)!
+    expect(three.items.map((i) => i.group)).toEqual(['g', 'g'])
+  })
+  it('no cambia la sesión original', () => {
+    const orig = s([{ exerciseId: 'a', sets: [] }])
+    removeSessionItem(orig, 0)
+    expect(orig.items).toHaveLength(1)
   })
 })
 

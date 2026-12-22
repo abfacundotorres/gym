@@ -43,6 +43,25 @@ export function newSessionItems(plan: PlanDay, short = false): SessionItem[] {
 /** En una sesión extra solo cuentan los ejercicios que se eligieron; en una normal, todos los del plan. */
 const inSession = (s: Session, exerciseId: string) => !s.extra || s.items.some((i) => i.exerciseId === exerciseId || i.swappedFrom === exerciseId)
 
+/**
+ * Saca un ejercicio de la sesión (D-131), por ejemplo uno que se duplicó sin querer. Solo si no tiene series cargadas (si las tiene, primero se borran).
+ * Si era parte de una superserie que queda con menos de 2, se deshace. Devuelve la sesión nueva, o null si no se puede.
+ */
+export function removeSessionItem(session: Session, index: number): Session | null {
+  const it = session.items[index]
+  if (!it || it.sets.length > 0) return null
+  let items = session.items.filter((_, i) => i !== index)
+  if (it.group && items.filter((x) => x.group === it.group).length < 2) items = items.map((x) => { if (x.group !== it.group) return x; const { group: _g, ...rest } = x; return rest })
+  const exerciseIds = [...new Set(items.map((i) => i.exerciseId))]
+  const next: Session = { ...session, items, exerciseIds }
+  if (session.extras && !exerciseIds.includes(it.exerciseId) && it.exerciseId in session.extras) {
+    const { [it.exerciseId]: _e, ...rest } = session.extras
+    if (Object.keys(rest).length) next.extras = rest
+    else delete next.extras
+  }
+  return next
+}
+
 export interface ItemProgress { done: number; target: number; complete: boolean }
 export interface SessionProgress {
   items: ItemProgress[]

@@ -167,3 +167,25 @@ test('backup: exportar y restaurar en un navegador vacío conserva las sesiones'
   await expect(p2.getByRole('heading', { name: 'Jueves: Full body' })).toBeVisible()
   await other.close()
 })
+
+test('sacar de la sesion: un ejercicio sin series se borra de la lista (cancelar no hace nada) y uno con series no se puede', async ({ page }) => {
+  await startThursday(page)
+  const filas = page.getByRole('list').last().getByRole('listitem')
+  const antes = await filas.count()
+  await openPress(page)
+  await page.getByRole('button', { name: 'Más opciones' }).click()
+  page.once('dialog', (d) => void d.dismiss())
+  await page.getByRole('button', { name: 'Sacar de la sesión' }).click() // cancelar no saca nada
+  await expect(page.getByRole('button', { name: 'Sacar de la sesión' })).toBeVisible()
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('button', { name: 'Sacar de la sesión' }).click()
+  await expect(page.getByRole('button', { name: 'Terminar sesión' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Press inclinado/ })).toHaveCount(0)
+  await expect(filas).toHaveCount(antes - 1)
+
+  // Con una serie cargada ya no se ofrece sacarlo.
+  await page.getByRole('link', { name: /Jalón supino/ }).click()
+  await page.getByRole('button', { name: 'Guardar serie' }).click()
+  await page.getByRole('button', { name: 'Más opciones' }).click()
+  await expect(page.getByRole('button', { name: 'Sacar de la sesión' })).toBeDisabled()
+})
