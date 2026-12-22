@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getDB } from '../../data/db'
 import { useActiveZones, useExerciseMap, useRules, useSettings } from '../../data/hooks'
-import { addSet, deleteSet, setItemNote, setItemPain, setSkipped, swapExercise, updateSet } from '../../data/sessionRepo'
+import { addSet, deleteSet, removeItem, setItemNote, setItemPain, setSkipped, swapExercise, updateSet } from '../../data/sessionRepo'
 import { familyReference, planVariants, variantLabel, variantOptions } from '../../engine/variants'
 import { formatDDMM } from '../../engine/dates'
 import { rirText } from '../../engine/effort'
@@ -320,6 +320,19 @@ function ExerciseScreen() {
           <Button variant="ghost" className="w-full" disabled={done.length > 0 || item.skipped} onClick={() => { void setSkipped(db, session.id, idx, true); setMenuOpen(false) }}>
             Saltear ejercicio
           </Button>
+          {session.status === 'in_progress' && (
+            <Button
+              variant="ghost"
+              className="w-full text-red-300"
+              disabled={item.sets.length > 0}
+              onClick={async () => {
+                if (!confirm(`¿Sacar ${ex.name} de la sesión? No se borra del plan.`)) return
+                if (await removeItem(db, session.id, idx)) navigate(`/sesion/${session.id}`, { replace: true })
+              }}
+            >
+              Sacar de la sesión
+            </Button>
+          )}
           <ItemNote key={item.note ?? ''} initial={item.note ?? ''} onSave={(n) => void setItemNote(db, session.id, idx, n)} />
         </div>
       )}
