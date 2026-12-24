@@ -712,3 +712,13 @@ Con la app vacía, Hoy muestra un alta en vez de pedir `seed.json`: objetivo (de
 ## D-133 · Aviso de responsabilidad
 La bienvenida del alta (D-132) muestra un aviso corto: todo lo que propone la app es una sugerencia y decide quien entrena; no reemplaza a un profesional; consultar ante una lesión o condición médica; entrenar con cargas tiene riesgos. Hay que marcar "Soy mayor de 18, lo leí y entreno bajo mi responsabilidad" para seguir; sin eso no se guarda nada. Queda en Ajustes → Acerca de y se guarda la versión aceptada y la fecha (`settings.disclaimer`). A quien ya usa la app o entra con un backup no se le pide.
 **Límites:** texto escrito por el asistente, sin revisión de un abogado; no garantiza que exima de responsabilidad, sobre todo si se cobra. La aceptación queda solo en el dispositivo, así que hoy no sirve como prueba para quien publica la app.
+
+## D-134 · Cambiar de ejercicio sin duplicar y pasar series
+Visto en un backup real (24/12): "Ocupado → alternativa" agregaba un ejercicio nuevo aunque ya estuviera en la sesión, así que ir y volver lo dejaba hasta 3 veces; y las series cargadas en la variante equivocada no se podían pasar, lo que terminó con un curl de polea guardado como curl con mancuernas (y una sugerencia de carga absurda para la próxima vez).
+- Si la variante ya está en la sesión, se vuelve a esa; el ejercicio que se deja se saca solo si estaba vacío.
+- "Estas series eran de otro ejercicio" (menú ⋯ en la sesión en curso; a la vista en una terminada) pasa todas las series a otra variante de la misma familia. Si el destino ya está, se juntan. Los números no se convierten: si la unidad es distinta, se avisa.
+**Límites:** solo entre ejercicios de la misma familia y todas las series juntas. Lo ya duplicado no se toca solo.
+
+## D-135 · Con 3 series al mismo peso alcanza para progresar
+Backtest con el mismo backup (78 ejercicios en sesiones normales, con el plan actual): 45 veces la respuesta fue "sin datos suficientes" y 1 sola "subí". La causa principal es que el plan pide 4 a 6 series en varios ejercicios y se hacen 3 casi siempre. Ahora la progresión pide **el menor entre las series del plan y 3** (`PROGRESSION_SETS`); si se hicieron más, se siguen mirando todas las del plan. Con eso, "sin datos" baja de 45 a 19 en los mismos datos.
+**Límites:** una sola persona; se usó el plan de hoy para sesiones viejas, que pudieron tener otro. Las sugerencias de subir casi no cambian en este historial (no se llegó al tope de reps), así que esto habilita la progresión pero no demuestra que mejore el resultado. El 3 es criterio propio. No cambia las series planificadas ni el volumen.

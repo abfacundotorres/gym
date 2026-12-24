@@ -192,9 +192,18 @@ export async function discardSession(db: GymDB, sessionId: string): Promise<void
   await db.sessions.delete(sessionId)
 }
 
+/** Ítem vacío para entrar en lugar de `origin`, con las agujetas y la meta de RIR que le tocan. */
+async function swapItem(db: GymDB, s: Session, toId: string, origin: string): Promise<SessionItem> {
+  const toEx = s.soreness || s.targetRir != null ? await db.exercises.get(toId) : undefined
+  const sore = toEx ? soreLevelFor(toEx, s.soreness) : undefined
+  const rir = toEx && s.targetRir != null ? rirForExercise(s.targetRir, toEx) : undefined
+  return { exerciseId: toId, sets: [], ...(rir != null && rir !== s.targetRir ? { targetRir: rir } : {}), ...(origin !== toId ? { swappedFrom: origin } : {}), ...(sore ? { sore } : {}) }
+}
+
 /**
  * "Ocupado → alternativa" (§6.5): si el ejercicio no tiene series, se reemplaza por la variante;
- * si ya tiene, se agrega la variante a continuación. Devuelve el índice a abrir.
+ * si ya tiene, se agrega la variante a continuación. Si la variante ya está en la sesión se vuelve a esa en vez de duplicarla
+ * (D-134), y el actual se saca si estaba vacío. Devuelve el índice a abrir.
  */
 export async function swapExercise(db: GymDB, sessionId: string, index: number, toId: string): Promise<number> {
   let target = index
@@ -202,20 +211,60 @@ export async function swapExercise(db: GymDB, sessionId: string, index: number, 
     const s = await db.sessions.get(sessionId)
     const it = s?.items[index]
     if (!s || !it) throw new Error('Sesión o ejercicio inexistente')
-    const origin = it.swappedFrom ?? it.exerciseId
-    const toEx = s.soreness || s.targetRir != null ? await db.exercises.get(toId) : undefined
-    const sore = toEx ? soreLevelFor(toEx, s.soreness) : undefined
-    const rir = toEx && s.targetRir != null ? rirForExercise(s.targetRir, toEx) : undefined
-    const fresh: SessionItem = { exerciseId: toId, sets: [], ...(rir != null && rir !== s.targetRir ? { targetRir: rir } : {}), ...(origin !== toId ? { swappedFrom: origin } : {}), ...(sore ? { sore } : {}) }
+    const found = s.items.findIndex((x, i) => i !== index && x.exerciseId === toId)
+    if (found >= 0) {
+      const { skipped: _s, ...back } = s.items[found]!
+      const next = { ...s, items: s.items.map((x, i) => (i === found ? back : x)) }
+      const removed = removeSessionItem(next, index)
+      target = removed && found > index ? found - 1 : found
+      await db.sessions.put(removed ?? next)
+      return
+    }
+    const fresh = await swapItem(db, s, toId, it.swappedFrom ?? it.exerciseId)
     const items = [...s.items]
     if (it.sets.length === 0) items[index] = fresh
     else {
       items.splice(index + 1, 0, fresh)
       target = index + 1
     }
-    await db.sessions.put({ ...s, items, exerciseIds: [...new Set(items.map((i) => i.exerciseId))] })
+    await putItems(db, s, items)
   })
   return target
+}
+
+/**
+ * Pasa todas las series de un ejercicio a otro (D-134), para cuando se cargaron en el que no era. Vale también en sesiones terminadas.
+ * Los números no se convierten. Si el destino ya está en la sesión se juntan ahí, por hora, y se sacan sus copias vacías. Devuelve el índice del destino.
+ */
+export async function moveSets(db: GymDB, sessionId: string, index: number, toId: string): Promise<number> {
+  return db.transaction('rw', db.sessions, db.exercises, async () => {
+    const s = await db.sessions.get(sessionId)
+    const it = s?.items[index]
+    if (!s || !it) throw new Error('Sesión o ejercicio inexistente')
+    if (it.exerciseId === toId || it.sets.length === 0) return index
+    if (!(await db.exercises.get(toId))) throw new Error('Ejercicio inexistente')
+    const { targetRir: _r, sore: _so, swappedFrom: _f, exerciseId: _e, sets, ...keep } = it
+    const found = s.items.findIndex((x) => x.exerciseId === toId)
+    let next: Session
+    if (found < 0) {
+      const fresh = await swapItem(db, s, toId, it.swappedFrom ?? it.exerciseId)
+      next = { ...s, items: s.items.map((x, i) => (i === index ? { ...keep, ...fresh, sets } : x)) }
+    } else {
+      const { skipped: _s, ...dest } = s.items[found]!
+      const notes = [dest.note, it.note].filter(Boolean).join(' · ')
+      const pain = [dest.pain, it.pain].includes('dolor') ? 'dolor' as const : (dest.pain ?? it.pain)
+      const merged: SessionItem = { ...dest, sets: [...dest.sets, ...sets].sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0)), ...(notes ? { note: notes } : {}), ...(pain ? { pain } : {}) }
+      next = { ...s, items: s.items.map((x, i) => (i === found ? merged : i === index ? { ...x, sets: [] } : x)) }
+      for (let i = next.items.length - 1; i >= 0; i--) if (i !== found && (i === index || (next.items[i]!.exerciseId === toId && next.items[i]!.sets.length === 0))) next = removeSessionItem(next, i) ?? next
+    }
+    const extra = s.extras?.[it.exerciseId]
+    if (extra != null && !next.items.some((x) => x.exerciseId === it.exerciseId)) {
+      const { [it.exerciseId]: _x, ...rest } = s.extras!
+      next = { ...next, extras: { [toId]: extra, ...rest } }
+    }
+    await putItems(db, next, next.items)
+    return next.items.findIndex((x) => x.exerciseId === toId && x.sets.length > 0)
+  })
 }
 
 /**
