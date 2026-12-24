@@ -708,3 +708,7 @@ Con la app vacía, Hoy muestra un alta en vez de pedir `seed.json`: objetivo (de
 - **Experiencia:** "recién empiezo" baja el objetivo a 4 a 8 series por músculo (en vez de 6 a 12), prefiere máquinas y pone un tope de 3 series por ejercicio; "ya vengo entrenando", 4.
 - **iPhone:** avisa que hay que instalar antes de cargar, porque lo guardado en Safari no pasa a la app instalada.
 **Límites:** valores y preferencias criterio mío, sin validar. Sin ejercicios con peso corporal ni cardio en el catálogo (se crean a mano), sin prioridad de glúteos en el reparto (límite de D-118) y sin preguntar lesiones (se anotan después en Hoy). El borrador se pierde si se cierra la app antes de terminar. No probado con usuarios reales ni en un celular real.
+
+## D-133 · Aviso de responsabilidad
+La bienvenida del alta (D-132) muestra un aviso corto: todo lo que propone la app es una sugerencia y decide quien entrena; no reemplaza a un profesional; consultar ante una lesión o condición médica; entrenar con cargas tiene riesgos. Hay que marcar "Soy mayor de 18, lo leí y entreno bajo mi responsabilidad" para seguir; sin eso no se guarda nada. Queda en Ajustes → Acerca de y se guarda la versión aceptada y la fecha (`settings.disclaimer`). A quien ya usa la app o entra con un backup no se le pide.
+**Límites:** texto escrito por el asistente, sin revisión de un abogado; no garantiza que exima de responsabilidad, sobre todo si se cobra. La aceptación queda solo en el dispositivo, así que hoy no sirve como prueba para quien publica la app.

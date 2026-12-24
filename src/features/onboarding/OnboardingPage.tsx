@@ -9,6 +9,7 @@ import { MUSCLE_LABELS, type Muscle, type Phase, type PlanDay } from '../../engi
 import { isInstalled, isIOS } from '../../lib/install'
 import { BottomBar } from '../../ui/BottomBar'
 import { Button, Card } from '../../ui/Button'
+import { Disclaimer } from '../../ui/Disclaimer'
 import { Chip } from '../../ui/Stepper'
 import { PRIORITY, WEEK } from '../plan/options'
 import { ImportFlow } from '../settings/ImportFlow'
@@ -40,6 +41,7 @@ function Option({ active, title, hint, onClick }: { active: boolean; title: stri
 /** Alta de quien instala la app sin datos (D-132): unas preguntas, un plan propuesto o armado a mano, y listo. No guarda nada hasta el final. */
 export function OnboardingPage() {
   const [step, setStep] = useState<Step>('welcome')
+  const [acceptedAt, setAcceptedAt] = useState<number | null>(null)
   const [goal, setGoal] = useState<Phase | null | undefined>(undefined)
   const [level, setLevel] = useState<Level | null>(null)
   const [gear, setGear] = useState<Gear | null>(null)
@@ -75,7 +77,7 @@ export function OnboardingPage() {
     setError('')
     try {
       // Si sale bien, la app deja de estar vacía y esta pantalla se reemplaza sola por Hoy.
-      const ok = await completeOnboarding(getDB(), { gear, level, phase: goal ?? null, weightText: weight, plan }, toISODate(new Date()))
+      const ok = await completeOnboarding(getDB(), { gear, level, phase: goal ?? null, weightText: weight, plan, acceptedAt }, toISODate(new Date()))
       if (!ok) setError('No se pudo guardar: la app ya tiene datos. Cerrala y volvé a abrirla.')
     } catch {
       setError('No se pudo guardar el plan. Probá de nuevo; si sigue, liberá espacio en el celular.')
@@ -96,7 +98,15 @@ export function OnboardingPage() {
           </p>
         )}
         <p className="text-sm text-slate-400">Tus datos quedan solo en este dispositivo.</p>
-        <Button variant="primary" className="w-full" onClick={() => go('you')}>Empezar</Button>
+        <Card className="space-y-3">
+          <h2 className="font-semibold">Entrenás a tu criterio</h2>
+          <Disclaimer />
+          <button type="button" role="checkbox" aria-checked={acceptedAt !== null} onClick={() => setAcceptedAt(acceptedAt === null ? Date.now() : null)} className={`flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium ring-1 ${acceptedAt !== null ? 'bg-accent/15 text-accent ring-accent' : 'bg-raised ring-line'}`}>
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md ring-1 ring-current">{acceptedAt !== null ? '✓' : ''}</span>
+            Soy mayor de 18, lo leí y entreno bajo mi responsabilidad
+          </button>
+        </Card>
+        <Button variant="primary" className="w-full" disabled={acceptedAt === null} onClick={() => go('you')}>Empezar</Button>
         <ImportFlow label="Ya tengo un backup" />
       </section>
     )
@@ -160,7 +170,7 @@ export function OnboardingPage() {
         <>
           <header className="space-y-1">
             <h1 className="title text-3xl">Tu plan</h1>
-            <p className="text-sm text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. Es un punto de partida general, no una indicación profesional: si tenés una lesión o una condición médica, consultá antes.</p>
+            <p className="text-sm text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. Es un punto de partida: cambiá lo que quieras.</p>
           </header>
           <DraftPlan plan={plan} gear={gear} onChange={(p) => { setPlan(p); setEdited(true) }} />
         </>

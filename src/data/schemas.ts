@@ -216,6 +216,8 @@ const settings = z.object({
   lastBackupAt: z.number().nullable(),
   warmupRestSec: z.number().int().min(0).max(600).optional(),
   essential: z.boolean().optional(),
+  /** Opcional (D-133): aviso de responsabilidad aceptado. */
+  disclaimer: z.object({ version: z.number().int().positive(), at: z.number() }).optional(),
   nutrition: z.object({ kcal: z.number().int().min(800).max(10000), since: isoDate }).optional(),
   /** Opcional (D-78): reglas del motor que se cambiaron. */
   rules: z

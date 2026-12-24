@@ -2,6 +2,8 @@ import { expect, test, type Page } from './base'
 
 async function hastaCuando(page: Page, equipo: RegExp) {
   await page.goto('./')
+  await expect(page.getByRole('button', { name: 'Empezar' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: /mayor de 18/ }).click()
   await page.getByRole('button', { name: 'Empezar' }).click()
   const sig = page.getByRole('button', { name: 'Siguiente' })
   await expect(sig).toBeDisabled()
@@ -36,6 +38,9 @@ test('alta: responder, retocar el plan propuesto y entrenar', async ({ page }) =
   await page.getByRole('button', { name: 'Omitir y empezar' }).click()
   await page.getByRole('link', { name: /Press plano/ }).click()
   await page.getByRole('button', { name: 'Más Reps' }).waitFor()
+  await page.goto('./#/ajustes')
+  await page.getByText('Aviso de responsabilidad').click()
+  await expect(page.getByText(/Vos decidís qué hacer/)).toBeVisible()
   await page.goto('./#/peso')
   await expect(page.getByText('80,5').first()).toBeVisible()
   for (const r of ['plan', 'volumen', 'progreso', 'historial', 'semana', 'resumen', 'calibracion', 'diagnostico', 'extra']) {
