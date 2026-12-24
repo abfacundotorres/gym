@@ -1,5 +1,6 @@
 import type { ISODate } from './dates'
 import type { ExerciseExposure } from './history'
+import { recommendFromNormal } from './lowDay'
 import { recommend } from './progression'
 import { readinessLevel } from './readiness'
 import type { Exercise, Session } from './types'
@@ -38,7 +39,9 @@ export function evaluateSuggestions(
   for (let i = 1; i < exposures.length; i++) {
     const cur = exposures[i]!
     const hold = readinessLevel(opts.readiness?.(cur.sessionId)) === 'low'
-    const rec = recommend(ex, opts.sets, exposures.slice(0, i), { kgPerBrick: opts.kgPerBrick, hold })
+    const before = exposures.slice(0, i)
+    const base = { kgPerBrick: opts.kgPerBrick, hold }
+    const rec = hold || cur.low ? recommend(ex, opts.sets, before, base) : recommendFromNormal(ex, opts.sets, before, { ...base, today: cur.date })
     if (rec.weight == null || (rec.status !== 'increase' && rec.status !== 'same' && rec.status !== 'ready_big_jump')) continue
     const actual = workingWeight(validSets(cur.item))
     if (actual == null) continue

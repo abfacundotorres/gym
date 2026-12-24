@@ -4,6 +4,7 @@ import { DEFAULT_RULES, type Rules } from '../../engine/rules'
 import { deloadWeight } from '../../engine/periodization'
 import { factorEffect, factorsText } from '../../engine/factors'
 import { soreFactor, type Soreness } from '../../engine/soreness'
+import { isLowDay, recommendFromNormal } from '../../engine/lowDay'
 import { recommend, type Recommendation } from '../../engine/progression'
 import { progressionWeight, validSets } from '../../engine/validity'
 import { readinessLevel, suggestFewerSets } from '../../engine/readiness'
@@ -51,7 +52,11 @@ export function todaysRecommendation(
   const holdMessage = holdReason === 'sore'
     ? soreLoad ? `Agujetas: hoy ${soreLoad === 0.95 ? '5' : '10'} % menos de carga, mismas reps` : 'Agujetas: hoy no se suben cargas'
     : holdReason === 'offDay' ? 'Hoy mantené el peso: venís cansado' : holdReason === 'factor' ? 'Hoy mantené el peso: ' + factorsText(session.factors ?? []) : undefined
-  const progressed = recommend(ex, reduced ? fullSets : progressionSets, previous, { kgPerBrick, range: planItem?.rangeOverride, hold: lowDay, ...(holdMessage ? { holdMessage } : {}) })
+  const recOpts = { kgPerBrick, range: planItem?.rangeOverride, hold: lowDay, ...(holdMessage ? { holdMessage } : {}) }
+  // Un día flojo no baja el peso de referencia (D-136). Si hoy también llegás mal, o con carga reducida, se parte de lo último que hiciste.
+  const progressed = reduced || isLowDay(session)
+    ? recommend(ex, reduced ? fullSets : progressionSets, previous, recOpts)
+    : recommendFromNormal(ex, progressionSets, previous, { ...recOpts, today: session.date })
   const baseRec = !reduced && progressed.targets.length > 0 && progressed.targets.length !== plannedSets ? { ...progressed, targets: fitTargets(progressed.targets, plannedSets) } : progressed
   let rec: Recommendation = baseRec
   if (!reduced && soreLoad && baseRec.held && baseRec.weight != null) {

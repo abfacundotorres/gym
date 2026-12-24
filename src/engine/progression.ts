@@ -27,6 +27,8 @@ export interface Recommendation {
   note?: 'rir_defer' | 'rir_fast' | 'rir_hold' | 'rir_discount' | 'spike'
   /** Molestia o dolor en la última exposición (D-52). */
   pain?: 'molestia' | 'dolor'
+  /** Lo último fue un día flojo con menos peso: se partió de la última sesión normal (D-136). `eased`: arrancando más abajo. */
+  skippedLow?: { date: string; eased?: boolean }
 }
 
 export const MAX_AUTO_JUMP = 0.1
