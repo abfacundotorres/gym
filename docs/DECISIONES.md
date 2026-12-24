@@ -722,3 +722,11 @@ Visto en un backup real (24/12): "Ocupado → alternativa" agregaba un ejercicio
 ## D-135 · Con 3 series al mismo peso alcanza para progresar
 Backtest con el mismo backup (78 ejercicios en sesiones normales, con el plan actual): 45 veces la respuesta fue "sin datos suficientes" y 1 sola "subí". La causa principal es que el plan pide 4 a 6 series en varios ejercicios y se hacen 3 casi siempre. Ahora la progresión pide **el menor entre las series del plan y 3** (`PROGRESSION_SETS`); si se hicieron más, se siguen mirando todas las del plan. Con eso, "sin datos" baja de 45 a 19 en los mismos datos.
 **Límites:** una sola persona; se usó el plan de hoy para sesiones viejas, que pudieron tener otro. Las sugerencias de subir casi no cambian en este historial (no se llegó al tope de reps), así que esto habilita la progresión pero no demuestra que mejore el resultado. El 3 es criterio propio. No cambia las series planificadas ni el volumen.
+
+## D-136 · Un día flojo no baja el peso de referencia
+Pedido con datos reales: en tres sesiones marcadas como flojas se usó bastante menos peso y la app tomaba ese peso como nuevo punto de partida. Ahora, si las últimas veces de un ejercicio fueron en un día flojo **y** con menos peso, la sugerencia parte de la última sesión normal (`src/engine/lowDay.ts`).
+- Día flojo: sueño y energía bajos (D-49), "a duras penas", o un factor de los que ya frenan las subidas (dormí mal, estrés, comí poco, enfermo, alcohol). El calor y el poco tiempo, solos, no.
+- Si la sesión normal tiene más de 28 días, se sugieren aquellas reps con 10 % menos (nunca por debajo de lo del día flojo). Con más de 56 días, o más de 3 veces flojas seguidas, vale lo último.
+- No se aplica si hoy también es un día flojo, en deload o en una vuelta tras una pausa (se parte de lo último), ni si en esos días hubo molestia o dolor (manda D-52).
+- Se avisa en la tarjeta del ejercicio, en "¿Por qué esta sugerencia?" y en el historial. La calibración usa la misma regla. Récords, tendencias y volumen no cambian. Sin campos nuevos en los datos.
+**Límites:** 28, 56, 3 y 10 % son criterio propio, con una sola persona y tres sesiones; depende de que se marque cómo se llega.

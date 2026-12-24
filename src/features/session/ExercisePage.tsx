@@ -608,6 +608,7 @@ function TodayCard({
           Hace {comeback.days} días que no entrenás: ~{Math.round(comeback.loadFactor * 100)} % de la carga de la última vez y menos series. Dejá {comeback.rir} en reserva.{deload ? ' Con el deload se usa la reducción más fuerte.' : ''}
         </p>
       )}
+      {!reduced && rec.skippedLow && rec.basedOn && <p className={note}>El {formatDDMM(rec.skippedLow.date)} fue un día flojo: se parte de tu última sesión normal ({formatDDMM(rec.basedOn)}){rec.skippedLow.eased ? ', un poco más abajo porque pasó tiempo' : ''}.</p>}
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
       {!essential && rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
       {!essential && rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
