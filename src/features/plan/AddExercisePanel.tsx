@@ -21,7 +21,7 @@ export function AddExercisePanel({ day, exercises }: { day: PlanDay; exercises: 
   const catalog = availableCatalog(exercises.values()).filter((c) => !q.trim() || norm(c.name).includes(norm(q.trim())))
   return (
     <div role="group" aria-label={`Agregar a ${day.name}`} className="space-y-2 rounded-2xl bg-surface p-3">
-      <input aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar entre tus ejercicios" className="h-12 w-full rounded-xl bg-bg px-3 ring-1 ring-line" />
+      <input aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en tus ejercicios y el catálogo" className="h-12 w-full rounded-xl bg-bg px-3 ring-1 ring-line" />
       <ul className="space-y-1.5">
         {found.slice(0, SHOWN).map((e) => (
           <li key={e.id}>
@@ -34,9 +34,10 @@ export function AddExercisePanel({ day, exercises }: { day: PlanDay; exercises: 
       {catalog.length > 0 && (
         <div role="group" aria-label="Del catálogo" className="space-y-1.5">
           <p className="eyebrow text-slate-400">Del catálogo (todavía no los tenés)</p>
-          {catalog.map((c) => (
+          {catalog.slice(0, SHOWN).map((c) => (
             <Button key={c.id} className="w-full justify-start text-left" onClick={async () => { const ex = await addCatalogExercise(getDB(), c); await addExerciseToDay(getDB(), day.id, ex.id); setOpen(false); setQ('') }}>+ {c.name}</Button>
           ))}
+          {catalog.length > SHOWN && <p className="text-xs text-slate-400">Hay {catalog.length - SHOWN} más en el catálogo: escribí para buscar.</p>}
         </div>
       )}
       <Link to={`/ejercicio-nuevo?dia=${encodeURIComponent(day.id)}`} className="flex min-h-13 items-center justify-center rounded-2xl bg-accent-solid px-4 font-bold text-on-accent">Crear un ejercicio nuevo</Link>

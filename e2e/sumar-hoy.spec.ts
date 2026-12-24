@@ -40,6 +40,7 @@ test('sumar hoy: uno del catalogo se crea, y con "tambien en el plan" queda en e
   await startSession(page)
   await page.getByRole('button', { name: '+ Sumar un ejercicio hoy' }).click()
   await page.getByRole('button', { name: 'También dejarlo en el plan de este día' }).click()
+  await page.getByRole('textbox').fill('hip thrust')
   await page.getByRole('button', { name: /^\+ Hip thrust \(máquina\)/ }).click()
   await page.getByRole('link', { name: '← Sesión' }).click()
   await expect(page.getByRole('link', { name: /Hip thrust \(máquina\)/ })).toBeVisible()

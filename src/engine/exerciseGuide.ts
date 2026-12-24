@@ -28,6 +28,12 @@ export const GUIDES: Record<string, Guide> = {
     feel: 'Parte alta del pecho y hombro frontal.',
     ifBothers: 'Si molesta el hombro, bajá la inclinación o pasá a barra/máquina con agarre neutro.',
   },
+  aperturas: {
+    cues: ['Codos apenas flexionados y fijos: el brazo gira, no empuja.', 'Abrí hasta sentir el estiramiento en el pecho, sin que el hombro se vaya hacia adelante.', 'Cerrá como si abrazaras algo grande y apretá un segundo.'],
+    mistakes: ['Flexionar los codos y convertirlo en un press.', 'Bajar más allá de lo que el hombro tolera.', 'Cargar de más y perder el recorrido.'],
+    feel: 'Pecho, sobre todo en la parte estirada.',
+    ifBothers: 'Si molesta el hombro, recortá el recorrido abierto o bajá el peso.',
+  },
   press_vertical: {
     cues: ['Glúteos y abdomen firmes: no arquees la zona lumbar.', 'La barra o las manijas suben pegadas a la cara, sin empujar la cabeza hacia adelante.', 'Terminá con los brazos casi extendidos sobre la cabeza, sin encoger los hombros.'],
     mistakes: ['Arquear la lumbar para empujar.', 'Bajar solo a medias.', 'Mover la cabeza hacia adelante en vez de mover el peso.'],

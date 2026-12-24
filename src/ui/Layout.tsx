@@ -1,5 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { getDB } from '../data/db'
 import { UpdateBanner } from './UpdateBanner'
 import { RestTimerBar } from './RestTimerBar'
 import { BottomSlotContext } from './BottomBar'
@@ -26,7 +28,9 @@ const FOCUS = /^\/sesion\/[^/]+(\/\d+)?$/
 
 export function Layout() {
   const { pathname } = useLocation()
-  const focus = FOCUS.test(pathname)
+  // Durante el alta (D-132) no hay nada que mostrar en las otras secciones: tampoco van las pestañas.
+  const empty = useLiveQuery(async () => (await getDB().exercises.count()) === 0) ?? false
+  const focus = FOCUS.test(pathname) || (empty && pathname === '/')
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [barH, setBarH] = useState(120)

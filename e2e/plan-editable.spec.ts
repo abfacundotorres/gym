@@ -145,14 +145,22 @@ test('plan: sumar un ejercicio del catalogo lo crea, queda en el dia y ya no se 
   const before = await firstDay(page)
   await page.getByRole('button', { name: '+ Agregar ejercicio' }).first().click()
   const cat = page.getByRole('group', { name: 'Del catálogo' })
+  const buscar = page.getByLabel('Buscar ejercicio')
+  await expect(cat.getByText(/más en el catálogo/)).toBeVisible()
+  await buscar.fill('hip thrust')
   await expect(cat.getByRole('button', { name: '+ Hip thrust (máquina)' })).toBeVisible()
+  await buscar.fill('camilla femoral')
+  await expect(cat.getByRole('button', { name: '+ Camilla femoral acostado' })).toBeVisible()
   await expect(cat.getByRole('button', { name: '+ Camilla femoral sentado' })).toHaveCount(0) // ya lo tenés
+  await buscar.fill('rumano')
   await cat.getByRole('button', { name: '+ Peso muerto rumano (Smith)' }).click()
   await expect.poll(() => firstDay(page)).toEqual([...before, 'Peso muerto rumano (Smith)'])
 
   // Quedó creado: ya no se ofrece del catálogo, y aparece entre los ejercicios para otro día.
   await page.getByRole('button', { name: '+ Agregar ejercicio' }).first().click()
-  await expect(page.getByRole('group', { name: 'Del catálogo' }).getByRole('button', { name: '+ Peso muerto rumano (Smith)' })).toHaveCount(0)
+  await buscar.fill('rumano')
+  await expect(cat.getByRole('button', { name: '+ Peso muerto rumano (mancuernas)' })).toBeVisible()
+  await expect(cat.getByRole('button', { name: '+ Peso muerto rumano (Smith)' })).toHaveCount(0)
   await page.reload()
   await page.getByRole('button', { name: 'Editar ejercicios' }).click()
   await expect.poll(() => firstDay(page)).toEqual([...before, 'Peso muerto rumano (Smith)'])
