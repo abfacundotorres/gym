@@ -210,7 +210,11 @@ export interface Settings {
   nutrition?: { kcal: number; since: ISODate }
   /** Modo esencial: durante la sesión solo se ven los avisos que cambian una decisión (D-125). */
   essential?: boolean
+  /** Aviso de responsabilidad aceptado en el alta (D-133): qué versión del texto y cuándo (ms epoch). */
+  disclaimer?: { version: number; at: number }
 }
+
+export const DISCLAIMER_VERSION = 1
 
 export function defaultSettings(): Settings {
   const volumeTarget = {} as Record<Muscle, [number, number]>

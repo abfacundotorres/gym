@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatTimestamp } from '../../lib/format'
 import { Button } from '../../ui/Button'
+import { Disclaimer } from '../../ui/Disclaimer'
 
 /** Versión instalada y búsqueda manual de actualizaciones (el aviso "Actualizar" aparece arriba cuando hay una lista). */
 export function About() {
@@ -29,6 +30,10 @@ export function About() {
         <span className="text-slate-400"> · compilada {formatTimestamp(__BUILD_TIME__)}</span>
       </p>
       <Button className="w-full" onClick={() => void check()}>Buscar actualización</Button>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-slate-300">Aviso de responsabilidad</summary>
+        <Disclaimer />
+      </details>
       {msg && <p role="status" className="text-slate-400">{msg}</p>}
     </div>
   )
