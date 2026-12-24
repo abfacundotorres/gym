@@ -14,7 +14,7 @@ Spec original: el prompt inicial. Decisiones tomadas: `docs/DECISIONES.md`.
 - `docs/COMERCIAL.md`: decisiones C-xx, datos que viajan, cómo probar y publicar. `server/` = API (Cloudflare Worker + D1; `api.ts` la lógica, `index.ts` la entrada: ahí solo se exportan manejadores). `src/coach/` = contrato, conexión y sincronización. `src/features/coach/` = pantallas. `src/engine/coachView.ts` = resumen de un alumno.
 - "Cero requests" vale mientras no haya conexión con un entrenador; después, solo a `/api` del mismo dominio.
 - Migraciones del servidor: agregar un archivo en `server/migrations/`, nunca editar los que ya están.
-- `npm run api` (API local) y `npm run admin` (alta de entrenadores). Los e2e levantan los dos servidores.
+- `npm run api` (API local) y `npm run admin` (alta de entrenadores). Los e2e: `npm run build:e2e && npm run e2e` (compila dos versiones: la comercial, que exige código, y `dist-solo`, la de siempre).
 
 ## Stack
 Vite 8 + React 19 + TypeScript (strict) + Tailwind 4 + vite-plugin-pwa (Workbox)

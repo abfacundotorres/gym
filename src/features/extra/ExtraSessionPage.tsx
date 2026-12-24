@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getDB } from '../../data/db'
+import { BlockedPage } from '../coach/BlockedPage'
+import { useTrainBlock } from '../coach/useTrainBlock'
 import { useExerciseMap } from '../../data/hooks'
 import { addCatalogExercise } from '../../data/exerciseRepo'
 import { activeSession, startExtraSession } from '../../data/sessionRepo'
@@ -37,6 +39,7 @@ export function ExtraSessionPage() {
   const [picked, setPicked] = useState<Record<string, CatalogEntry>>({})
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
+  const block = useTrainBlock()
   if (!data || !exercises) return null
   const { planDays, sessions, meso, active } = data
   const base = makeupBase(sessions, planDays, today)
@@ -49,6 +52,8 @@ export function ExtraSessionPage() {
   const match = (n: string) => !q.trim() || norm(n).includes(norm(q.trim()))
   const others = [...exercises.values()].filter((e) => !e.archived && !e.cardio && !list.includes(e.id) && !day?.items.some((i) => i.exerciseId === e.id) && match(e.name)).sort((a, b) => a.name.localeCompare(b.name))
   const catalog = availableCatalog(exercises.values()).filter((c) => !list.includes(c.id) && match(c.name))
+
+  if (block && !active) return <BlockedPage block={block} />
 
   async function start() {
     if (!day || list.length === 0 || busy) return

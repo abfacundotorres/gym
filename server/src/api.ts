@@ -1,6 +1,7 @@
 import type { D1Database, Fetcher } from '@cloudflare/workers-types'
 import type { ZodType } from 'zod'
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode, validCode } from '../../src/coach/code'
+import { accountState, cutoff, lease, type Account } from '../../src/coach/access'
 import {
   athleteRequest, coachPlan, linkRequest, MAX_BODY, syncRequest, trainerPatch, trainerRequest,
   type AthleteDetail, type AthleteRow, type AthletesResponse, type CodeResponse, type LinkResponse, type RestoreResponse, type SyncResponse,
@@ -22,6 +23,9 @@ class HttpError extends Error {
   status: number
   constructor(status: number, message: string) { super(message); this.status = status }
 }
+
+interface AccountRow { active: number; paid_until: number | null }
+const account = (r: AccountRow): Account => ({ active: !!r.active, paidUntil: r.paid_until })
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
@@ -108,16 +112,17 @@ const toRow = (r: RawRow): AthleteRow => ({ ...r, connected: !!r.connected, pain
 const weekAgo = (now: number) => new Date(now - 7 * DAY).toISOString().slice(0, 10)
 
 async function trainerApi(env: Env, req: Request, path: string[], trainerId: string, now: number): Promise<unknown> {
-  const t = await env.DB.prepare('SELECT name, max_athletes, active FROM trainers WHERE id = ?').bind(trainerId).first<{ name: string; max_athletes: number; active: number }>()
+  const t = await env.DB.prepare('SELECT name, max_athletes, active, paid_until FROM trainers WHERE id = ?').bind(trainerId).first<{ name: string; max_athletes: number } & AccountRow>()
   if (!t) throw new HttpError(401, 'Este dispositivo ya no está conectado.')
-  if (!t.active) throw new HttpError(402, 'Tu cuenta de entrenador está en pausa.')
+  const state = accountState(account(t), now)
+  if (state === 'blocked') throw new HttpError(402, 'Tu cuenta no está activa, y tus alumnos no pueden empezar sesiones. Tus planes y sus datos siguen guardados: regularizala para volver.')
   const [, id, sub] = path
   const m = req.method
 
   if (!id) {
     if (m === 'GET') {
       const { results } = await env.DB.prepare(`${ROW} ORDER BY a.name COLLATE NOCASE`).bind(weekAgo(now), trainerId).all<RawRow>()
-      return { name: t.name, maxAthletes: t.max_athletes, athletes: results.map(toRow) } satisfies AthletesResponse
+      return { name: t.name, overdue: state === 'grace' ? { since: t.paid_until!, cutoff: cutoff(account(t))! } : null, maxAthletes: t.max_athletes, athletes: results.map(toRow) } satisfies AthletesResponse
     }
     if (m === 'POST') {
       const { name } = await body(req, athleteRequest)
@@ -163,7 +168,7 @@ async function trainerApi(env: Env, req: Request, path: string[], trainerId: str
 // ---------- Alumno ----------
 
 async function athleteApi(env: Env, req: Request, path: string[], id: string, now: number): Promise<unknown> {
-  const a = await env.DB.prepare('SELECT a.plan, a.plan_version, a.exercises, t.name AS trainer FROM athletes a JOIN trainers t ON t.id = a.trainer_id WHERE a.id = ?').bind(id).first<{ plan: string | null; plan_version: number; exercises: string | null; trainer: string }>()
+  const a = await env.DB.prepare('SELECT a.plan, a.plan_version, a.exercises, t.name AS trainer, t.active, t.paid_until FROM athletes a JOIN trainers t ON t.id = a.trainer_id WHERE a.id = ?').bind(id).first<{ plan: string | null; plan_version: number; exercises: string | null; trainer: string } & AccountRow>()
   if (!a) throw new HttpError(401, 'Este dispositivo ya no está conectado.')
 
   if (path[0] === 'sync' && req.method === 'POST') {
@@ -173,7 +178,9 @@ async function athleteApi(env: Env, req: Request, path: string[], id: string, no
       ...r.sessions.map((s) => env.DB.prepare('INSERT INTO sessions (athlete_id, id, date, pain, data) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (athlete_id, id) DO UPDATE SET date = ?3, pain = ?4, data = ?5')
         .bind(id, s.id, s.date, s.items.some((i) => i.pain) ? 1 : 0, JSON.stringify(s))),
     ])
-    return { trainerName: a.trainer, ...(a.plan && a.plan_version > r.known ? { plan: { version: a.plan_version, body: JSON.parse(a.plan) } } : {}) } satisfies SyncResponse
+    // Con la cuenta cortada se siguen recibiendo sesiones (son del alumno), pero no se entregan planes.
+    const access = lease(account(a), now)
+    return { trainerName: a.trainer, access, ...(access.active && a.plan && a.plan_version > r.known ? { plan: { version: a.plan_version, body: JSON.parse(a.plan) } } : {}) } satisfies SyncResponse
   }
   if (path[0] === 'restore' && req.method === 'GET') {
     const { results } = await env.DB.prepare('SELECT data FROM sessions WHERE athlete_id = ? ORDER BY date').bind(id).all<{ data: string }>()
@@ -204,20 +211,21 @@ async function adminApi(env: Env, req: Request, path: string[], now: number): Pr
   const [, kind, id, sub] = path
   if (kind !== 'trainers') throw new HttpError(404, 'No existe.')
   if (!id && req.method === 'GET') {
-    const { results } = await env.DB.prepare('SELECT t.id, t.name, t.active, t.max_athletes AS maxAthletes, (SELECT COUNT(*) FROM athletes a WHERE a.trainer_id = t.id) AS athletes FROM trainers t ORDER BY t.name').all()
+    const { results } = await env.DB.prepare('SELECT t.id, t.name, t.active, t.max_athletes AS maxAthletes, t.paid_until AS paidUntil, (SELECT COUNT(*) FROM athletes a WHERE a.trainer_id = t.id) AS athletes FROM trainers t ORDER BY t.name').all()
     return results
   }
   if (!id && req.method === 'POST') {
-    const { name, maxAthletes } = await body(req, trainerRequest)
+    const { name, maxAthletes, paidUntil } = await body(req, trainerRequest)
     const newId = crypto.randomUUID()
-    await env.DB.prepare('INSERT INTO trainers (id, name, max_athletes, created_at) VALUES (?, ?, ?, ?)').bind(newId, name, maxAthletes, now).run()
+    await env.DB.prepare('INSERT INTO trainers (id, name, max_athletes, created_at, paid_until) VALUES (?, ?, ?, ?, ?)').bind(newId, name, maxAthletes, now, paidUntil ?? null).run()
     return issueCode(env, 'trainer', newId, now)
   }
   if (!id || !(await env.DB.prepare('SELECT 1 FROM trainers WHERE id = ?').bind(id).first())) throw new HttpError(404, 'No existe.')
   if (sub === 'code' && req.method === 'POST') return issueCode(env, 'trainer', id, now)
   if (!sub && req.method === 'PATCH') {
     const p = await body(req, trainerPatch)
-    await env.DB.prepare('UPDATE trainers SET active = COALESCE(?, active), max_athletes = COALESCE(?, max_athletes) WHERE id = ?').bind(p.active == null ? null : Number(p.active), p.maxAthletes ?? null, id).run()
+    await env.DB.prepare('UPDATE trainers SET active = COALESCE(?, active), max_athletes = COALESCE(?, max_athletes), paid_until = CASE WHEN ? THEN ? ELSE paid_until END WHERE id = ?')
+      .bind(p.active == null ? null : Number(p.active), p.maxAthletes ?? null, p.paidUntil === undefined ? 0 : 1, p.paidUntil ?? null, id).run()
     return { ok: true }
   }
   throw new HttpError(404, 'No existe.')

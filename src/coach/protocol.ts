@@ -22,8 +22,8 @@ export type CoachPlan = z.infer<typeof coachPlan>
 
 export const linkRequest = z.object({ code: z.string().min(1).max(40) })
 export const athleteRequest = z.object({ name })
-export const trainerRequest = z.object({ name, maxAthletes: z.number().int().min(1).max(500) })
-export const trainerPatch = z.object({ active: z.boolean().optional(), maxAthletes: z.number().int().min(1).max(500).optional() })
+export const trainerRequest = z.object({ name, maxAthletes: z.number().int().min(1).max(500), paidUntil: z.number().int().nullable().optional() })
+export const trainerPatch = z.object({ active: z.boolean().optional(), maxAthletes: z.number().int().min(1).max(500).optional(), paidUntil: z.number().int().nullable().optional() })
 export const syncRequest = z.object({
   /** Versión del plan del entrenador que el alumno está usando (0 = ninguna). */
   applied: z.number().int().min(0),
@@ -37,7 +37,7 @@ export type WireSession = SyncRequest['sessions'][number]
 export type WireExercise = CoachPlan['exercises'][number]
 
 export interface LinkResponse { token: string; role: 'trainer' | 'athlete'; name: string; trainerName: string }
-export interface SyncResponse { trainerName: string; plan?: { version: number; body: CoachPlan } }
+export interface SyncResponse { trainerName: string; access: { active: boolean; until: number }; plan?: { version: number; body: CoachPlan } }
 export interface RestoreResponse { exercises: WireExercise[]; sessions: WireSession[] }
 export interface AthleteRow {
   id: string
@@ -51,6 +51,6 @@ export interface AthleteRow {
   week: number
   pain: boolean
 }
-export interface AthletesResponse { name: string; maxAthletes: number; athletes: AthleteRow[] }
+export interface AthletesResponse { name: string; /** Solo si ya venció y corre la gracia: cuándo venció y cuándo se corta. */ overdue: { since: number; cutoff: number } | null; maxAthletes: number; athletes: AthleteRow[] }
 export interface AthleteDetail { athlete: AthleteRow; plan: CoachPlan | null; exercises: WireExercise[]; sessions: WireSession[] }
 export interface CodeResponse { id: string; code: string; expiresAt: number }

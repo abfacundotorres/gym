@@ -15,6 +15,7 @@ import { AcceptDisclaimer } from '../../ui/Disclaimer'
 import { Chip } from '../../ui/Stepper'
 import { PRIORITY, WEEK } from '../plan/options'
 import { ImportFlow } from '../settings/ImportFlow'
+import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
 import { DraftPlan } from './DraftPlan'
 
@@ -44,6 +45,7 @@ function Option({ active, title, hint, onClick }: { active: boolean; title: stri
 /** Alta de quien instala la app sin datos (D-132): unas preguntas, un plan propuesto o armado a mano, y listo. No guarda nada hasta el final. */
 export function OnboardingPage() {
   const link = useLink()
+  const block = useTrainBlock()
   const [step, setStep] = useState<Step>('welcome')
   const [acceptedAt, setAcceptedAt] = useState<number | null>(null)
   const [goal, setGoal] = useState<Phase | null | undefined>(undefined)
@@ -104,9 +106,13 @@ export function OnboardingPage() {
         <CoachBanner />
         {link?.role === 'athlete' && !link.pending && <p role="status" className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">Conectado con {link.trainerName}. Todavía no te mandó un plan: esperalo o armá uno mientras tanto.</p>}
         {!link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
-        {!link && <p className="text-sm text-slate-400">Si entrenás por tu cuenta, tus datos quedan solo en este dispositivo.</p>}
-        <AcceptDisclaimer at={acceptedAt} onChange={setAcceptedAt} />
-        <Button variant="primary" className="w-full" disabled={acceptedAt === null} onClick={() => go('you')}>Empezar</Button>
+        {!link && SOLO && <p className="text-sm text-slate-400">Si entrenás por tu cuenta, tus datos quedan solo en este dispositivo.</p>}
+        {block === 'no-link' ? <p className="text-sm text-slate-400">Para usar la app necesitás el código de tu entrenador o gimnasio.</p> : (
+          <>
+            <AcceptDisclaimer at={acceptedAt} onChange={setAcceptedAt} />
+            <Button variant="primary" className="w-full" disabled={acceptedAt === null} onClick={() => go('you')}>Empezar</Button>
+          </>
+        )}
         <ImportFlow label="Ya tengo un backup" />
       </section>
     )

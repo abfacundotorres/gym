@@ -93,6 +93,8 @@ async function syncOnce(db: GymDB): Promise<SyncResult> {
         sent: { ...l.sent, ...Object.fromEntries(batch.map((x) => [x.s.id, x.print])) },
         ...(sendEx ? { sentExercises: exPrint } : {}),
         ...(r.plan && plan?.success ? { known: r.plan.version, pending: { version: r.plan.version, body: plan.data } } : {}),
+        trainUntil: r.access.until,
+        coachActive: r.access.active,
         lastSync: Date.now(),
       }))
     }

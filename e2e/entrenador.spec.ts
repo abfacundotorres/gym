@@ -1,11 +1,13 @@
 import type { Browser, Page } from '@playwright/test'
 import { expect, test } from './base'
 
+// Contra la versión comercial como se publica: sin código no se entrena.
+test.use({ baseURL: 'http://localhost:4175/gym/' })
+
 const API = 'http://localhost:8787/api'
-async function trainerCode(name: string): Promise<string> {
-  const r = await fetch(`${API}/admin/trainers`, { method: 'POST', headers: { 'x-admin-secret': 'secreto-de-e2e-largo' }, body: JSON.stringify({ name, maxAthletes: 30 }) })
-  return ((await r.json()) as { code: string }).code
-}
+const admin = async (method: string, path: string, body: object) =>
+  (await (await fetch(`${API}/admin/${path}`, { method, headers: { 'x-admin-secret': 'secreto-de-e2e-largo' }, body: JSON.stringify(body) })).json()) as { id: string; code: string }
+const trainerCode = async (name: string) => (await admin('POST', 'trainers', { name, maxAthletes: 30 })).code
 async function device(browser: Browser, baseURL: string): Promise<Page> {
   const ctx = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })
   const p = await ctx.newPage()
@@ -133,4 +135,63 @@ test('sin entrenador la app no hace ningun pedido a la API', async ({ page }) =>
   for (const r of ['', 'ajustes', 'alumnos', 'alumnos/x', 'alumnos/x/plan', 'unirme']) { await page.goto(`./#/${r}`); await page.waitForTimeout(300) }
   await page.clock.runFor(5000)
   expect(api).toEqual([])
+})
+
+test('si el gimnasio no paga, el alumno no puede empezar sesiones pero conserva sus datos; al pagar sigue', async ({ browser, baseURL }) => {
+  const gym = await admin('POST', 'trainers', { name: 'Gimnasio Sur', maxAthletes: 30 })
+  const coach = await device(browser, baseURL!), leo = await device(browser, baseURL!)
+
+  // Sin código la app no deja empezar.
+  await leo.goto('./')
+  await expect(leo.getByText(/necesitás el código/)).toBeVisible()
+  await expect(leo.getByRole('button', { name: 'Empezar' })).toHaveCount(0)
+
+  await entrar(coach, gym.code)
+  const code = await invitar(coach, 'Leo')
+  await coach.getByRole('list', { name: 'Alumnos' }).getByRole('link', { name: /Leo/ }).click()
+  await coach.getByRole('link', { name: 'Armar plan' }).click()
+  await coach.getByRole('group', { name: 'Días' }).getByRole('button', { name: 'Lun', exact: true }).click()
+  await coach.getByRole('button', { name: 'Proponer para 1 día' }).click()
+  await coach.getByRole('button', { name: 'Mandar a Leo' }).click()
+  await expect(coach.getByText('enviado, sin usar')).toBeVisible()
+  await leo.goto(`./#/unirme/${code}`)
+  await leo.getByRole('checkbox', { name: /mayor de 18/ }).click()
+  await leo.getByRole('button', { name: 'Conectar y compartir mis sesiones' }).click()
+  await leo.getByRole('button', { name: 'Usar este plan' }).click()
+  const empezar = leo.getByRole('button', { name: 'Empezar', exact: true })
+  await expect(empezar).toBeVisible()
+
+  // Venció hace unos días: corre la gracia, el alumno no se entera y el entrenador sí.
+  await admin('PATCH', `trainers/${gym.id}`, { paidUntil: Date.now() - 2 * 86_400_000 })
+  await coach.goto('./#/alumnos')
+  await coach.reload()
+  await expect(coach.getByRole('alert')).toContainText('Tu cuenta venció')
+
+  // Se terminó la gracia.
+  await admin('PATCH', `trainers/${gym.id}`, { paidUntil: Date.now() - 30 * 86_400_000 })
+  await leo.reload()
+  await leo.clock.runFor(2000)
+  await expect(leo.getByRole('heading', { name: 'Entrenamiento en pausa' })).toBeVisible()
+  await expect(empezar).toHaveCount(0)
+  await medir(leo, 'en pausa')
+  await leo.goto('./#/extra')
+  await expect(leo.getByRole('heading', { name: 'Entrenamiento en pausa' })).toBeVisible()
+  await leo.goto('./#/ajustes')
+  await expect(leo.getByRole('button', { name: 'Exportar JSON' })).toBeVisible()
+  await coach.reload()
+  await expect(coach.getByRole('alert')).toContainText('no está activa')
+
+  // Paga y vuelve solo.
+  await admin('PATCH', `trainers/${gym.id}`, { paidUntil: Date.now() + 30 * 86_400_000 })
+  await leo.goto('./#/')
+  await leo.getByRole('button', { name: 'Volver a revisar' }).click()
+  await expect(empezar).toBeVisible()
+
+  // Desconectarse no sirve para esquivar el corte.
+  leo.on('dialog', (d) => void d.accept())
+  await leo.goto('./#/ajustes')
+  await leo.getByRole('button', { name: 'Desconectar' }).click()
+  await expect(leo.getByText('Listo, desconectado.')).toBeVisible()
+  await leo.goto('./#/')
+  await expect(leo.getByRole('link', { name: 'Poner mi código' })).toBeVisible()
 })

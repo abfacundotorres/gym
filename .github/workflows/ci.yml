@@ -28,7 +28,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
-        env:
-          BASE: /gym/
+      - run: npm run build:e2e
       - run: npm run e2e

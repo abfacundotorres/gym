@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { api, errorText } from '../../coach/api'
 import { useLink } from '../../coach/link'
 import type { AthleteRow, AthletesResponse, CodeResponse } from '../../coach/protocol'
-import { formatDDMM } from '../../engine/dates'
+import { formatDDMM, toISODate } from '../../engine/dates'
 import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { InviteCard } from './InviteCard'
 import { useRemote } from './useRemote'
+
+const ddmm = (ms: number) => formatDDMM(toISODate(new Date(ms)))
 
 function status(a: AthleteRow): string {
   if (!a.connected) return a.lastSeen ? 'Desconectado' : 'Falta que se conecte'
@@ -44,6 +46,7 @@ export function AthletesPage() {
         {data && <span className="digits text-sm text-slate-400">{data.athletes.length} de {data.maxAthletes}</span>}
       </header>
       {error && <Card className="space-y-2"><p role="alert" className="text-sm text-red-300">{error}</p><Button className="w-full" onClick={reload}>Reintentar</Button></Card>}
+      {data?.overdue && <p role="alert" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">Tu cuenta venció el {ddmm(data.overdue.since)}. Si no se regulariza, desde el {ddmm(data.overdue.cutoff + 1)} no vas a poder entrar y tus alumnos no van a poder empezar sesiones.</p>}
       {invite && <InviteCard key={invite.code.code} name={invite.name} invite={invite.code} />}
       {data && (
         <ul className="space-y-2" aria-label="Alumnos">

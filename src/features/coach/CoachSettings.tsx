@@ -16,7 +16,7 @@ export function CoachSettings() {
 
   async function leave() {
     const text = link!.role === 'athlete'
-      ? `¿Desconectarte de ${link!.trainerName}? Se borra del servidor lo que compartiste. En tu celular no se pierde nada.`
+      ? `¿Desconectarte de ${link!.trainerName}? Se borra del servidor lo que compartiste. En tu celular no se pierde nada, pero para seguir entrenando con la app vas a necesitar otro código.`
       : '¿Salir de tu cuenta en este dispositivo? Para volver a entrar vas a necesitar un código nuevo.'
     if (!confirm(text)) return
     setBusy(true)

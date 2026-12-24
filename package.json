@@ -14,7 +14,8 @@
     "e2e": "playwright test --trace off",
     "api:db": "wrangler d1 migrations apply gym-entrenadores --local --persist-to ${API_PERSIST:-.wrangler/dev}",
     "api": "npm run api:db && wrangler dev --port 8787",
-    "admin": "node scripts/admin.mjs"
+    "admin": "node scripts/admin.mjs",
+    "build:e2e": "tsc -b && BASE=/gym/ vite build && BASE=/gym/ VITE_SOLO=1 vite build --outDir dist-solo"
   },
   "dependencies": {
     "dexie": "^4.4.7",

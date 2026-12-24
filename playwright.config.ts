@@ -19,8 +19,14 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   }, {
-    command: 'npx vite preview --base /gym/ --port 4174 --strictPort',
+    // La app de siempre, sin entrenador obligatorio.
+    command: 'npx vite preview --base /gym/ --port 4174 --strictPort --outDir dist-solo',
     url: 'http://localhost:4174/gym/',
+    reuseExistingServer: !process.env.CI,
+  }, {
+    // La comercial como se publica: pide un código (e2e/entrenador.spec.ts).
+    command: 'npx vite preview --base /gym/ --port 4175 --strictPort',
+    url: 'http://localhost:4175/gym/',
     reuseExistingServer: !process.env.CI,
   }],
 })

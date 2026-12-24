@@ -19,6 +19,9 @@ export interface Link {
   sent: Record<string, string>
   sentExercises?: string
   lastSync: number | null
+  /** Alumno: hasta cuándo puede empezar sesiones sin volver a consultar, y si la cuenta del entrenador está activa (C-03). */
+  trainUntil?: number
+  coachActive?: boolean
   /** Recién conectado: falta traer lo que ya había compartido desde otro celular. */
   needsRestore?: boolean
 }

@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { api, ApiError } from '../../src/coach/api'
+import { trainBlock } from '../../src/coach/access'
 import { getLink, setLink } from '../../src/coach/link'
 import { planPayload } from '../../src/coach/plan'
 import type { AthleteDetail, CodeResponse, LinkResponse } from '../../src/coach/protocol'
@@ -24,7 +25,7 @@ beforeAll(async () => {
   const p = await getPlatformProxy<Env>({ configPath: 'wrangler.jsonc', persist: false })
   env = { DB: p.env.DB, ADMIN_SECRET: 'secreto-de-prueba-largo' }
   close = p.dispose
-  for (const s of readFileSync('server/migrations/0001_init.sql', 'utf8').replace(/--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean)) await env.DB.prepare(s).run()
+  for (const s of readdirSync('server/migrations').sort().map((f) => readFileSync(`server/migrations/${f}`, 'utf8')).join('\n').replace(/--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean)) await env.DB.prepare(s).run()
 }, 30_000)
 afterAll(() => close())
 
@@ -134,6 +135,26 @@ describe('sincronizar', () => {
     await db.sessions.add(session('a'))
     expect(await sync(db)).toBe('none')
     expect(requests).toBe(0)
+  })
+})
+
+describe('corte por falta de pago (C-03)', () => {
+  it('el celular se entera al sincronizar, sin internet vale hasta el permiso, y sin código no se entrena', async () => {
+    const s = await setup(), db = open()
+    await connect(db, s.code, 1)
+    const DAY = 86_400_000, now = Date.now()
+    expect(trainBlock(getLink(), now, false)).toBeNull()
+    expect(trainBlock(getLink(), now + 13 * DAY, false)).toBeNull()
+    expect(trainBlock(getLink(), now + 15 * DAY, false)).toBe('offline')
+    await env.DB.prepare('UPDATE trainers SET active = 0 WHERE id = (SELECT trainer_id FROM athletes WHERE id = ?)').bind(s.id).run()
+    await sync(db)
+    expect(trainBlock(getLink(), now, false)).toBe('account')
+    await env.DB.prepare('UPDATE trainers SET active = 1 WHERE id = (SELECT trainer_id FROM athletes WHERE id = ?)').bind(s.id).run()
+    await sync(db)
+    expect(trainBlock(getLink(), now, false)).toBeNull()
+    await disconnect()
+    expect(trainBlock(getLink(), now, false)).toBe('no-link')
+    expect(trainBlock(null, now, true)).toBeNull()
   })
 })
 

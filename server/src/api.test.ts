@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import type { AthleteDetail, AthletesResponse, CodeResponse, LinkResponse, SyncResponse } from '../../src/coach/protocol'
@@ -16,7 +16,7 @@ beforeAll(async () => {
   const p = await getPlatformProxy<Env>({ configPath: 'wrangler.jsonc', persist: false })
   env = { DB: p.env.DB, ADMIN_SECRET: SECRET }
   close = p.dispose
-  const sql = readFileSync('server/migrations/0001_init.sql', 'utf8').replace(/--.*$/gm, '')
+  const sql = readdirSync('server/migrations').sort().map((f) => readFileSync(`server/migrations/${f}`, 'utf8')).join('\n').replace(/--.*$/gm, '')
   for (const s of sql.split(';').map((x) => x.trim()).filter(Boolean)) await env.DB.prepare(s).run()
 }, 30_000)
 afterAll(() => close())
@@ -106,7 +106,7 @@ describe('acceso', () => {
     const sin = await handle(new Request('https://x.test/api/admin/trainers', { headers: { 'x-admin-secret': '' } }), { DB: env.DB })
     expect(sin.status).toBe(403)
   })
-  it('respeta el tope de alumnos y la pausa del entrenador; los alumnos siguen sincronizando', async () => {
+  it('respeta el tope de alumnos y la pausa del entrenador', async () => {
     const t = await trainer('Chico', 1)
     const a = await athlete(t)
     expect((await call('POST', 'athletes', { token: t.token, body: { name: 'Otro' } })).status).toBe(409)
@@ -115,6 +115,48 @@ describe('acceso', () => {
     expect((await call('POST', 'sync', { token: a.token, body: syncBody() })).status).toBe(200)
     await call('PATCH', `admin/trainers/${t.id}`, { admin: SECRET, body: { active: true, maxAthletes: 2 } })
     expect((await call('POST', 'athletes', { token: t.token, body: { name: 'Otro' } })).status).toBe(200)
+  })
+})
+
+describe('falta de pago (C-03)', () => {
+  const DAY = 86_400_000
+  const pay = (id: string, paidUntil: number | null) => call('PATCH', `admin/trainers/${id}`, { admin: SECRET, body: { paidUntil } })
+  const access = async (token: string, now: number) => (await call<SyncResponse>('POST', 'sync', { token, body: syncBody(), now })).data
+  it('al día, en gracia y cortado: el alumno se frena recién al final de la gracia, y pagar lo reactiva', async () => {
+    const t = await trainer(), a = await athlete(t)
+    await call('PUT', `athletes/${a.id}/plan`, { token: t.token, body: plan })
+    const list = async (now: number) => call<AthletesResponse>('GET', 'athletes', { token: t.token, now })
+    expect((await access(a.token, NOW)).access).toEqual({ active: true, until: NOW + 14 * DAY })
+    await pay(t.id, NOW)
+    // Paga hasta hoy: el permiso del celular no pasa del corte, aunque después no se conecte más.
+    expect((await access(a.token, NOW)).access).toEqual({ active: true, until: NOW + 7 * DAY })
+    expect((await list(NOW)).data.overdue).toBeNull()
+    expect((await list(NOW + DAY)).data.overdue).toEqual({ since: NOW, cutoff: NOW + 7 * DAY })
+    const after = NOW + 7 * DAY + 1
+    expect((await list(after)).status).toBe(402)
+    const cut = await access(a.token, after)
+    expect(cut.access).toEqual({ active: false, until: 0 })
+    expect(cut.plan).toBeUndefined()
+    await pay(t.id, after + 30 * DAY)
+    expect(await access(a.token, after)).toMatchObject({ access: { active: true }, plan: { version: 1 } })
+    expect((await list(after)).status).toBe(200)
+  })
+  it('la pausa a mano corta sin gracia, y cambiar otra cosa no toca el vencimiento', async () => {
+    const t = await trainer(), a = await athlete(t)
+    await pay(t.id, NOW + DAY)
+    await call('PATCH', `admin/trainers/${t.id}`, { admin: SECRET, body: { active: false, maxAthletes: 5 } })
+    expect((await access(a.token, NOW)).access.active).toBe(false)
+    await call('PATCH', `admin/trainers/${t.id}`, { admin: SECRET, body: { active: true } })
+    expect((await access(a.token, NOW)).access.until).toBe(NOW + 8 * DAY)
+    await pay(t.id, null)
+    expect((await access(a.token, NOW + 900 * DAY)).access.active).toBe(true)
+  })
+  it('con la cuenta cortada, las sesiones del alumno se siguen guardando', async () => {
+    const t = await trainer(), a = await athlete(t)
+    await pay(t.id, NOW - 30 * DAY)
+    await call('POST', 'sync', { token: a.token, body: syncBody([session('s', '2026-11-10')]) })
+    await pay(t.id, null)
+    expect((await call<AthleteDetail>('GET', `athletes/${a.id}`, { token: t.token })).data.sessions).toHaveLength(1)
   })
 })
 

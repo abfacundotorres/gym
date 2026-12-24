@@ -23,6 +23,8 @@ import { FACTORS, FACTOR_HINT, FACTOR_LABEL, type Factor } from '../../engine/fa
 import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
+import { BlockedPage } from '../coach/BlockedPage'
+import { useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
 import { OnboardingPage } from '../onboarding/OnboardingPage'
 import { ZonesCard } from '../zones/ZonesCard'
@@ -38,6 +40,7 @@ export function TodayPage() {
   const [showAll, setShowAll] = useState(false)
   const [backupMsg, setBackupMsg] = useState<string | null>(null)
   const rules = useRules()
+  const block = useTrainBlock()
 
   const data = useLiveQuery(async () => {
     const monday = weekStart(today)
@@ -70,6 +73,8 @@ export function TodayPage() {
   if (!data) return null
 
   if (data.exerciseCount === 0) return <OnboardingPage />
+  // Con una sesión en curso no se corta: la termina normalmente.
+  if (block && !data.active) return <BlockedPage block={block} />
 
   const scheduled = data.planDays.find((p) => p.weekday === wd)
   const plan = data.planDays.find((p) => p.id === pickedId) ?? scheduled
