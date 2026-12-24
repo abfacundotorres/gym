@@ -1,5 +1,5 @@
 import { formatDDMM } from './dates'
-import type { Recommendation } from './progression'
+import { setsToProgress, type Recommendation } from './progression'
 
 export interface WhyInput {
   rec: Recommendation
@@ -26,8 +26,8 @@ export function explainRecommendation(i: WhyInput): string[] {
   else if (i.comebackDays != null) out.push(`Hace ${i.comebackDays} días que no entrenás: carga y series reducidas. No se aplica la progresión.`)
   else if (rec.pain) out.push(rec.pain === 'dolor' ? `Hubo dolor la última vez${since}: se baja la carga.` : `Hubo molestia la última vez${since}: se mantiene el peso.`)
   else if (rec.status === 'no_history') out.push('No hay historial de este ejercicio: sin base para sugerir un peso, lo elegís vos.')
-  else if (rec.status === 'insufficient') out.push(`La última vez${since} no hubo ${n} series válidas al mismo peso: no se sugiere subir hasta tenerlas.`)
-  else if (rec.status === 'increase') out.push(`Doble progresión: en la última vez${since} hiciste ${rec.repCap} reps o más en las ${n} series con el mismo peso, así que se sube un incremento (+${i.increment}) y se vuelve a ${range[0]} reps.`)
+  else if (rec.status === 'insufficient') out.push(`La última vez${since} no hubo ${setsToProgress(n)} series válidas al mismo peso: no se sugiere subir hasta tenerlas.`)
+  else if (rec.status === 'increase') out.push(`Doble progresión: en la última vez${since} hiciste ${rec.repCap} reps o más en todas las series con el mismo peso, así que se sube un incremento (+${i.increment}) y se vuelve a ${range[0]} reps.`)
   else if (rec.status === 'ready_big_jump') out.push(`Llegaste al tope de ${rec.repCap} reps${since}, pero el próximo salto es de +${rec.bigJumpPct ?? '?'} %: queda a tu decisión.`)
   else if (rec.note === 'spike') out.push(`Subiste muchas reps de golpe con este peso${since}: se repite para confirmarlo antes de seguir.`)
   else if (rec.note === 'rir_defer') out.push(`Llegaste al tope de reps${since} pero sin reservas: se repite el peso y, si lo hacés con margen, la próxima se sube.`)

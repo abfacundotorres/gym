@@ -33,6 +33,13 @@ export const MAX_AUTO_JUMP = 0.1
 /** Con el mismo peso, un salto de esta cantidad de reps o más en cada serie contra la sesión anterior es un pico (D-94). */
 export const SPIKE_REPS = 3
 
+/**
+ * Series al mismo peso que alcanzan para decidir la progresión aunque el plan pida más (D-135). Con un plan de 4 a 6 series y 3 hechas,
+ * pedirlas todas dejaba la sugerencia en "sin datos suficientes" para siempre.
+ */
+export const PROGRESSION_SETS = 3
+export const setsToProgress = (planned: number): number => Math.min(planned, PROGRESSION_SETS)
+
 /** % de aumento de carga comparable al sumar un incremento. */
 export function jumpPct(ex: Pick<Exercise, 'unit' | 'barKg' | 'sledKg' | 'increment'>, weight: number, kgPerBrick: number): number {
   const a = comparableKg(ex, weight, kgPerBrick)
@@ -73,7 +80,8 @@ function baseRecommend(
   }
 
   const valid = validSets(last.item)
-  const ww = progressionWeight(valid, targetSets)
+  const need = setsToProgress(targetSets)
+  const ww = progressionWeight(valid, need)
   const big = ww != null ? jumpPct(ex, ww, opts.kgPerBrick) : 0
   const extended = ww != null && big > MAX_AUTO_JUMP
   const cap = extended ? max + 3 : max
@@ -87,11 +95,11 @@ function baseRecommend(
   const gap = rirGap(lastRir, last.targetRir)
   const tooHard = gap != null && gap <= RIR_HARD_GAP
   const prevWork = prev ? validSets(prev.item).filter((v) => v.weight === ww) : []
-  const prevAtCap = prevWork.length >= targetSets && prevWork.slice(0, targetSets).every((v) => v.reps >= cap)
+  const prevAtCap = prevWork.length >= need && prevWork.slice(0, targetSets).every((v) => v.reps >= cap)
   const spike = isSpike(work, prevWork)
   const fatigue = belowMin(valid, min) >= 2 && !!prev && belowMin(validSets(prev.item), min) >= 2
 
-  if (work.length < targetSets) {
+  if (work.length < need) {
     // Sin datos suficientes: no se sugiere subida. Peso: el de trabajo, o el más alto registrado como referencia.
     const ref = ww ?? maxWeight(last.item.sets.filter((s) => s.type === 'W').map((s) => s.weight))
     return {
@@ -161,7 +169,7 @@ function baseRecommend(
   }
   const easy = !fatigue && !spike && reportedEasy(lastRir, last.targetRir)
   // Cruce con las repeticiones (D-106): si tus RIR altos no se reflejaron en reps, el "fácil" se toma con un punto de descuento.
-  const discounted = easy && rirLooksOptimistic(history, targetSets) && !reportedEasy(lastRir == null ? undefined : lastRir - 1, last.targetRir)
+  const discounted = easy && rirLooksOptimistic(history, need) && !reportedEasy(lastRir == null ? undefined : lastRir - 1, last.targetRir)
   const fast = easy && !discounted
   const hold = !fatigue && !fast && !spike && tooHard
   return {
@@ -206,16 +214,17 @@ export function recommend(
   if (!opts.hold || (rec.status !== 'increase' && rec.status !== 'same' && rec.status !== 'ready_big_jump')) return rec
   const last = history.at(-1)
   const valid = last ? validSets(last.item) : []
-  const ww = progressionWeight(valid, targetSets)
+  const need = setsToProgress(targetSets)
+  const ww = progressionWeight(valid, need)
   if (ww == null) return rec
   const reps = valid.filter((v) => v.weight === ww).map((v) => Math.min(rec.repCap, v.reps))
-  if (reps.length < targetSets) return rec
+  if (reps.length < need) return rec
   const { bigJumpPct: _b, note: _n, ...rest } = rec
   return {
     ...rest,
     status: 'same',
     weight: ww,
-    targets: reps.slice(0, targetSets),
+    targets: Array.from({ length: targetSets }, (_, i) => reps[i] ?? reps.at(-1)!),
     fatigue: false,
     held: true,
     message: opts.holdMessage ?? 'Hoy mantené el peso: sueño y energía bajos',
@@ -237,16 +246,17 @@ function painAdjust(
   if (rec.status !== 'increase' && rec.status !== 'same' && rec.status !== 'ready_big_jump') return marked
   const valid = validSets(last.item)
   const n = rec.targets.length
-  const ww = progressionWeight(valid, n)
+  const need = setsToProgress(n)
+  const ww = progressionWeight(valid, need)
   if (ww == null) return marked
   const reps = valid.filter((v) => v.weight === ww).map((v) => Math.min(rec.repCap, v.reps))
-  if (reps.length < n) return marked
+  if (reps.length < need) return marked
   const { bigJumpPct: _b, note: _n, ...rest } = rec
   return {
     ...rest,
     status: 'same',
     weight: pain === 'dolor' ? deloadWeight(ex, ww, kgPerBrick) : ww,
-    targets: reps.slice(0, n),
+    targets: Array.from({ length: n }, (_, i) => reps[i] ?? reps.at(-1)!),
     fatigue: false,
     pain,
     message: pain === 'dolor' ? 'Hubo dolor la última vez: bajá la carga' : 'Hubo molestia la última vez: mantené el peso',

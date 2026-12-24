@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createDB, type GymDB } from '../db'
-import { activeSession, addRound, addSet, deleteSet, finishSession, finishStaleSession, groupSessionItems, ungroupSessionItems, setItemPain, setSkipped, startSession, swapExercise, updateSet } from '../sessionRepo'
+import { activeSession, addRound, addSet, deleteSet, finishSession, finishStaleSession, groupSessionItems, ungroupSessionItems, setItemPain, setSkipped, moveSets, startSession, swapExercise, updateSet } from '../sessionRepo'
 import type { PlanDay } from '../../engine/types'
 
 const plan: PlanDay = {
@@ -67,6 +67,62 @@ describe('swapExercise', () => {
     cur = (await db.sessions.get(s.id))!
     expect(cur.items.map((i) => [i.exerciseId, i.swappedFrom])).toEqual([['b2', 'b'], ['b3', 'b'], ['a', undefined], ['c', undefined]])
     expect(cur.exerciseIds).toEqual(['b2', 'b3', 'a', 'c'])
+  })
+})
+
+describe('cambiar sin duplicar y pasar series (D-134)', () => {
+  const W = (weight: number, doneAt: number) => ({ type: 'W' as const, weight, reps: 10, doneAt })
+  const shape = async (id: string) => (await db.sessions.get(id))!.items.map((i) => [i.exerciseId, i.sets.map((x) => x.weight)])
+  const start = async (name: string) => {
+    db = createDB(name)
+    await db.exercises.bulkAdd(['a', 'b', 'b2', 'c'].map((id) => ({ id, name: id, family: 'f', unit: 'total', primary: [], secondary: [], range: [8, 12], increment: 5, restSec: 60, warmup: 'none' })))
+    return startSession(db, plan, '2026-11-09', null)
+  }
+  it('ir y volver no deja copias, y vuelve al que tiene las series', async () => {
+    const s = await start('swap-back')
+    await addSet(db, s.id, 0, W(10, 1))
+    expect(await swapExercise(db, s.id, 0, 'b2')).toBe(1)
+    expect(await swapExercise(db, s.id, 1, 'b')).toBe(0) // b2 estaba vacío: se saca
+    expect(await shape(s.id)).toEqual([['b', [10]], ['a', []], ['c', []]])
+    await swapExercise(db, s.id, 0, 'b2')
+    await addSet(db, s.id, 1, W(20, 2))
+    expect(await swapExercise(db, s.id, 1, 'b')).toBe(0) // b2 tiene series: queda
+    expect(await shape(s.id)).toEqual([['b', [10]], ['b2', [20]], ['a', []], ['c', []]])
+  })
+  it('cambiar un ejercicio vacío por uno que está más abajo abre el lugar correcto', async () => {
+    const s = await start('swap-down')
+    expect(await swapExercise(db, s.id, 0, 'c')).toBe(1)
+    expect(await shape(s.id)).toEqual([['a', []], ['c', []]])
+  })
+  it('pasa las series a un ejercicio que no estaba, conservando notas y de cuál venía, aunque la sesión esté terminada', async () => {
+    const s = await start('move-new')
+    await addSet(db, s.id, 0, W(45, 1))
+    await setItemPain(db, s.id, 0, 'molestia')
+    await finishSession(db, s.id, '')
+    expect(await moveSets(db, s.id, 0, 'b2')).toBe(0)
+    const cur = (await db.sessions.get(s.id))!
+    expect(cur.items[0]).toMatchObject({ exerciseId: 'b2', swappedFrom: 'b', pain: 'molestia', sets: [{ weight: 45 }] })
+    expect(cur.exerciseIds).toEqual(['b2', 'a', 'c'])
+    expect(cur.status).toBe('finished')
+  })
+  it('si el destino ya está, junta por hora y saca las copias vacías (caso real del 07/12)', async () => {
+    const s = await start('move-merge')
+    await db.sessions.update(s.id, { items: [
+      { exerciseId: 'b', sets: [{ id: '1', ...W(40, 1) }, { id: '3', ...W(45, 3) }] },
+      { exerciseId: 'b2', swappedFrom: 'b', sets: [{ id: '2', ...W(42, 2) }] },
+      { exerciseId: 'b2', swappedFrom: 'b', sets: [] },
+      { exerciseId: 'a', sets: [] },
+    ] })
+    expect(await moveSets(db, s.id, 0, 'b2')).toBe(0)
+    expect(await shape(s.id)).toEqual([['b2', [40, 42, 45]], ['a', []]])
+    expect((await db.sessions.get(s.id))!.exerciseIds).toEqual(['b2', 'a'])
+  })
+  it('un ejercicio sumado hoy conserva sus series propuestas al pasar', async () => {
+    const s = await start('move-extra')
+    await db.sessions.update(s.id, { extras: { b: 4 } })
+    await addSet(db, s.id, 0, W(10, 1))
+    await moveSets(db, s.id, 0, 'b2')
+    expect((await db.sessions.get(s.id))!.extras).toEqual({ b2: 4 })
   })
 })
 
