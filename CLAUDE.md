@@ -4,6 +4,12 @@ App personal (un usuario, Facu) para registrar series de hipertrofia y recibir
 recomendaciones de carga con reglas determinísticas. 100% offline, sin backend.
 Spec original: el prompt inicial. Decisiones tomadas: `docs/DECISIONES.md`.
 
+## Dos ramas (importante)
+- `main`: la app personal de Facu. Cada push a `main` se publica en su celular. Solo van cambios que pida para su app.
+- `comercial`: ideas para vender la app (entrenadores, planes compartidos, cobro). Está en evaluación: **no se mergea a `main` ni se publica** sin que Facu lo pida.
+- Los arreglos de la app personal van a `main` y después se traen a `comercial` (`git merge origin/main`), nunca al revés.
+- Si algún día se publica `comercial`, tiene que ser en **otro dominio**: en `abfacundotorres.github.io` compartiría la base `gym` (IndexedDB) con la app personal y podría tocar sus datos.
+
 ## Stack
 Vite 8 + React 19 + TypeScript (strict) + Tailwind 4 + vite-plugin-pwa (Workbox)
 + react-router (HashRouter) + Vitest + Dexie + dexie-react-hooks + zod (fake-indexeddb en tests).
