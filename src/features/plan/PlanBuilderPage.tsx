@@ -10,10 +10,7 @@ import { buildPlan, MAX_DAYS, MAX_PRIORITY } from '../../engine/planBuilder'
 import { MUSCLE_LABELS, type Muscle } from '../../engine/types'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
-
-const WEEK: [number, string][] = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']]
-const WEEKDAY_NAME = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
-const PRIORITY: Muscle[] = ['chest', 'lats', 'upper_back', 'delt_side', 'biceps', 'triceps', 'quads', 'hamstrings', 'calves']
+import { PRIORITY, WEEK, WEEKDAY_NAME } from './options'
 
 /** Asistente de plan (D-118): elegís días y prioridades y arma un plan que reemplaza el actual, con tu confirmación. */
 export function PlanBuilderPage() {

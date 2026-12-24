@@ -24,6 +24,8 @@ export function AddToSessionPanel({ session, exercises }: { session: Session; ex
   const mine = [...exercises.values()].filter((e) => !e.archived && !e.cardio && !inSession.has(e.id) && match(e.name)).sort((a, b) => a.name.localeCompare(b.name))
   const catalog = availableCatalog(exercises.values()).filter((c) => match(c.name))
 
+  const hidden = Math.max(0, mine.length - SHOWN) + Math.max(0, catalog.length - SHOWN)
+
   async function add(id: string, entry?: CatalogEntry) {
     const db = getDB()
     if (entry) await addCatalogExercise(db, entry)
@@ -44,7 +46,7 @@ export function AddToSessionPanel({ session, exercises }: { session: Session; ex
         ))}
       </ul>
       {mine.length + catalog.length === 0 && <p className="text-xs text-slate-400">No hay ninguno con ese nombre. Podés crearlo en Plan → Agregar ejercicio.</p>}
-      {mine.length > SHOWN && <p className="text-xs text-slate-400">Hay {mine.length - SHOWN} más de los tuyos: escribí para buscar.</p>}
+      {hidden > 0 && <p className="text-xs text-slate-400">Hay {hidden} más: escribí para buscar.</p>}
       <Chip active={toPlan} onClick={() => setToPlan(!toPlan)}>También dejarlo en el plan de este día</Chip>
       <p className="text-xs text-slate-400">Entra con 3 series al final de la sesión. Si no lo dejás en el plan, es solo para hoy.</p>
       <Button variant="ghost" className="w-full" onClick={() => { setOpen(false); setQ('') }}>Cancelar</Button>

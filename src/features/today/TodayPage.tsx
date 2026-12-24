@@ -23,7 +23,7 @@ import { FACTORS, FACTOR_HINT, FACTOR_LABEL, type Factor } from '../../engine/fa
 import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
-import { ImportFlow } from '../settings/ImportFlow'
+import { OnboardingPage } from '../onboarding/OnboardingPage'
 import { ZonesCard } from '../zones/ZonesCard'
 
 export function TodayPage() {
@@ -68,15 +68,7 @@ export function TodayPage() {
 
   if (!data) return null
 
-  if (data.exerciseCount === 0) {
-    return (
-      <section className="space-y-4">
-        <h1 className="title text-3xl">Bienvenido</h1>
-        <p className="text-slate-300">Para empezar, cargá tus datos iniciales (<code>seed.json</code>) o un backup.</p>
-        <ImportFlow label="Importar datos iniciales" />
-      </section>
-    )
-  }
+  if (data.exerciseCount === 0) return <OnboardingPage />
 
   const scheduled = data.planDays.find((p) => p.weekday === wd)
   const plan = data.planDays.find((p) => p.id === pickedId) ?? scheduled
