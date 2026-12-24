@@ -104,11 +104,10 @@ async function auth(env: Env, req: Request): Promise<{ role: 'trainer' | 'athlet
 const ROW = `SELECT a.id, a.name, a.last_seen AS lastSeen, a.plan_version AS planVersion, a.plan_applied AS planApplied,
   EXISTS (SELECT 1 FROM tokens k WHERE k.subject_id = a.id) AS connected,
   (SELECT MAX(date) FROM sessions s WHERE s.athlete_id = a.id) AS lastDate,
-  (SELECT COUNT(*) FROM sessions s WHERE s.athlete_id = a.id AND s.date > ?1) AS week,
-  EXISTS (SELECT 1 FROM sessions s WHERE s.athlete_id = a.id AND s.date > ?1 AND s.pain = 1) AS pain
+  (SELECT COUNT(*) FROM sessions s WHERE s.athlete_id = a.id AND s.date > ?1) AS week
   FROM athletes a WHERE a.trainer_id = ?2`
-type RawRow = Omit<AthleteRow, 'connected' | 'pain'> & { connected: number; pain: number }
-const toRow = (r: RawRow): AthleteRow => ({ ...r, connected: !!r.connected, pain: !!r.pain })
+type RawRow = Omit<AthleteRow, 'connected'> & { connected: number }
+const toRow = (r: RawRow): AthleteRow => ({ ...r, connected: !!r.connected })
 const weekAgo = (now: number) => new Date(now - 7 * DAY).toISOString().slice(0, 10)
 
 async function trainerApi(env: Env, req: Request, path: string[], trainerId: string, now: number): Promise<unknown> {
@@ -175,8 +174,8 @@ async function athleteApi(env: Env, req: Request, path: string[], id: string, no
     const r = await body(req, syncRequest)
     await env.DB.batch([
       env.DB.prepare('UPDATE athletes SET last_seen = ?, plan_applied = ?, exercises = COALESCE(?, exercises) WHERE id = ?').bind(now, Math.min(r.applied, a.plan_version), r.exercises ? JSON.stringify(r.exercises) : null, id),
-      ...r.sessions.map((s) => env.DB.prepare('INSERT INTO sessions (athlete_id, id, date, pain, data) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (athlete_id, id) DO UPDATE SET date = ?3, pain = ?4, data = ?5')
-        .bind(id, s.id, s.date, s.items.some((i) => i.pain) ? 1 : 0, JSON.stringify(s))),
+      ...r.sessions.map((s) => env.DB.prepare('INSERT INTO sessions (athlete_id, id, date, data) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (athlete_id, id) DO UPDATE SET date = ?3, data = ?4')
+        .bind(id, s.id, s.date, JSON.stringify(s))),
     ])
     // Con la cuenta cortada se siguen recibiendo sesiones (son del alumno), pero no se entregan planes.
     const access = lease(account(a), now)

@@ -182,14 +182,14 @@ describe('plan y sesiones', () => {
     expect(await put({ ...plan, days: [plan.days[0], plan.days[0]] })).toBe(400)
     expect(await put({ ...plan, days: [] })).toBe(400)
   })
-  it('una sesión corregida reemplaza a la anterior; el resumen cuenta 7 días y avisa dolor', async () => {
+  it('una sesión corregida reemplaza a la anterior; el resumen cuenta 7 días', async () => {
     const t = await trainer()
     const a = await athlete(t)
-    await call('POST', 'sync', { token: a.token, body: syncBody([session('viejo', '2026-10-01', { items: [{ exerciseId: 'pec_deck', sets: [], pain: 'dolor' }] }), session('s1', '2026-11-10')], { exercises: exs }) })
+    await call('POST', 'sync', { token: a.token, body: syncBody([session('viejo', '2026-10-01', { items: [] }), session('s1', '2026-11-10')], { exercises: exs }) })
     const row = async () => (await call<AthletesResponse>('GET', 'athletes', { token: t.token })).data.athletes[0]!
-    expect(await row()).toMatchObject({ connected: true, lastDate: '2026-11-10', week: 1, pain: false, lastSeen: NOW })
-    await call('POST', 'sync', { token: a.token, body: syncBody([session('s1', '2026-11-11', { items: [{ exerciseId: 'pec_deck', sets: [], pain: 'molestia' }] })]) })
-    expect(await row()).toMatchObject({ lastDate: '2026-11-11', week: 1, pain: true })
+    expect(await row()).toMatchObject({ connected: true, lastDate: '2026-11-10', week: 1, lastSeen: NOW })
+    await call('POST', 'sync', { token: a.token, body: syncBody([session('s1', '2026-11-11')]) })
+    expect(await row()).toMatchObject({ lastDate: '2026-11-11', week: 1 })
     const d = (await call<AthleteDetail>('GET', `athletes/${a.id}`, { token: t.token })).data
     expect(d.sessions.map((s) => [s.id, s.date])).toEqual([['s1', '2026-11-11'], ['viejo', '2026-10-01']])
     expect(d.exercises).toHaveLength(exs.length) // la segunda vez no los mandó: no se borran
@@ -203,9 +203,26 @@ describe('plan y sesiones', () => {
   it('el mismo id de sesión en dos alumnos no se mezcla', async () => {
     const t = await trainer()
     const a = await athlete(t, 'A'), b = await athlete(t, 'B')
-    await call('POST', 'sync', { token: a.token, body: syncBody([session('igual', '2026-11-10', { note: 'de A' })]) })
-    await call('POST', 'sync', { token: b.token, body: syncBody([session('igual', '2026-11-11', { note: 'de B' })]) })
-    expect((await call<AthleteDetail>('GET', `athletes/${a.id}`, { token: t.token })).data.sessions.map((s) => s.note)).toEqual(['de A'])
+    await call('POST', 'sync', { token: a.token, body: syncBody([session('igual', '2026-11-10', { planDayId: 'de A' })]) })
+    await call('POST', 'sync', { token: b.token, body: syncBody([session('igual', '2026-11-11', { planDayId: 'de B' })]) })
+    expect((await call<AthleteDetail>('GET', `athletes/${a.id}`, { token: t.token })).data.sessions.map((s) => s.planDayId)).toEqual(['de A'])
+  })
+})
+
+describe('datos de salud (C-04)', () => {
+  it('aunque un celular los mande, el servidor no los guarda en ninguna tabla', async () => {
+    const t = await trainer()
+    const a = await athlete(t)
+    const s = session('salud', '2026-11-10', {
+      note: 'SECRETO-1', readiness: { sleep: 1, energy: 1 }, factors: ['alcohol'], soreness: { chest: 3 }, offDay: true, feedback: { chest: { pump: 1 } }, setsDelta: { pec_deck: -1 },
+      items: [{ exerciseId: 'pec_deck', note: 'SECRETO-2', pain: 'dolor', sore: 3, sets: [{ id: 's', type: 'W', weight: 40, reps: 12, note: 'SECRETO-3' }] }],
+    })
+    const ex = { ...exs[0]!, note: 'SECRETO-4', safetyNote: 'SECRETO-5', zones: ['knee'] }
+    expect((await call('POST', 'sync', { token: a.token, body: syncBody([s], { exercises: [ex] }) })).status).toBe(200)
+    await call('PUT', `athletes/${a.id}/plan`, { token: t.token, body: { ...plan, exercises: plan.exercises.map((e) => ({ ...e, note: 'SECRETO-6' })) } })
+    const all = JSON.stringify(await Promise.all(['sessions', 'athletes'].map(async (x) => (await env.DB.prepare(`SELECT * FROM ${x}`).all()).results)))
+    expect(all).toContain('salud')
+    expect(all).not.toMatch(/SECRETO|readiness|factors|sore|offDay|feedback|setsDelta|pain|dolor|zones/)
   })
 })
 

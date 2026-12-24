@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, errorText } from '../../coach/api'
 import type { AthleteDetail, CodeResponse } from '../../coach/protocol'
+import { toExercise, toSession } from '../../coach/share'
 import { trends, weeklySessions } from '../../engine/coachView'
 import { formatDDMM, toISODate } from '../../engine/dates'
-import { FACTOR_LABEL } from '../../engine/factors'
 import { num } from '../../engine/format'
 import { UNIT_SHORT } from '../../engine/load'
 import type { Exercise, Session, SessionItem } from '../../engine/types'
@@ -22,24 +22,19 @@ function sets(item: SessionItem, ex: Exercise | undefined): string {
 }
 
 function SessionCard({ s, exercises, planName }: { s: Session; exercises: Map<string, Exercise>; planName: string }) {
-  const pains = s.items.filter((i) => i.pain)
-  const state = [s.readiness ? `sueño ${s.readiness.sleep}/5, energía ${s.readiness.energy}/5` : '', ...(s.factors ?? []).map((f) => FACTOR_LABEL[f].toLowerCase())].filter(Boolean).join(', ')
   return (
     <li>
       <details className="rounded-2xl bg-surface px-4 ring-1 ring-line">
-        <summary className="flex min-h-13 cursor-pointer items-center justify-between gap-2"><span><span className="digits font-semibold">{formatDDMM(s.date)}</span> <span className="text-sm text-slate-400">{planName}</span></span>{pains.length > 0 && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300">{pains.some((p) => p.pain === 'dolor') ? 'dolor' : 'molestia'}</span>}</summary>
+        <summary className="flex min-h-13 cursor-pointer items-center justify-between gap-2"><span><span className="digits font-semibold">{formatDDMM(s.date)}</span> <span className="text-sm text-slate-400">{planName}</span></span></summary>
         <div className="space-y-2 pb-4 text-sm">
-          {state && <p className="text-slate-400">Llegó con: {state}</p>}
           <ul className="space-y-2">
             {s.items.map((i, n) => (
               <li key={n}>
-                <p className="font-medium">{exercises.get(i.exerciseId)?.name ?? i.exerciseId}{i.pain && <span className="text-amber-300"> · {i.pain}</span>}</p>
+                <p className="font-medium">{exercises.get(i.exerciseId)?.name ?? i.exerciseId}</p>
                 <p className="digits text-slate-300">{sets(i, exercises.get(i.exerciseId))}</p>
-                {i.note && <p className="text-slate-400">“{i.note}”</p>}
               </li>
             ))}
           </ul>
-          {s.note && <p className="text-slate-300">Nota: “{s.note}”</p>}
         </div>
       </details>
     </li>
@@ -58,8 +53,8 @@ export function AthletePage() {
   if (!data) return <section className="space-y-4">{back}{error ? <><p role="alert" className="text-sm text-red-300">{error}</p><Button className="w-full" onClick={reload}>Reintentar</Button></> : <p className="text-sm text-slate-400">Cargando…</p>}</section>
 
   const { athlete: a, plan } = data
-  const sessions = data.sessions as Session[]
-  const list = [...(plan?.exercises ?? []), ...data.exercises] as Exercise[]
+  const sessions = data.sessions.map(toSession)
+  const list = [...(plan?.exercises ?? []), ...data.exercises].map(toExercise)
   const exercises = new Map(list.map((e) => [e.id, e]))
   const weeks = weeklySessions(sessions, toISODate(new Date()))
   const target = plan?.days.length

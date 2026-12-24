@@ -53,7 +53,7 @@ export function AthletesPage() {
           {data.athletes.map((a) => (
             <li key={a.id}>
               <Link to={`/alumnos/${a.id}`} className="block rounded-2xl bg-surface p-4 ring-1 ring-line">
-                <span className="flex items-center justify-between gap-2"><span className="min-w-0 truncate font-semibold">{a.name}</span>{a.pain && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300">molestia</span>}</span>
+                <span className="block truncate font-semibold">{a.name}</span>
                 <span className="block text-sm text-slate-400">{status(a)}</span>
               </Link>
             </li>

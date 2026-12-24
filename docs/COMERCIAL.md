@@ -10,7 +10,7 @@ En evaluación: no se mergea a `main` ni se publica sin que Facu lo pida. Client
 - El token vive en `localStorage`, no en la base: no viaja en los backups.
 
 ## C-02 · Lo que hace cada uno
-- **Entrenador** (`/alumnos`): lista con última sesión, sesiones en 7 días, molestias y estado del plan; ficha con sesiones por semana, cambio de e1RM y detalle; editor de plan (proponer, copiar de otro alumno, a mano, rango de reps, ejercicios propios).
+- **Entrenador** (`/alumnos`): lista con última sesión, sesiones en 7 días y estado del plan; ficha con sesiones por semana, cambio de e1RM y detalle; editor de plan (proponer, copiar de otro alumno, a mano, rango de reps, ejercicios propios).
 - **Alumno:** ve "X te mandó un plan" y lo usa con un toque; no se aplica solo. Sus ejercicios y su historial no se pisan, y se guarda copia del plan anterior.
 
 ## C-03 · Si el entrenador o gimnasio no paga
@@ -21,7 +21,13 @@ En evaluación: no se mergea a `main` ni se publica sin que Facu lo pida. Client
 - **Límites:** 7 y 14 días son criterio mío. Es una app web: alguien técnico puede saltearlo tocando el almacenamiento, y atrasar el reloj del celular estira el permiso. El uso propio del entrenador (sin alumnos) no se corta.
 
 ## Datos y privacidad
-Al servidor van: nombre que pone el entrenador, ejercicios, y sesiones terminadas completas (incluye notas, molestias, agujetas, sueño, energía y factores como enfermo o alcohol: **son datos de salud**). No van: peso corporal, calorías, molestias por zona ni ajustes. El alumno lo lee antes de conectarse. Desconectarse o ser sacado borra sus sesiones y ejercicios del servidor; el plan y el nombre quedan hasta que el entrenador lo saque.
+Al servidor van: nombre que pone el entrenador, ejercicios, y de cada sesión terminada solo fecha y horario, ejercicios, series, pesos, reps, RIR y descansos. El alumno lo lee antes de conectarse. Desconectarse o ser sacado borra sus sesiones y ejercicios del servidor; el plan y el nombre quedan hasta que el entrenador lo saque.
+
+**C-04 · Sin datos de salud ni notas del alumno** (pedido de Facu). No salen del celular: molestias, agujetas, sueño, energía, factores del día (enfermo, alcohol…), "a duras penas", pump y carga por músculo, notas (de sesión, ejercicio y serie), aclaración de seguridad y zonas de un ejercicio, `setsDelta`, peso corporal, calorías, molestias por zona y ajustes.
+- Es una lista de lo permitido (`src/coach/share.ts`) que aplican el celular y también el servidor: un campo nuevo no viaja hasta agregarlo ahí.
+- Costo: el entrenador no se entera de una molestia por la app. Al cambiar de celular vuelve el historial sin esos datos (sí están en el backup), y una sesión con dolor o agujetas pasa a contar como cualquier otra para sugerir la carga.
+- Siguen siendo datos personales: nombre, y cuándo y cómo entrena. Los nombres de ejercicios propios y de los días, y el nombre del alumno, son texto libre.
+
 **Pendiente antes de tener alumnos reales:** política de privacidad, revisión legal (Ley 25.326) y copias de la base.
 
 ## Probar en local

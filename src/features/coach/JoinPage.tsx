@@ -68,8 +68,8 @@ export function JoinPage() {
       {valid && athlete && (
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold">Qué va a ver tu entrenador</h2>
-          <p><strong>Sí:</strong> tus sesiones terminadas, también las que ya tenés: ejercicios, pesos, reps, esfuerzo, notas, molestias, agujetas y cómo llegaste ese día (sueño, energía, enfermo, alcohol).</p>
-          <p><strong>No:</strong> tu peso corporal, tus calorías ni las molestias por zona que anotás en Hoy.</p>
+          <p><strong>Sí:</strong> tus sesiones terminadas, también las que ya tenés: fecha y horario, ejercicios, series, pesos, reps, descansos y esfuerzo (RIR).</p>
+          <p><strong>No:</strong> nada de salud ni lo que escribís. Molestias, agujetas, sueño, energía, enfermo, alcohol, notas, peso corporal y calorías quedan solo en tu celular. Si algo te duele, avisale vos.</p>
           <p className="text-slate-400">Se guarda en el servidor de la app. Te desconectás cuando quieras desde Ajustes y se borra de ahí.</p>
         </Card>
       )}

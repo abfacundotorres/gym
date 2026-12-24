@@ -2,13 +2,13 @@ import { z } from 'zod'
 import { getSettings, stableStringify } from '../data/backup'
 import { SETTINGS_KEY, type GymDB } from '../data/db'
 import { createFirstMesocycle, replacePlan } from '../data/planRepo'
-import { exercise, session } from '../data/schemas'
 import type { ISODate } from '../engine/dates'
 import { starterExercises } from '../engine/onboarding'
-import { DISCLAIMER_VERSION, type Exercise, type Session } from '../engine/types'
+import { DISCLAIMER_VERSION, type Exercise } from '../engine/types'
 import { api, ApiError } from './api'
 import { normalizeCode } from './code'
 import { getLink, patchLink, setLink, type Link } from './link'
+import { shareExercise, sharedExercise, sharedSession, shareSession, toExercise, toSession } from './share'
 import { coachPlan, SYNC_BATCH, type LinkResponse, type RestoreResponse, type SyncResponse } from './protocol'
 
 /** Huella corta (FNV-1a de 32 bits + largo): solo decide si algo cambió desde el último envío. */
@@ -37,13 +37,12 @@ export async function connect(db: GymDB, codeText: string, acceptedAt: number | 
 async function restore(db: GymDB, token: string): Promise<void> {
   if ((await db.sessions.count()) > 0) return
   const raw = await api<RestoreResponse>('restore', { token })
-  const data = z.object({ exercises: z.array(exercise), sessions: z.array(session) }).parse(raw)
+  const data = z.object({ exercises: z.array(sharedExercise), sessions: z.array(sharedSession) }).parse(raw)
   if (!data.sessions.length) return
   await db.transaction('rw', db.exercises, db.sessions, async () => {
     if ((await db.sessions.count()) > 0) return
-    await addMissing(db, data.exercises as Exercise[])
-    // El bloque de esas sesiones no viaja: quedan como historial, sin bloque.
-    await db.sessions.bulkPut((data.sessions as Session[]).map((s) => ({ ...s, mesocycleId: null })))
+    await addMissing(db, data.exercises.map(toExercise))
+    await db.sessions.bulkPut(data.sessions.map(toSession))
   })
 }
 
@@ -76,9 +75,9 @@ async function syncOnce(db: GymDB): Promise<SyncResult> {
       await restore(db, token)
       patchLink(token, ({ needsRestore: _done, ...l }) => l)
     }
-    const all = (await db.sessions.where('status').equals('finished').toArray()).map((s) => ({ s, print: fingerprint(s) }))
+    const all = (await db.sessions.where('status').equals('finished').toArray()).map(shareSession).map((s) => ({ s, print: fingerprint(s) }))
     const pending = all.filter((x) => start.sent[x.s.id] !== x.print)
-    const exercises = await db.exercises.toArray()
+    const exercises = (await db.exercises.toArray()).map(shareExercise)
     const exPrint = fingerprint(exercises)
     for (let i = 0; i === 0 || i < pending.length; i += SYNC_BATCH) {
       const cur = getLink()
@@ -118,7 +117,7 @@ export async function applyPendingPlan(db: GymDB, today: ISODate): Promise<boole
   if (!link?.pending) return false
   const { version, body } = link.pending
   if ((await db.sessions.where('status').equals('in_progress').count()) > 0) return false
-  await addMissing(db, body.exercises as Exercise[])
+  await addMissing(db, body.exercises.map(toExercise))
   if ((await db.planDays.count()) === 0) await addMissing(db, starterExercises('gym'))
   if (!(await replacePlan(db, body.days.map(({ id: _id, ...d }) => d)))) return false
   if (!(await db.mesocycles.where('status').equals('active').first())) await createFirstMesocycle(db, today)

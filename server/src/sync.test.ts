@@ -108,11 +108,11 @@ describe('sincronizar', () => {
     const sent: string[][] = []
     const real = fetch
     vi.stubGlobal('fetch', (u: string, i: RequestInit) => { if (u.endsWith('/sync')) sent.push((JSON.parse(i.body as string) as { sessions: Session[] }).sessions.map((x) => x.id)); return real(u, i) })
-    await db.sessions.update('a', { note: 'corregida' })
+    await db.sessions.update('a', { planDayId: 'corregida' })
     await sync(db)
     await sync(db)
     expect(sent).toEqual([['a'], []])
-    expect((await s.see()).sessions.find((x) => x.id === 'a')?.note).toBe('corregida')
+    expect((await s.see()).sessions.find((x) => x.id === 'a')?.planDayId).toBe('corregida')
   })
   it('sin internet no pierde nada ni se desconecta; al volver manda todo', async () => {
     const s = await setup(), db = open()
@@ -191,6 +191,26 @@ describe('privacidad', () => {
     await sync(db)
     expect(bodies.join()).not.toMatch(/87\.3|ZONA-PRIVADA|kgPerBrick/)
     expect(JSON.stringify(await exportBackup(db))).not.toContain(getLink()!.token)
+  })
+  it('molestias, sueño, notas y demás no salen del celular, no provocan envíos y el celular los conserva', async () => {
+    const s = await setup(), db = open()
+    const bodies: string[] = []
+    const real = fetch
+    vi.stubGlobal('fetch', (u: string, i: RequestInit) => { bodies.push(String(i.body ?? '')); return real(u, i) })
+    const full = session('salud', {
+      note: 'SECRETO', readiness: { sleep: 1, energy: 1 }, factors: ['sick'], soreness: { chest: 3 }, offDay: true, feedback: { chest: { pump: 1 } }, setsDelta: { pec_deck: -1 },
+      items: [{ exerciseId: 'pec_deck', note: 'SECRETO', pain: 'dolor', sore: 3, sets: [{ id: 's', type: 'W', weight: 40, reps: 12, rir: 2, note: 'SECRETO' }] }],
+    })
+    await db.exercises.add({ ...starterExercises('gym').find((e) => e.id === 'pec_deck')!, note: 'SECRETO', safetyNote: 'SECRETO', zones: ['knee'] })
+    await db.sessions.add(full)
+    await connect(db, s.code, 1)
+    expect(bodies.join()).toContain('"weight":40')
+    expect(bodies.join()).not.toMatch(/SECRETO|readiness|factors|sore|offDay|feedback|setsDelta|pain|dolor|zones/)
+    expect(await db.sessions.get('salud')).toEqual(full)
+    bodies.length = 0
+    await db.sessions.update('salud', { note: 'otra nota' })
+    await sync(db)
+    expect((JSON.parse(bodies[0]!) as { sessions: unknown[] }).sessions).toEqual([])
   })
   it('importar un backup (reemplazar) no desconecta; desconectarse borra del servidor y no del celular', async () => {
     const s = await setup(), db = open()
