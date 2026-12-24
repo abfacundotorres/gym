@@ -15,6 +15,7 @@ function commit(): string {
 }
 
 // Base configurable para hosting estático (GitHub Pages usa /<repo>/).
+const API = process.env.API ?? 'http://localhost:8787'
 const base = process.env.BASE ?? '/'
 
 // CSP solo en build: en dev, Vite inyecta scripts inline y HMR por websocket.
@@ -80,8 +81,11 @@ export default defineConfig({
       },
     }),
   ],
+  // La API corre aparte en desarrollo (`npm run api`); publicada, está en el mismo dominio.
+  server: { proxy: { '/api': API } },
+  preview: { proxy: { '/api': API } },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
     environment: 'node',
   },
 })

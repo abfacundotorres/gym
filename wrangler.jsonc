@@ -1,0 +1,10 @@
+{
+  // Versión comercial: la app y la API en el mismo dominio (así la CSP sigue en connect-src 'self').
+  // NO publicar sin que Facu lo pida. `database_id` se completa al crear la base (ver docs/COMERCIAL.md).
+  "name": "gym-entrenadores",
+  "send_metrics": false,
+  "main": "server/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "gym-entrenadores", "database_id": "local", "migrations_dir": "server/migrations" }]
+}

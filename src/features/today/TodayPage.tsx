@@ -23,6 +23,7 @@ import { FACTORS, FACTOR_HINT, FACTOR_LABEL, type Factor } from '../../engine/fa
 import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
+import { CoachBanner } from '../coach/CoachBanner'
 import { OnboardingPage } from '../onboarding/OnboardingPage'
 import { ZonesCard } from '../zones/ZonesCard'
 
@@ -108,6 +109,7 @@ export function TodayPage() {
 
   return (
     <section className="space-y-4">
+      <CoachBanner />
       {(needsBackupReminder(data.lastBackupAt, data.sessionTimes) || backupMsg) && (
         <div role="status" aria-label="Backup pendiente" className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
           {needsBackupReminder(data.lastBackupAt, data.sessionTimes) && <p>Tenés sesiones sin respaldar. Los datos están solo en este celu.</p>}

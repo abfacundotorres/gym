@@ -10,6 +10,12 @@ Spec original: el prompt inicial. Decisiones tomadas: `docs/DECISIONES.md`.
 - Los arreglos de la app personal van a `main` y después se traen a `comercial` (`git merge origin/main`), nunca al revés.
 - Si algún día se publica `comercial`, tiene que ser en **otro dominio**: en `abfacundotorres.github.io` compartiría la base `gym` (IndexedDB) con la app personal y podría tocar sus datos.
 
+## Servidor y entrenadores (solo en `comercial`)
+- `docs/COMERCIAL.md`: decisiones C-xx, datos que viajan, cómo probar y publicar. `server/` = API (Cloudflare Worker + D1; `api.ts` la lógica, `index.ts` la entrada: ahí solo se exportan manejadores). `src/coach/` = contrato, conexión y sincronización. `src/features/coach/` = pantallas. `src/engine/coachView.ts` = resumen de un alumno.
+- "Cero requests" vale mientras no haya conexión con un entrenador; después, solo a `/api` del mismo dominio.
+- Migraciones del servidor: agregar un archivo en `server/migrations/`, nunca editar los que ya están.
+- `npm run api` (API local) y `npm run admin` (alta de entrenadores). Los e2e levantan los dos servidores.
+
 ## Stack
 Vite 8 + React 19 + TypeScript (strict) + Tailwind 4 + vite-plugin-pwa (Workbox)
 + react-router (HashRouter) + Vitest + Dexie + dexie-react-hooks + zod (fake-indexeddb en tests).

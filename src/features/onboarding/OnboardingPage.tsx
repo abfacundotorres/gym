@@ -1,18 +1,21 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { useLink } from '../../coach/link'
 import { getDB } from '../../data/db'
 import { completeOnboarding } from '../../data/onboardingRepo'
 import { parseKg } from '../../engine/bodyweight'
 import { toISODate } from '../../engine/dates'
-import { blankPlan, starterPlan, type Gear, type Level } from '../../engine/onboarding'
+import { blankPlan, starterExercises, starterPlan, type Gear, type Level } from '../../engine/onboarding'
 import { MAX_DAYS, MAX_PRIORITY } from '../../engine/planBuilder'
 import { MUSCLE_LABELS, type Muscle, type Phase, type PlanDay } from '../../engine/types'
 import { isInstalled, isIOS } from '../../lib/install'
 import { BottomBar } from '../../ui/BottomBar'
-import { Button, Card } from '../../ui/Button'
-import { Disclaimer } from '../../ui/Disclaimer'
+import { Button, Card, LINK_BUTTON } from '../../ui/Button'
+import { AcceptDisclaimer } from '../../ui/Disclaimer'
 import { Chip } from '../../ui/Stepper'
 import { PRIORITY, WEEK } from '../plan/options'
 import { ImportFlow } from '../settings/ImportFlow'
+import { CoachBanner } from '../coach/CoachBanner'
 import { DraftPlan } from './DraftPlan'
 
 const GOALS: [Phase | null, string][] = [['bulk', 'Ganar músculo'], ['cut', 'Bajar grasa'], ['maintain', 'Mantenerme'], [null, 'No sé todavía']]
@@ -40,6 +43,7 @@ function Option({ active, title, hint, onClick }: { active: boolean; title: stri
 
 /** Alta de quien instala la app sin datos (D-132): unas preguntas, un plan propuesto o armado a mano, y listo. No guarda nada hasta el final. */
 export function OnboardingPage() {
+  const link = useLink()
   const [step, setStep] = useState<Step>('welcome')
   const [acceptedAt, setAcceptedAt] = useState<number | null>(null)
   const [goal, setGoal] = useState<Phase | null | undefined>(undefined)
@@ -97,15 +101,11 @@ export function OnboardingPage() {
               : 'Conviene instalarla: menú del navegador → Instalar app (o Agregar a la pantalla principal).'}
           </p>
         )}
-        <p className="text-sm text-slate-400">Tus datos quedan solo en este dispositivo.</p>
-        <Card className="space-y-3">
-          <h2 className="font-semibold">Entrenás a tu criterio</h2>
-          <Disclaimer />
-          <button type="button" role="checkbox" aria-checked={acceptedAt !== null} onClick={() => setAcceptedAt(acceptedAt === null ? Date.now() : null)} className={`flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium ring-1 ${acceptedAt !== null ? 'bg-accent/15 text-accent ring-accent' : 'bg-raised ring-line'}`}>
-            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md ring-1 ring-current">{acceptedAt !== null ? '✓' : ''}</span>
-            Soy mayor de 18, lo leí y entreno bajo mi responsabilidad
-          </button>
-        </Card>
+        <CoachBanner />
+        {link?.role === 'athlete' && !link.pending && <p role="status" className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">Conectado con {link.trainerName}. Todavía no te mandó un plan: esperalo o armá uno mientras tanto.</p>}
+        {!link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
+        {!link && <p className="text-sm text-slate-400">Si entrenás por tu cuenta, tus datos quedan solo en este dispositivo.</p>}
+        <AcceptDisclaimer at={acceptedAt} onChange={setAcceptedAt} />
         <Button variant="primary" className="w-full" disabled={acceptedAt === null} onClick={() => go('you')}>Empezar</Button>
         <ImportFlow label="Ya tengo un backup" />
       </section>
@@ -172,7 +172,7 @@ export function OnboardingPage() {
             <h1 className="title text-3xl">Tu plan</h1>
             <p className="text-sm text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. Es un punto de partida: cambiá lo que quieras.</p>
           </header>
-          <DraftPlan plan={plan} gear={gear} onChange={(p) => { setPlan(p); setEdited(true) }} />
+          <DraftPlan plan={plan} exercises={starterExercises(gear)} onChange={(p) => { setPlan(p); setEdited(true) }} />
         </>
       )}
 

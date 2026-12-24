@@ -78,7 +78,7 @@ export type Seed = z.infer<typeof seedSchema>
 export const BACKUP_FORMAT = 'gym-backup'
 export const BACKUP_VERSION = 1
 
-const exercise = z.object({
+export const exercise = z.object({
   id: z.string(),
   name: z.string(),
   family: z.string(),
@@ -100,7 +100,7 @@ const exercise = z.object({
   zones: z.array(z.enum(ZONES)).optional(),
 })
 
-const planDay = z.object({
+export const planDay = z.object({
   id: z.string(),
   name: z.string(),
   weekday: z.number().int().min(0).max(6),
@@ -142,7 +142,7 @@ const setEntry = z.object({
   restSec: z.number().int().nonnegative().optional(),
 })
 
-const session = z.object({
+export const session = z.object({
   id: z.string(),
   date: isoDate,
   planDayId: z.string(),

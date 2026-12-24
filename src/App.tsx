@@ -2,6 +2,10 @@ import { HashRouter, Route, Routes } from 'react-router'
 import { Layout } from './ui/Layout'
 import { useTheme } from './lib/theme'
 import { TodayPage } from './features/today/TodayPage'
+import { AthletePage } from './features/coach/AthletePage'
+import { AthletePlanPage } from './features/coach/AthletePlanPage'
+import { AthletesPage } from './features/coach/AthletesPage'
+import { JoinPage } from './features/coach/JoinPage'
 import { NotFound } from './features/NotFound'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SessionPage } from './features/session/SessionPage'
@@ -53,6 +57,11 @@ export function App() {
           <Route path="peso" element={<BodyweightPage />} />
           <Route path="diagnostico" element={<DiagnosticPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
+          <Route path="unirme" element={<JoinPage />} />
+          <Route path="unirme/:code" element={<JoinPage />} />
+          <Route path="alumnos" element={<AthletesPage />} />
+          <Route path="alumnos/:id" element={<AthletePage />} />
+          <Route path="alumnos/:id/plan" element={<AthletePlanPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

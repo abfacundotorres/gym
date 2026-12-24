@@ -10,6 +10,7 @@ import { Button, Card } from '../../ui/Button'
 import { AutoCopies } from './AutoCopies'
 import { ImportFlow } from './ImportFlow'
 import { VolumeTargets } from './VolumeTargets'
+import { CoachSettings } from '../coach/CoachSettings'
 import { About } from './About'
 import { StorageStatus } from './StorageStatus'
 import { Preferences } from './Preferences'
@@ -62,6 +63,8 @@ export function SettingsPage() {
         <RulesSettings />
         <Link to="/ejercicios" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4 text-sm"><span>Ejercicios: unidades, rangos, incrementos y descansos</span><span aria-hidden="true" className="text-slate-500">›</span></Link>
       </div>
+
+      <CoachSettings />
 
       <div className="space-y-3">
         <h2 className="eyebrow text-slate-400">Backup</h2>

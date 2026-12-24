@@ -12,6 +12,8 @@ Auditoría del 09/11/2026 (código y build; no incluye la página publicada).
   desarrollo (ESLint, build) y no viajan al celular.
 - **Datos personales fuera del repo:** `seed.json` está en `.gitignore` y no va en el bundle.
 
+> En la rama `comercial` hay además un servidor y datos de alumnos: ver `docs/COMERCIAL.md`. Lo de "sin red" vale solo sin entrenador conectado.
+
 ## Riesgos conocidos
 1. **Pérdida de datos.** Todo vive en el navegador de cada dispositivo. Borrar los datos del sitio o desinstalar
    la app los elimina. Hacé un backup JSON (Ajustes) cada tanto; la app avisa pasados 7 días con sesiones nuevas.

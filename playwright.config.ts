@@ -10,9 +10,17 @@ export default defineConfig({
     trace: 'off',
     ...devices['Pixel 7'],
   },
-  webServer: {
+  webServer: [{
+    // API de entrenadores con una base local (C-01).
+    command: 'npm run api -- --persist-to .wrangler/e2e --var ADMIN_SECRET:secreto-de-e2e-largo',
+    env: { API_PERSIST: '.wrangler/e2e' },
+    url: 'http://localhost:8787/api/',
+    ignoreHTTPSErrors: true,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  }, {
     command: 'npx vite preview --base /gym/ --port 4174 --strictPort',
     url: 'http://localhost:4174/gym/',
     reuseExistingServer: !process.env.CI,
-  },
+  }],
 })
