@@ -25,6 +25,7 @@ import { ExercisesPage } from './features/exercises/ExercisesPage'
 import { ExerciseEditPage } from './features/exercises/ExerciseEditPage'
 import { DiagnosticPage } from './features/diagnostic/DiagnosticPage'
 import { NewExercisePage } from './features/exercises/NewExercisePage'
+import { MacrosPage } from './features/body/MacrosPage'
 import { BodyweightPage } from './features/body/BodyweightPage'
 
 export function App() {
@@ -54,6 +55,7 @@ export function App() {
           <Route path="ejercicios" element={<ExercisesPage />} />
           <Route path="ejercicios/:exId" element={<ExerciseEditPage />} />
           <Route path="ejercicio-nuevo" element={<NewExercisePage />} />
+          <Route path="comida" element={<MacrosPage />} />
           <Route path="peso" element={<BodyweightPage />} />
           <Route path="diagnostico" element={<DiagnosticPage />} />
           <Route path="ajustes" element={<SettingsPage />} />

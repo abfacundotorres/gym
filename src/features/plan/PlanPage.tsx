@@ -107,6 +107,7 @@ export function PlanPage() {
 
       <Link to="/semana" className={`${LINK_BUTTON} w-full`}>Revisión de la semana</Link>
       <Link to="/plan/armar" className={`${LINK_BUTTON} w-full`}>Armar un plan nuevo</Link>
+      <Link to="/comida" className={`${LINK_BUTTON} w-full`}>Comida y macros</Link>
 
       {issues.length + tired.length > 0 && (
         <div role="note" aria-label="Reparto del plan" className="space-y-1 rounded-2xl bg-surface p-3 text-xs text-slate-400">

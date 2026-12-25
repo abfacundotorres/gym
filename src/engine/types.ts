@@ -195,6 +195,9 @@ export interface Session {
   exerciseIds: string[]
 }
 
+/** Datos del cuerpo para estimar el gasto (D-139). Sin `sex` = no lo dijo. */
+export interface BodyProfile { heightCm: number; birthYear: number; sex?: 'm' | 'f'; activity: 'low' | 'mid' | 'high' }
+
 export interface Settings {
   kgPerBrick: number
   /** Overrides por ejercicio; si falta, se usa el del ejercicio. */
@@ -208,6 +211,8 @@ export interface Settings {
   rules?: Partial<Rules>
   /** Calorías diarias que comés hoy (promedio) y desde cuándo, para ajustarlas según el peso (D-117). Opcional. */
   nutrition?: { kcal: number; since: ISODate }
+  /** Altura y datos para estimar calorías y macros (D-139). Opcional. */
+  body?: BodyProfile
   /** Modo esencial: durante la sesión solo se ven los avisos que cambian una decisión (D-125). */
   essential?: boolean
   /** Aviso de responsabilidad aceptado en el alta (D-133): qué versión del texto y cuándo (ms epoch). */

@@ -52,7 +52,7 @@ export function AddDayPage() {
       <Link to="/plan" className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← Plan</Link>
       <header className="space-y-1">
         <h1 className="title text-3xl">Agregar un día</h1>
-        <p className="text-sm text-slate-400">Se repite todas las semanas. Si es solo por hoy, usá <Link to="/extra" className="inline-block py-1 text-accent">Sesión extra</Link>.</p>
+        <p className="text-sm text-slate-400">Se repite todas las semanas. Si es solo por hoy, usá <Link to="/extra" className="inline-flex min-h-11 items-center py-1 text-accent">Sesión extra</Link>.</p>
       </header>
       <Card className="space-y-2">
         <p className="eyebrow text-slate-400">Qué día</p>

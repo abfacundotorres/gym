@@ -108,6 +108,7 @@ sin problema; con "Mezclar" no toca los pesos que ya tenés y con "Reemplazar to
 - `rules` (opcional, D-78): las reglas del motor que se cambiaron, solo esas: `{ comebackMinDays?: 7-21, comebackLoadPct?: [corta, media, larga] (50-100), failureSessionMin?: 2-5, failureStreakMin?: 2-6, spikePct?: 20-200, spikeMinExtra?: 1-10, deloadMode?: 'standard'|'light'|'rest' }`. Los que faltan valen lo de siempre; un valor fuera de rango se rechaza al importar.
 - `essential` (opcional, D-125): `true` = modo esencial; en la sesión se ocultan los avisos informativos (patrones de riesgo, sueño bajo, poco tiempo y las aclaraciones de esfuerzo). Sin el campo, se ven todos.
 - `disclaimer` (opcional, D-133): `{ version, at }`: versión del aviso de responsabilidad aceptado en el alta y cuándo (ms epoch). Sin el campo no se aceptó desde la app (instalación anterior o backup viejo).
+- `body` (opcional, D-139): `{ heightCm: 120-230, birthYear, sex?: 'm'|'f', activity: 'low'|'mid'|'high' }`: datos para estimar calorías y macros. Sin `sex`, no lo dijo.
 - `nutrition` (opcional, D-117): `{ kcal: 800-10000, since: 'YYYY-MM-DD' }`: las calorías diarias que comés (promedio, anotadas por vos) y desde qué día rigen. Sin el campo no hay calorías anotadas.
 
 ## CSV de series (`gym-series-AAAA-MM-DD.csv`)
