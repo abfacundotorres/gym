@@ -218,6 +218,8 @@ const settings = z.object({
   essential: z.boolean().optional(),
   /** Opcional (D-133): aviso de responsabilidad aceptado. */
   disclaimer: z.object({ version: z.number().int().positive(), at: z.number() }).optional(),
+  /** Opcional (D-139): datos para calcular macros. */
+  body: z.object({ heightCm: z.number().int().min(120).max(230), birthYear: z.number().int().min(1900).max(2100), sex: z.enum(['m', 'f']).optional(), activity: z.enum(['low', 'mid', 'high']) }).optional(),
   nutrition: z.object({ kcal: z.number().int().min(800).max(10000), since: isoDate }).optional(),
   /** Opcional (D-78): reglas del motor que se cambiaron. */
   rules: z
