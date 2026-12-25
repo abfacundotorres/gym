@@ -14,6 +14,8 @@ import { ExtraSessionPage } from './features/extra/ExtraSessionPage'
 import { PlanPage } from './features/plan/PlanPage'
 import { WeeklyReviewPage } from './features/progress/WeeklyReviewPage'
 import { ProgressPage } from './features/progress/ProgressPage'
+import { AddDayPage } from './features/plan/AddDayPage'
+import { SplitPage } from './features/plan/SplitPage'
 import { PlanBuilderPage } from './features/plan/PlanBuilderPage'
 import { NextBlockPage } from './features/plan/NextBlockPage'
 import { CalibrationPage } from './features/calibration/CalibrationPage'
@@ -46,6 +48,8 @@ export function App() {
           <Route path="semana" element={<WeeklyReviewPage />} />
           <Route path="progreso" element={<ProgressPage />} />
           <Route path="plan/armar" element={<PlanBuilderPage />} />
+          <Route path="plan/armar/:splitId" element={<SplitPage />} />
+          <Route path="plan/dia" element={<AddDayPage />} />
           <Route path="plan/siguiente" element={<NextBlockPage />} />
           <Route path="ejercicios" element={<ExercisesPage />} />
           <Route path="ejercicios/:exId" element={<ExerciseEditPage />} />

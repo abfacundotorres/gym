@@ -1,7 +1,7 @@
 import { weekStart, type ISODate } from '../engine/dates'
 import { postponeDeload, startDeloadNow } from '../engine/periodization'
 import { addPlanItem, moveItem, removePlanItem } from '../engine/planEdit'
-import type { Mesocycle, Phase, PlanDay } from '../engine/types'
+import type { Exercise, Mesocycle, Phase, PlanDay } from '../engine/types'
 import { exportBackup } from './backup'
 import type { GymDB } from './db'
 import { snapshotBeforeChange } from './safety'
@@ -165,15 +165,58 @@ export const removeExerciseFromDay = (db: GymDB, dayId: string, exerciseId: stri
 export const moveExerciseInDay = (db: GymDB, dayId: string, exerciseId: string, dir: -1 | 1) =>
   editDay(db, dayId, (days) => days.map((d) => (d.id === dayId ? { ...d, items: moveItem(d.items, exerciseId, dir) } : d)))
 
+/** Crea los ejercicios de esos días que faltan en el almacén, sin pisar los que ya están. */
+async function addMissing(db: GymDB, days: Pick<PlanDay, 'items'>[], pool: Exercise[]): Promise<void> {
+  const ids = new Set(days.flatMap((d) => d.items).flatMap((i) => [i.exerciseId, ...i.alt]))
+  const have = new Set(await db.exercises.toCollection().primaryKeys())
+  await db.exercises.bulkAdd(pool.filter((e) => ids.has(e.id) && !have.has(e.id)))
+}
+
+const training = async (db: GymDB) => (await db.sessions.where('status').equals('in_progress').count()) > 0
+
+/** Suma un día al plan (D-137). false si está vacío, si ese día de la semana ya tiene uno o si hay una sesión en curso. */
+export async function addPlanDay(db: GymDB, day: Omit<PlanDay, 'id'>, pool: Exercise[] = []): Promise<boolean> {
+  return db.transaction('rw', [db.planDays, db.sessions, db.exercises], async () => {
+    const id = `plan-${day.weekday}`
+    if (!day.items.length || (await training(db))) return false
+    if ((await db.planDays.toArray()).some((d) => d.weekday === day.weekday || d.id === id)) return false
+    await addMissing(db, [day], pool)
+    await db.planDays.add({ ...day, name: day.name.trim() || 'Día nuevo', id })
+    return true
+  })
+}
+
+export async function renamePlanDay(db: GymDB, dayId: string, name: string): Promise<void> {
+  if (name.trim()) await db.planDays.update(dayId, { name: name.trim() })
+}
+
+/** Quita un día entero del plan (D-137), también de la plantilla del bloque siguiente. El historial queda. El último día no se puede quitar. */
+export async function removePlanDay(db: GymDB, dayId: string): Promise<boolean> {
+  if ((await training(db)) || (await db.planDays.count()) <= 1) return false
+  await snapshotBeforeChange(await exportBackup(db), 'quitar un día del plan')
+  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles], async () => {
+    if ((await training(db)) || (await db.planDays.count()) <= 1) return false
+    await db.planDays.delete(dayId)
+    for (const m of await db.mesocycles.where('status').equals('active').toArray()) {
+      if (!m.nextPlan?.some((d) => d.id === dayId)) continue
+      const { nextPlan, ...rest } = m
+      const left = nextPlan.filter((d) => d.id !== dayId)
+      await db.mesocycles.put(left.length ? { ...rest, nextPlan: left } : rest)
+    }
+    return true
+  })
+}
+
 /**
  * Reemplaza el plan por uno armado con el asistente (D-118). Cada día conserva el id del día que ya había en ese día de la semana
  * (así el historial sigue apuntando a un día del plan); los demás toman `plan-<día>`. Se descarta la plantilla del bloque siguiente
- * (no cuadraría con los días nuevos). El historial no se toca. Devuelve false si hay una sesión en curso.
+ * (no cuadraría con los días nuevos). El historial no se toca. De `pool` se crean los ejercicios del plan que todavía no tenés (D-138). Devuelve false si hay una sesión en curso.
  */
-export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[]): Promise<boolean> {
+export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[], pool: Exercise[] = []): Promise<boolean> {
   if ((await db.sessions.where('status').equals('in_progress').count()) === 0) await snapshotBeforeChange(await exportBackup(db), 'reemplazar el plan')
-  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles], async () => {
+  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles, db.exercises], async () => {
     if ((await db.sessions.where('status').equals('in_progress').count()) > 0) return false
+    await addMissing(db, days, pool)
     const existing = await db.planDays.toArray()
     const idByWeekday = new Map(existing.map((d) => [d.weekday, d.id]))
     await db.planDays.clear()

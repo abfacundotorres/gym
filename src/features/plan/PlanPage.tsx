@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { getDB } from '../../data/db'
 import { useExerciseMap } from '../../data/hooks'
 import { createVariant } from '../../data/exerciseRepo'
-import { createFirstMesocycle, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemOptional, setPlanItemSets } from '../../data/planRepo'
+import { createFirstMesocycle, removePlanDay, renamePlanDay, deloadThisWeek, moveExerciseInDay, postponeDeloadThisWeek, removeExerciseFromDay, saveMesocycle, setPlanAlt, setPlanItemOptional, setPlanItemSets } from '../../data/planRepo'
 import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { MAX_SESSION_SETS, distributionIssues } from '../../engine/distribution'
 import { FATIGUE_BUDGET, fatigueIssues } from '../../engine/fatigue'
@@ -14,12 +14,13 @@ import { deloadStart, mesocycleEnd, mesocycleWeek, pausedWeeks } from '../../eng
 import { PHASE_HINT, PHASE_LABEL } from '../../engine/phase'
 import { variantLabel } from '../../engine/variants'
 import { MUSCLE_LABELS } from '../../engine/types'
-import type { Exercise, Mesocycle, PlanItem, Unit } from '../../engine/types'
+import type { Exercise, Mesocycle, PlanDay, PlanItem, Unit } from '../../engine/types'
 import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { Chip, Stepper } from '../../ui/Stepper'
 import { ZonePlanSection } from '../zones/ZonePlanSection'
 import { AddExercisePanel } from './AddExercisePanel'
 import { BlockGoals } from './BlockGoals'
+import { WEEKDAY_NAME } from './options'
 import { PhasePicker } from './PhasePicker'
 
 export function PlanPage() {
@@ -140,7 +141,7 @@ export function PlanPage() {
 
       {data.planDays.map((d) => (
         <div key={d.id} className="space-y-2">
-          <h2 className="title text-2xl">{d.name}</h2>
+          <DayHeader key={d.name} day={d} organizing={organizing} only={data.planDays.length === 1} />
           <ul className="space-y-2">
             {d.items.map((it, i) => (
               <PlanItemRow key={it.exerciseId} dayId={d.id} item={it} exercises={exercises} organizing={organizing} first={i === 0} last={i === d.items.length - 1} only={d.items.length === 1} dayName={d.name} />
@@ -149,7 +150,37 @@ export function PlanPage() {
           {organizing && <AddExercisePanel day={d} exercises={exercises} />}
         </div>
       ))}
+      {data.planDays.length < 7 && <Link to="/plan/dia" className={`${LINK_BUTTON} w-full`}>+ Agregar un día</Link>}
     </section>
+  )
+}
+
+/** Nombre del día; al editar, se puede cambiar o quitar el día entero (D-137). */
+function DayHeader({ day, organizing, only }: { day: PlanDay; organizing: boolean; only: boolean }) {
+  const [name, setName] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const weekday = WEEKDAY_NAME[day.weekday]!
+  const remove = async () => {
+    if (!confirm(`¿Quitar ${day.name} del plan? Se van sus ${day.items.length} ejercicios de la semana; el historial se conserva.`)) return
+    if (!(await removePlanDay(getDB(), day.id))) setMsg('Hay una sesión en curso: terminala o descartala antes de quitar un día.')
+  }
+  return (
+    <>
+      <h2 className="title text-2xl">{day.name}</h2>
+      {!day.name.toLowerCase().includes(weekday) && <p className="eyebrow -mt-1 text-slate-400">{weekday}</p>}
+      {organizing && (name === null ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button className="min-h-11 text-sm" aria-label={`Cambiar nombre de ${day.name}`} onClick={() => setName(day.name)}>Cambiar nombre</Button>
+          <Button variant="danger" className="min-h-11 text-sm" disabled={only} aria-label={`Quitar ${day.name}`} onClick={() => void remove()}>Quitar día</Button>
+        </div>
+      ) : (
+        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); await renamePlanDay(getDB(), day.id, name); setName(null) }}>
+          <input aria-label={`Nombre del ${weekday}`} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} className="h-12 min-w-0 flex-1 rounded-xl bg-bg px-3 ring-1 ring-line" />
+          <Button type="submit" className="min-h-12 shrink-0 text-sm" disabled={!name.trim()}>Guardar nombre</Button>
+        </form>
+      ))}
+      {msg && <p role="alert" className="text-sm text-red-300">{msg}</p>}
+    </>
   )
 }
 

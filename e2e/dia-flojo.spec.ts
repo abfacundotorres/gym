@@ -30,7 +30,6 @@ test('un dia flojo con menos peso no baja la sugerencia de la proxima sesion', a
   await expect(hoy).toContainText('25 por mano')
   await expect(hoy).toContainText('El 08/11 fue un día flojo: se parte de tu última sesión normal (06/11).')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
   await page.goto('./#/historial/ej/incline_db_press')
   await expect(page.getByText('El 08/11 fue un día flojo: se parte de tu última sesión normal.')).toBeVisible()
 })

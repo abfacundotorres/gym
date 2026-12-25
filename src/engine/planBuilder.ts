@@ -17,16 +17,16 @@ export const MAX_SETS = 5
 export const MAX_PRIORITY = 3
 
 type Kind = 'c' | 'i'
-type Slot = [Muscle, Kind]
+export type Slot = [Muscle, Kind]
 
-const UPPER: Slot[] = [['chest', 'c'], ['lats', 'c'], ['upper_back', 'c'], ['delt_side', 'i'], ['triceps', 'i'], ['biceps', 'i']]
-const LOWER: Slot[] = [['quads', 'c'], ['hamstrings', 'c'], ['hamstrings', 'i'], ['quads', 'i'], ['calves', 'i']]
-const PUSH: Slot[] = [['chest', 'c'], ['delt_front', 'c'], ['chest', 'i'], ['delt_side', 'i'], ['triceps', 'i']]
-const PULL: Slot[] = [['lats', 'c'], ['upper_back', 'c'], ['biceps', 'i'], ['biceps', 'i']]
-const FULL_A: Slot[] = [['chest', 'c'], ['lats', 'c'], ['quads', 'c'], ['hamstrings', 'c'], ['delt_side', 'i'], ['biceps', 'i']]
-const FULL_B: Slot[] = [['delt_front', 'c'], ['upper_back', 'c'], ['quads', 'c'], ['hamstrings', 'i'], ['triceps', 'i'], ['calves', 'i']]
+export const UPPER: Slot[] = [['chest', 'c'], ['lats', 'c'], ['upper_back', 'c'], ['delt_side', 'i'], ['triceps', 'i'], ['biceps', 'i']]
+export const LOWER: Slot[] = [['quads', 'c'], ['hamstrings', 'c'], ['hamstrings', 'i'], ['quads', 'i'], ['calves', 'i']]
+export const PUSH: Slot[] = [['chest', 'c'], ['delt_front', 'c'], ['chest', 'i'], ['delt_side', 'i'], ['triceps', 'i']]
+export const PULL: Slot[] = [['lats', 'c'], ['upper_back', 'c'], ['biceps', 'i'], ['biceps', 'i']]
+export const FULL_A: Slot[] = [['chest', 'c'], ['lats', 'c'], ['quads', 'c'], ['hamstrings', 'c'], ['delt_side', 'i'], ['biceps', 'i']]
+export const FULL_B: Slot[] = [['delt_front', 'c'], ['upper_back', 'c'], ['quads', 'c'], ['hamstrings', 'i'], ['triceps', 'i'], ['calves', 'i']]
 
-interface Template { name: string; slots: Slot[] }
+export interface Template { name: string; slots: Slot[] }
 export function templatesFor(n: number): Template[] {
   if (n <= 1) return [{ name: 'Cuerpo completo', slots: FULL_A }]
   if (n === 2) return [{ name: 'Cuerpo completo A', slots: FULL_A }, { name: 'Cuerpo completo B', slots: FULL_B }]
@@ -44,6 +44,12 @@ export interface BuildInput {
   /** Cuántas veces usaste cada ejercicio (más usado = primero). */
   usage: Map<string, number>
   volumeTarget: Record<Muscle, [number, number]>
+  /** Días del reparto, uno por día elegido (D-138). Sin esto, el clásico según la cantidad de días. */
+  templates?: Template[]
+  /** Tope de series por ejercicio (por defecto, MAX_SETS). */
+  maxSets?: number
+  /** Repetir el mismo ejercicio cuando un hueco vuelve otro día, en vez de rotar variantes. */
+  pinned?: boolean
 }
 
 export type BuiltDay = Omit<PlanDay, 'id'>
@@ -57,9 +63,10 @@ function candidates(exs: Exercise[], muscle: Muscle, kind: Kind, usage: Map<stri
 }
 
 export function buildPlan(input: BuildInput): BuiltDay[] {
-  const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b).slice(0, MAX_DAYS)
+  const weekdays = [...new Set(input.weekdays)].sort((a, b) => a - b).slice(0, input.templates?.length ?? MAX_DAYS)
   if (!weekdays.length) return []
-  const tpls = templatesFor(weekdays.length)
+  const tpls = input.templates?.slice(0, weekdays.length) ?? templatesFor(weekdays.length)
+  const cap = Math.max(MIN_SETS, Math.min(MAX_SETS, input.maxSets ?? MAX_SETS))
   const count = new Map<string, number>()
   for (const t of tpls) for (const [m, k] of t.slots) count.set(`${m}:${k}`, (count.get(`${m}:${k}`) ?? 0) + 1)
   const musclesSlots = new Map<Muscle, number>()
@@ -71,6 +78,7 @@ export function buildPlan(input: BuildInput): BuiltDay[] {
   const used = new Map<string, number>() // veces que ya salió un hueco igual, para rotar variantes
 
   const days: BuiltDay[] = tpls.map((t, di) => {
+    if (input.pinned) used.clear()
     const taken = new Set<string>()
     const items: PlanItem[] = []
     for (const [m, k] of t.slots) {
@@ -83,7 +91,7 @@ export function buildPlan(input: BuildInput): BuiltDay[] {
       const pick = rotated.find((e) => !taken.has(e.id)) ?? null
       if (!pick) continue
       taken.add(pick.id)
-      const sets = Math.min(MAX_SETS, Math.max(MIN_SETS, Math.round(weekly(m) / (musclesSlots.get(m) ?? 1))))
+      const sets = Math.min(cap, Math.max(MIN_SETS, Math.round(weekly(m) / (musclesSlots.get(m) ?? 1))))
       items.push({ exerciseId: pick.id, sets, alt: rotated.filter((e) => e.id !== pick.id && e.family === pick.family).slice(0, 2).map((e) => e.id) })
     }
     return { name: t.name, weekday: weekdays[di]!, items }
