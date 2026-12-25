@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
-import { starterExercises, swapInDay, swapOptions, type Gear } from '../../engine/onboarding'
+import { swapInDay, swapOptions } from '../../engine/onboarding'
 import { MAX_SETS } from '../../engine/planBuilder'
+import { dayFatigue, FATIGUE_BUDGET } from '../../engine/fatigue'
+import { dayMinutes } from '../../engine/splits'
 import { addableExercises, addPlanItem } from '../../engine/planEdit'
 import { MUSCLE_LABELS, MUSCLES, type Exercise, type Muscle, type PlanDay } from '../../engine/types'
 import { Button, Card } from '../../ui/Button'
@@ -17,9 +19,8 @@ function Pick({ options, onPick }: { options: Exercise[]; onPick: (id: string) =
   )
 }
 
-/** Plan en borrador del alta (D-132): cambiar, sacar y sumar ejercicios y series antes de guardar nada. */
-export function DraftPlan({ plan, gear, onChange }: { plan: PlanDay[]; gear: Gear; onChange: (p: PlanDay[]) => void }) {
-  const exercises = useMemo(() => starterExercises(gear), [gear])
+/** Plan en borrador (D-132, D-138): cambiar, sacar y sumar ejercicios y series antes de guardar nada. Con `own`, marca los que todavía no tenés. */
+export function DraftPlan({ plan, exercises, own, onChange }: { plan: PlanDay[]; exercises: Exercise[]; own?: Set<string>; onChange: (p: PlanDay[]) => void }) {
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
   const [open, setOpen] = useState<Open>(null)
   const [muscle, setMuscle] = useState<Muscle>('chest')
@@ -45,7 +46,7 @@ export function DraftPlan({ plan, gear, onChange }: { plan: PlanDay[]; gear: Gea
                 return (
                   <li key={i.exerciseId}>
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : { day: d.id, kind: 'item', id: i.exerciseId })} className="min-h-11 min-w-0 flex-1 text-left text-sm">{name}</button>
+                      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : { day: d.id, kind: 'item', id: i.exerciseId })} className="min-h-11 min-w-0 flex-1 text-left text-sm">{name}{own && !own.has(i.exerciseId) && <span className="ml-1.5 text-xs text-accent">nuevo</span>}{i.rangeOverride && <span className="block text-xs text-slate-400">{i.rangeOverride[0]}-{i.rangeOverride[1]} reps</span>}</button>
                       <button type="button" aria-label={`Menos series: ${name}`} disabled={i.sets <= 1} onClick={() => setSets(d, i.exerciseId, i.sets - 1)} className="size-11 rounded-xl bg-raised text-lg disabled:opacity-40">−</button>
                       <span className="digits w-6 text-center" aria-label={`${i.sets} series`}>{i.sets}</span>
                       <button type="button" aria-label={`Más series: ${name}`} disabled={i.sets >= MAX_SETS} onClick={() => setSets(d, i.exerciseId, i.sets + 1)} className="size-11 rounded-xl bg-raised text-lg disabled:opacity-40">+</button>
@@ -61,6 +62,7 @@ export function DraftPlan({ plan, gear, onChange }: { plan: PlanDay[]; gear: Gea
                 )
               })}
             </ul>
+            {d.items.length > 0 && <p className="text-xs text-slate-400">{d.items.reduce((a, i) => a + i.sets, 0)} series · unos {dayMinutes(d, byId)} min · desgaste {dayFatigue(d, byId).total} de {FATIGUE_BUDGET}</p>}
             {open?.kind === 'add' && open.day === d.id ? (
               <div role="group" aria-label={`Sumar a ${d.name}`} className="space-y-2">
                 <div role="group" aria-label="Músculo" className="flex flex-wrap gap-1.5">

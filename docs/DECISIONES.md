@@ -730,3 +730,17 @@ Pedido con datos reales: en tres sesiones marcadas como flojas se usó bastante 
 - No se aplica si hoy también es un día flojo, en deload o en una vuelta tras una pausa (se parte de lo último), ni si en esos días hubo molestia o dolor (manda D-52).
 - Se avisa en la tarjeta del ejercicio, en "¿Por qué esta sugerencia?" y en el historial. La calibración usa la misma regla. Récords, tendencias y volumen no cambian. Sin campos nuevos en los datos.
 **Límites:** 28, 56, 3 y 10 % son criterio propio, con una sola persona y tres sesiones; depende de que se marque cómo se llega.
+
+## D-137 · Sumar, renombrar y quitar días del plan
+En Plan → "+ Agregar un día" se elige un día de la semana libre y se arma la rutina desde cero o partiendo de un día prearmado (Full Body, torso, pierna, empuje, tirón, pecho, brazos…). Al editar el plan, cada día se puede renombrar o quitar entero.
+- No se guarda un día vacío ni dos en el mismo día de la semana. No se puede quitar el último, ni cambiar días con una sesión en curso. Antes de quitar uno se guarda una copia local (D-123) y, si había una plantilla del bloque siguiente, también se saca de ahí. El historial queda.
+**Límites:** el día nuevo no recalcula las series del resto de la semana (se ve en "Reparto de la semana"). Las sesiones de un día quitado figuran en el diagnóstico como "sin día de plan".
+
+## D-138 · Planes prearmados con recomendación
+"Armar un plan nuevo" pasa de un solo reparto por cantidad de días a una biblioteca (`src/engine/splits.ts`): Full Body (1, 2, 3 días y corto), Upper Lower, Push Pull Legs (3 y 6), Bro Split (4 y 5), Arnold, mixtos, fuerza (3 y 4) y glúteos y piernas (3 y 4). Cada uno dice cómo es la semana, a favor, en contra, para quién y en cuántos días trabaja cada zona. También "Empezar de cero".
+- **Recomendación:** según objetivo, días, experiencia y poco tiempo, con las razones a la vista. Prefiere usar los días disponibles y que pecho, espalda y pierna trabajen dos veces; a quien recién empieza no le ofrece primero ni Bro Split, ni 5 o más días, ni fuerza; para mantener, menos días. El objetivo arranca según la fase del bloque, pero elegirlo no la cambia.
+- **Ejercicios:** los tuyos más usados (D-118). Si falta alguno para un hueco se toma del catálogo, según el equipo que se deduce de los tuyos, se marca "nuevo" y se crea recién al guardar. Todo se puede cambiar antes de usarlo.
+- **Series:** 3 como máximo por ejercicio con poco tiempo o si recién empezás; si no, 4. Los rangos de reps que ya habías ajustado se conservan.
+- **Fuerza:** 4 a 6 reps solo en sentadilla y presses planos o verticales con barra o disco, que van primero y se repiten en vez de rotar.
+- El alta (D-132) usa la misma biblioteca, con los planes que ocupan los días elegidos.
+**Límites:** textos, puntajes y repartos son criterio propio, sin validar por un profesional. Con las mismas series semanales, la diferencia entre repartos suele ser chica, y la pantalla lo dice. Los minutos son una estimación (descanso + 45 s por serie + 8). Los planes de fuerza no usan porcentajes ni periodización propia y no alargan los descansos solos. No se tienen en cuenta las molestias activas al elegir ejercicios.

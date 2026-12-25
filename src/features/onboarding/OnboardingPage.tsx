@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { getDB } from '../../data/db'
 import { completeOnboarding } from '../../data/onboardingRepo'
 import { parseKg } from '../../engine/bodyweight'
 import { toISODate } from '../../engine/dates'
-import { blankPlan, starterPlan, type Gear, type Level } from '../../engine/onboarding'
+import { blankPlan, starterExercises, starterPlan, type Gear, type Level } from '../../engine/onboarding'
+import { buildSplit, GOAL_LABEL, GOALS, rankSplits, splitReasons, type Goal, type Prefs, type Split } from '../../engine/splits'
 import { MAX_DAYS, MAX_PRIORITY } from '../../engine/planBuilder'
 import { MUSCLE_LABELS, type Muscle, type Phase, type PlanDay } from '../../engine/types'
 import { isInstalled, isIOS } from '../../lib/install'
@@ -12,10 +13,12 @@ import { Button, Card } from '../../ui/Button'
 import { Disclaimer } from '../../ui/Disclaimer'
 import { Chip } from '../../ui/Stepper'
 import { PRIORITY, WEEK } from '../plan/options'
+import { SplitInfo, splitLine } from '../plan/SplitInfo'
 import { ImportFlow } from '../settings/ImportFlow'
 import { DraftPlan } from './DraftPlan'
 
-const GOALS: [Phase | null, string][] = [['bulk', 'Ganar músculo'], ['cut', 'Bajar grasa'], ['maintain', 'Mantenerme'], [null, 'No sé todavía']]
+const GOAL_OPTIONS: [Goal | null, string][] = [...GOALS.map((g): [Goal, string] => [g, GOAL_LABEL[g]]), [null, 'No sé todavía']]
+const PHASE_OF: Partial<Record<Goal, Phase>> = { muscle: 'bulk', fat: 'cut', maintain: 'maintain' }
 const LEVELS: [Level, string, string][] = [
   ['new', 'Recién empiezo o vuelvo', 'Menos series por semana y ejercicios fáciles de aprender.'],
   ['trained', 'Ya vengo entrenando', 'Volumen habitual y básicos con barra, si tenés.'],
@@ -42,16 +45,19 @@ function Option({ active, title, hint, onClick }: { active: boolean; title: stri
 export function OnboardingPage() {
   const [step, setStep] = useState<Step>('welcome')
   const [acceptedAt, setAcceptedAt] = useState<number | null>(null)
-  const [goal, setGoal] = useState<Phase | null | undefined>(undefined)
+  const [goal, setGoal] = useState<Goal | null | undefined>(undefined)
   const [level, setLevel] = useState<Level | null>(null)
   const [gear, setGear] = useState<Gear | null>(null)
   const [weight, setWeight] = useState('')
   const [days, setDays] = useState<number[]>([1, 3, 5])
   const [priority, setPriority] = useState<Muscle[]>([])
   const [plan, setPlan] = useState<PlanDay[]>([])
+  const [split, setSplit] = useState<Split | null>(null)
   const [edited, setEdited] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+
+  const pool = useMemo(() => (gear ? starterExercises(gear) : []), [gear])
 
   function go(to: Step) {
     setStep(to)
@@ -64,10 +70,23 @@ export function OnboardingPage() {
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : cur.length >= MAX_DAYS ? cur : [...cur, d]))
   const togglePriority = (m: Muscle) => setPriority((cur) => (cur.includes(m) ? cur.filter((x) => x !== m) : cur.length >= MAX_PRIORITY ? cur : [...cur, m]))
 
-  function makePlan(guided: boolean) {
+  const prefs: Prefs = { goal: goal ?? 'muscle', days: days.length, level: level ?? 'new', short: false }
+  // Acá ya elegiste los días: solo entran los planes que los usan todos (D-138).
+  const options = rankSplits(prefs).filter((s) => s.templates.length === days.length)
+
+  function applySplit(s: Split) {
     if (!gear || !level) return
-    setPlan(guided ? starterPlan({ gear, level, weekdays: days, priority }) : blankPlan(days))
+    setSplit(s)
+    setPlan(starterPlan({ gear, level, weekdays: days, priority, build: (i) => buildSplit(s, i) }))
     setEdited(false)
+  }
+  function makePlan(guided: boolean) {
+    if (guided) applySplit(options[0]!)
+    else {
+      setSplit(null)
+      setPlan(blankPlan(days))
+      setEdited(false)
+    }
     go('plan')
   }
 
@@ -77,7 +96,7 @@ export function OnboardingPage() {
     setError('')
     try {
       // Si sale bien, la app deja de estar vacía y esta pantalla se reemplaza sola por Hoy.
-      const ok = await completeOnboarding(getDB(), { gear, level, phase: goal ?? null, weightText: weight, plan, acceptedAt }, toISODate(new Date()))
+      const ok = await completeOnboarding(getDB(), { gear, level, phase: (goal && PHASE_OF[goal]) ?? null, weightText: weight, plan, acceptedAt }, toISODate(new Date()))
       if (!ok) setError('No se pudo guardar: la app ya tiene datos. Cerrala y volvé a abrirla.')
     } catch {
       setError('No se pudo guardar el plan. Probá de nuevo; si sigue, liberá espacio en el celular.')
@@ -125,7 +144,7 @@ export function OnboardingPage() {
           <Card className="space-y-2">
             <p className="eyebrow text-slate-400">Qué buscás ahora</p>
             <div role="group" aria-label="Objetivo" className="flex flex-wrap gap-1.5">
-              {GOALS.map(([g, label]) => <Chip key={label} active={goal === g} onClick={() => setGoal(g)}>{label}</Chip>)}
+              {GOAL_OPTIONS.map(([g, label]) => <Chip key={label} active={goal === g} onClick={() => setGoal(g)}>{label}</Chip>)}
             </div>
           </Card>
           <div role="group" aria-label="Experiencia" className="space-y-2">
@@ -172,7 +191,28 @@ export function OnboardingPage() {
             <h1 className="title text-3xl">Tu plan</h1>
             <p className="text-sm text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. Es un punto de partida: cambiá lo que quieras.</p>
           </header>
-          <DraftPlan plan={plan} gear={gear} onChange={(p) => { setPlan(p); setEdited(true) }} />
+          {split && (
+            <Card className="space-y-3">
+              {options.length > 1 && (
+                <div role="group" aria-label="Tipo de plan" className="flex flex-wrap gap-1.5">
+                  {options.map((s) => (
+                    <Chip key={s.id} active={s.id === split.id} onClick={() => { if (s.id !== split.id && (!edited || confirm('Se pierden los cambios que le hiciste al plan. ¿Seguir?'))) applySplit(s) }}>{s.name}</Chip>
+                  ))}
+                </div>
+              )}
+              <div className="space-y-1">
+                <h2 className="title text-xl">{split.name}</h2>
+                <p className="text-sm">{split.summary}</p>
+                <p className="text-xs text-slate-400">{splitLine(split)}</p>
+              </div>
+              {split.id === options[0]?.id && <p className="text-sm text-accent">Recomendado. <span className="text-slate-300">{splitReasons(split, prefs).join(' ')}</span></p>}
+              <details>
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">A favor, en contra y para quién</summary>
+                <SplitInfo split={split} />
+              </details>
+            </Card>
+          )}
+          <DraftPlan plan={plan} exercises={pool} onChange={(p) => { setPlan(p); setEdited(true) }} />
         </>
       )}
 
