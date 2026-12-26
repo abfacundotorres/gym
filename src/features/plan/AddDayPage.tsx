@@ -67,7 +67,7 @@ export function AddDayPage() {
           {DAY_TEMPLATES.map((t) => <Chip key={t.name} active={base === t.name} onClick={() => start(t.name)}>{t.name}</Chip>)}
         </div>
       </Card>
-      <DraftPlan plan={[day]} exercises={data.pool} own={data.own} onChange={(p) => { setDraft({ name: p[0]!.name, items: p[0]!.items }); setTouched(true) }} />
+      <DraftPlan plan={[day]} exercises={data.pool} own={data.own} pace={data.pace} onChange={(p) => { setDraft({ name: p[0]!.name, items: p[0]!.items }); setTouched(true) }} />
       {msg && <p role="alert" className="text-sm text-red-300">{msg}</p>}
       <Button variant="primary" className="w-full" disabled={!draft.items.length || busy} onClick={() => void save()}>Agregar al plan</Button>
     </section>

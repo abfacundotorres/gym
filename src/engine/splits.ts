@@ -2,6 +2,7 @@ import { availableCatalog } from './catalog'
 import { gearOf, starterExercises } from './onboarding'
 import { buildPlan, FULL_A, FULL_B, LOWER, PULL, PUSH, UPPER, type BuildInput, type BuiltDay, type Slot, type Template } from './planBuilder'
 import { isCompound } from './risk'
+import { DEFAULT_PACE, trimToTime } from './timeCap'
 import type { Exercise, Muscle, Phase, PlanDay } from './types'
 
 /**
@@ -278,10 +279,9 @@ export function buildDay(t: Template, weekday: number, input: Omit<BuildInput, '
   return buildPlan({ ...input, weekdays: [weekday], templates: [t], maxSets: Math.min(input.maxSets ?? 3, 3) })[0]!
 }
 
-/** Minutos aproximados: descanso más 45 s por serie, y 8 de entrada en calor. */
-export function dayMinutes(d: Pick<PlanDay, 'items'>, byId: Map<string, Exercise>): number {
-  const s = d.items.reduce((a, i) => a + i.sets * ((byId.get(i.exerciseId)?.restSec ?? 90) + 45), 0)
-  return d.items.length ? Math.round((s / 60 + 8) / 5) * 5 : 0
+/** Minutos aproximados del día, a tu ritmo (D-141): el mismo cálculo que al ajustar la sesión al tiempo que tenés. */
+export function dayMinutes(d: Pick<PlanDay, 'items'>, byId: Map<string, Exercise>, pace = DEFAULT_PACE): number {
+  return Math.round(trimToTime(d, byId, Infinity, pace).fullMinutes / 5) * 5
 }
 
 /** Ajusta un plan armado a mano a los días elegidos: conserva los que siguen, saca los que no y agrega vacíos. */

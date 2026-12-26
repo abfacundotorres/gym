@@ -61,6 +61,7 @@ export function SessionPage() {
   if (!data || !exercises) return null
   const { session, plan } = data
   const planned = new Map(plan?.items.map((i) => [i.exerciseId, i]) ?? [])
+  const leftOut = session.timeCap ? (plan?.items ?? []).filter((i) => !i.optional && !session.items.some((x) => x.exerciseId === i.exerciseId || x.swappedFrom === i.exerciseId)).map((i) => i.exerciseId) : []
   const inProgress = session.status === 'in_progress'
   const comeback = comebackFor(session.comebackDays, rules)
   // Avisos de patrón (D-75), solo mientras se entrena.
@@ -182,6 +183,11 @@ export function SessionPage() {
       {inProgress && !settings.essential && !session.deload && session.comebackDays == null && session.short && (
         <p role="status" className="rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
           Poco tiempo: sin ejercicios opcionales. Si querés, dejá cada ejercicio con una serie menos.
+        </p>
+      )}
+      {inProgress && session.timeCap && (
+        <p role="status" className="rounded-2xl bg-sky-500/10 p-3 text-sm text-sky-200 ring-1 ring-sky-500/30">
+          Ajustada a {session.timeCap.minutes} minutos.{leftOut.length > 0 && ` Hoy quedan afuera: ${leftOut.map((id) => exercises.get(id)?.name ?? id).join(', ')}. Los encontrás en Sesión extra si querés hacerlos otro día.`}
         </p>
       )}
       {inProgress && !finishing && !picking && rows.filter(eligible).length >= SUPERSET_MIN && (

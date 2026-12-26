@@ -160,6 +160,8 @@ const session = z.object({
   extra: z.literal(true).optional(),
   extras: z.record(z.string(), z.number().int().min(1).max(20)).optional(),
   setsDelta: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).optional(),
+  /** Opcional (D-141): sesión ajustada al tiempo disponible. */
+  timeCap: z.object({ minutes: z.number().int().min(5).max(300), sets: z.record(z.string(), z.number().int().min(1).max(20)) }).optional(),
   feedback: z.partialRecord(muscle, z.object({ pump: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), work: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() })).optional(),
   soreness: z.partialRecord(muscle, z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   note: z.string(),

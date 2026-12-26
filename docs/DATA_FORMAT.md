@@ -73,6 +73,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `extra?` | `true` | sesión extra (D-130): armada con los ejercicios que elegiste; `planDayId` es el día del plan del que parte. No cuenta como sesión del plan en adherencia ni en el desgaste habitual |
 | `extras?` | objeto ejercicio → series (1–20) | ejercicios que se sumaron a esa sesión sin estar en el plan, con las series que se propusieron (D-129) |
 | `setsDelta?` | objeto ejercicio → 1 o −1 | series de más o de menos que el plan para ese ejercicio hoy (D-93). Solo los que cambian |
+| `timeCap?` | `{ minutes, sets: ejercicio → series }` | sesión ajustada al tiempo disponible (D-141): lo que quedó y con cuántas series. Un ejercicio del plan que no está en `sets` quedó afuera |
 | `factors?` | lista de `slept_badly`, `heat`, `stress`, `underfed`, `sick`, `alcohol` | factores del día marcados antes de empezar (D-95). Sin campo = ninguno |
 | `lightDeload?` | lista de ids de ejercicio | ejercicios con deload liviano en una sesión de deload (D-100): mitad de series y el mismo peso. Sin campo = todos con deload completo |
 | `comebackDays?` | entero ≥ 1 | sesión de vuelta tras una pausa (D-74): los días sin entrenar al empezar. Menos series y carga; no es base de progresión. Un backup anterior no lo trae y se lee igual |

@@ -179,6 +179,8 @@ export interface Session {
   feedback?: Partial<Record<Muscle, MuscleFeedback>>
   /** Series de más (+1) o de menos (−1) que el plan para hoy, por ejercicio del plan (D-93). Fijadas al empezar. Solo los ejercicios con ajuste. */
   setsDelta?: Record<string, 1 | -1>
+  /** Se ajustó al tiempo disponible (D-141): minutos elegidos y series de hoy de los ejercicios que quedaron. Los que no están en `sets` quedaron afuera. */
+  timeCap?: { minutes: number; sets: Record<string, number> }
   /** Sesión extra (D-130): la armaste vos con los ejercicios que quisiste (p. ej. lo que faltó otro día). `planDayId` es el día del que parte; no cuenta como una sesión del plan. */
   extra?: true
   /** Ejercicios que se sumaron a esta sesión sin estar en el plan (D-129): ejercicio → series que se propusieron. */
