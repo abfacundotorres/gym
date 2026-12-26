@@ -99,3 +99,18 @@ test('agregar un dia prearmado, retocarlo, renombrarlo y quitarlo', async ({ pag
   await expect(page.getByRole('heading', { name: 'Brazos del sábado' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Lunes: Torso' })).toBeVisible()
 })
+
+test('armar plan con una molestia: marca los ejercicios que cargan la zona y ofrece primero los otros', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('input[type=file]').setInputFiles(seed)
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await page.getByRole('button', { name: 'Anotar una molestia' }).click()
+  await page.getByRole('group', { name: 'Zona', exact: true }).getByRole('button', { name: 'Rodilla', exact: true }).click()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await page.goto('./#/plan/armar/ul4')
+  await expect(page.getByRole('note').filter({ hasText: 'zona con molestia' })).toBeVisible()
+  const plan = page.getByRole('list', { name: 'Plan', exact: true })
+  await expect(plan.getByText('carga rodilla').first()).toBeVisible()
+  await expect(plan.locator('> li').first().getByText('carga rodilla')).toHaveCount(0) // el día de torso no
+  await sinDesborde(page)
+})

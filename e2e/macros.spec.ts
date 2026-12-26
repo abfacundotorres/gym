@@ -32,6 +32,12 @@ test('macros: con altura, peso y objetivo sugiere calorias y macros, y se pueden
 
   await macros.getByRole('button', { name: 'Empezar a comer esto' }).click()
   await expect(macros.getByRole('status')).toContainText('Anotado: 2800 kcal')
+  // El bloque queda en la fase del objetivo, con un toque (D-140).
+  const fase = page.getByRole('region', { name: 'Fase del bloque' })
+  await fase.getByRole('button', { name: 'Pasar el bloque a Bulk' }).click()
+  await expect(fase).toHaveCount(0)
+  await page.getByRole('button', { name: 'Bajar grasa' }).click()
+  await expect(fase).toContainText('Tu bloque está en Bulk; para bajar grasa va Cut.')
   await page.reload()
   await expect(page.getByText('IMC 24,7.')).toBeVisible()
 

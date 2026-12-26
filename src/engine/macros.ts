@@ -13,7 +13,7 @@ export const NUTRI_LABEL: Record<NutriGoal, string> = { muscle: 'Ganar músculo'
 interface GoalRule { pct: number; protein: number; fat: number; hint: string }
 export const GOAL_RULE: Record<NutriGoal, GoalRule> = {
   muscle: { pct: 0.1, protein: 1.8, fat: 0.9, hint: 'Un poco por encima de lo que gastás. Subir más rápido suma sobre todo grasa.' },
-  recomp: { pct: -0.08, protein: 2, fat: 0.8, hint: 'Apenas por debajo: perder algo de grasa sin frenar el entrenamiento. Es lento.' },
+  recomp: { pct: 0, protein: 2, fat: 0.8, hint: 'Comés lo que gastás, con más proteína: el peso queda parejo y la idea es cambiar grasa por músculo. Es lento.' },
   maintain: { pct: 0, protein: 1.6, fat: 0.9, hint: 'Comés lo que gastás. El peso queda parejo.' },
   fat: { pct: -0.2, protein: 2.2, fat: 0.8, hint: 'Un quinto menos de lo que gastás, con más proteína para cuidar el músculo.' },
 }
@@ -110,6 +110,9 @@ export function startingGoal(phase: Phase | undefined, bmiValue: number): NutriG
   const g: NutriGoal = phase === 'bulk' ? 'muscle' : phase === 'cut' ? 'fat' : phase === 'maintain' ? 'maintain' : bmiValue < NO_DEFICIT_BMI ? 'muscle' : bmiValue >= 25 ? 'recomp' : 'maintain'
   return goalsFor(bmiValue).includes(g) ? g : 'maintain'
 }
+
+/** Fase del bloque con la que cada objetivo es coherente (D-140): el ajuste semanal de calorías sigue a la fase. */
+export const GOAL_PHASE: Record<NutriGoal, Phase> = { muscle: 'bulk', recomp: 'maintain', maintain: 'maintain', fat: 'cut' }
 
 /** Porciones de referencia, valores aproximados. */
 export const FOODS: { title: string; items: [string, string][] }[] = [
