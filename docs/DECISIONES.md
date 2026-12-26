@@ -757,3 +757,12 @@ Pedido explícito. Plan → "Comida y macros" (`/comida`, `src/engine/macros.ts`
 - **Objetivo y fase:** si el objetivo elegido en Comida y macros no coincide con la fase del bloque, se avisa y se puede pasar el bloque a la fase que corresponde (músculo → Bulk, bajar grasa → Cut, recomponer y mantener → Mantenimiento). Nunca cambia sola. Recomponer pasa de −8 % a 0 % con 2,0 g/kg de proteína: con déficit, el peso bajaba más rápido de lo que Mantenimiento espera y la app habría pedido sumar calorías.
 - **Molestias al armar un plan:** los ejercicios que cargan mucho una zona con molestia activa salen marcados, y al cambiar o sumar aparecen primero los que no la cargan. El armado no se altera: la molestia es temporal y el plan no, y D-77 ya propone en Plan ajustes que se deshacen.
 - **Arreglo:** al reemplazar el plan o quitar un día quedaban anotados los ajustes por molestia del plan viejo; "Volver el plan a como estaba" podía cambiarle las series al nuevo y los ajustes viejos tapaban propuestas. Ahora se olvidan (la molestia sigue anotada).
+
+## D-141 · Hoy tengo X minutos
+Pedido explícito. Reemplaza al chip "Poco tiempo hoy" (D-53) en la pantalla previa a empezar: "¿Cuánto tiempo tenés?" con 30, 45, 60 y 75 minutos; se ve qué queda y qué no antes de arrancar (`src/engine/timeCap.ts`).
+- **Ritmo:** mediana de tus últimas 8 sesiones (con 5 o más series y 20 minutos o más) entre el tiempo real (D-114) y "descanso + 45 s por serie de trabajo". En el backup del 24/12 da 1,8: unos 4,5 minutos por serie contando aproximaciones y cambios de máquina. Con menos de 3 sesiones, 1,4.
+- **Recorte:** opcionales; series de a una hasta 2 por ejercicio; aislados ya cubiertos por otro; compuestos repetidos (mismo músculo principal que otro que queda); los demás aislados; los otros compuestos. Lo que sobra vuelve como series. A igualdad sale el último del plan. Siempre queda uno.
+- Se guarda en `session.timeCap` (opcional, sin migración). El avance y el resumen cuentan lo de hoy; lo que quedó afuera aparece pendiente en Sesión extra. Con recorte no se aplica la serie de más o de menos de D-93.
+- `short` queda solo para leer sesiones viejas.
+- El tiempo que se muestra al armar un plan (`dayMinutes`) usa ahora el mismo cálculo: antes se quedaba corto.
+**Límites:** con 2 series un ejercicio no alcanza para subir de peso (D-135 pide 3): esa vez se mantiene. El ritmo supone que entrenás como siempre; no cuenta que con apuro podrías ir más rápido.

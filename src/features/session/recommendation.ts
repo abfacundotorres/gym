@@ -21,7 +21,7 @@ export function fitTargets(targets: number[], n: number): number[] {
  */
 export function todaysRecommendation(
   ex: Exercise,
-  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'extras' | 'factors' | 'lightDeload'>,
+  session: Pick<Session, 'id' | 'date' | 'deload' | 'comebackDays' | 'readiness' | 'short' | 'offDay' | 'setsDelta' | 'timeCap' | 'extras' | 'factors' | 'lightDeload'>,
   planItem: PlanItem | undefined,
   history: Session[],
   kgPerBrick: number,

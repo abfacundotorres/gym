@@ -31,7 +31,7 @@ function Pick({ options: all, zones, onPick }: { options: Exercise[]; zones: Act
 }
 
 /** Plan en borrador (D-132, D-138): cambiar, sacar y sumar ejercicios y series antes de guardar nada. Con `own`, marca los que todavía no tenés. */
-export function DraftPlan({ plan, exercises, own, onChange }: { plan: PlanDay[]; exercises: Exercise[]; own?: Set<string>; onChange: (p: PlanDay[]) => void }) {
+export function DraftPlan({ plan, exercises, own, pace, onChange }: { plan: PlanDay[]; exercises: Exercise[]; own?: Set<string>; pace?: number; onChange: (p: PlanDay[]) => void }) {
   const byId = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises])
   const zones = useActiveZones()
   const [open, setOpen] = useState<Open>(null)
@@ -78,7 +78,7 @@ export function DraftPlan({ plan, exercises, own, onChange }: { plan: PlanDay[];
                 )
               })}
             </ul>
-            {d.items.length > 0 && <p className="text-xs text-slate-400">{d.items.reduce((a, i) => a + i.sets, 0)} series · unos {dayMinutes(d, byId)} min · desgaste {dayFatigue(d, byId).total} de {FATIGUE_BUDGET}</p>}
+            {d.items.length > 0 && <p className="text-xs text-slate-400">{d.items.reduce((a, i) => a + i.sets, 0)} series · unos {dayMinutes(d, byId, pace)} min · desgaste {dayFatigue(d, byId).total} de {FATIGUE_BUDGET}</p>}
             {open?.kind === 'add' && open.day === d.id ? (
               <div role="group" aria-label={`Sumar a ${d.name}`} className="space-y-2">
                 <div role="group" aria-label="Músculo" className="flex flex-wrap gap-1.5">

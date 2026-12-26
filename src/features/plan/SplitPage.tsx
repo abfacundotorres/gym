@@ -116,7 +116,7 @@ export function SplitPage() {
       ) : (
         <>
           <p className="text-xs text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. {split ? 'Se usan tus ejercicios más hechos; los marcados "nuevo" se suman a tu lista al guardar.' : ''}</p>
-          <DraftPlan plan={plan} exercises={data.pool} own={data.own} onChange={setEdited} />
+          <DraftPlan plan={plan} exercises={data.pool} own={data.own} pace={data.pace} onChange={setEdited} />
         </>
       )}
       {msg && <p role="alert" className="text-sm text-red-300">{msg}</p>}

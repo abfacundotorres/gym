@@ -28,10 +28,12 @@ export async function startSession(
   short = false,
   comebackDays?: number,
   /** Cómo llegás hoy (D-90): agujetas por músculo y si venís a duras penas. */
-  today: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[]; targetRir?: number | null; rampWeek?: number | null } = {},
+  today: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[]; targetRir?: number | null; rampWeek?: number | null; timeCap?: Session['timeCap'] } = {},
 ): Promise<Session> {
   const soreness = today.soreness && Object.keys(today.soreness).length ? today.soreness : undefined
-  const items = newSessionItems(plan, short)
+  // Ajustada al tiempo (D-141): solo los ejercicios que entran.
+  const cap = today.timeCap
+  const items = newSessionItems(plan, short).filter((i) => !cap || cap.sets[i.exerciseId] != null)
   if (soreness) {
     const exs = await db.exercises.bulkGet(items.map((i) => i.exerciseId))
     items.forEach((it, i) => { const lvl = exs[i] ? soreLevelFor(exs[i]!, soreness) : undefined; if (lvl) it.sore = lvl })
@@ -44,7 +46,7 @@ export async function startSession(
   }
   // Series de hoy según cómo viene cada músculo (D-93): se deciden acá y quedan fijas en la sesión.
   const setsDelta: Record<string, 1 | -1> = {}
-  if (today.rampWeek != null && !deload && comebackDays == null) {
+  if (today.rampWeek != null && !cap && !deload && comebackDays == null) {
     const finished = await db.sessions.where('status').equals('finished').toArray()
     for (const pi of plan.items) {
       const it = items.find((i) => i.exerciseId === pi.exerciseId)
@@ -80,6 +82,7 @@ export async function startSession(
     ...(readiness ? { readiness } : {}),
     ...(deload ? { deload: true } : {}),
     ...(short ? { short: true } : {}),
+    ...(cap ? { timeCap: cap } : {}),
     ...(today.offDay ? { offDay: true } : {}),
     ...(today.factors?.length ? { factors: today.factors } : {}),
     ...(Object.keys(setsDelta).length ? { setsDelta } : {}),

@@ -18,6 +18,7 @@ import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
 import type { Rules } from '../../engine/rules'
 import { sessionProgress } from '../../engine/session'
+import { paceOf, TIME_OPTIONS, trimToTime } from '../../engine/timeCap'
 import { MUSCLE_LABELS, type Exercise, type Muscle, type PlanDay, type Readiness, type Session } from '../../engine/types'
 import { FACTORS, FACTOR_HINT, FACTOR_LABEL, type Factor } from '../../engine/factors'
 import { SORE_LABEL, musclesToAsk, type SorenessMap } from '../../engine/soreness'
@@ -96,9 +97,9 @@ export function TodayPage() {
   // Vuelta tras una pausa (D-74): se ofrece al empezar y se puede desactivar.
   const comeback = comebackFor(daysOff(data.allSessions, today), rules)
 
-  async function begin(p: PlanDay, readiness?: Readiness, short = false, comebackDays?: number, how: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[] } = {}) {
+  async function begin(p: PlanDay, readiness?: Readiness, comebackDays?: number, how: How = {}) {
     const rir = week && !week.isDeload && data!.meso ? targetRir(week.week, data!.meso.accumulationWeeks) : null
-    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, short, comebackDays, { ...how, targetRir: rir, rampWeek: week && !week.isDeload ? week.week : null })
+    const s = await startSession(db, p, today, week ? data!.meso!.id : null, readiness, Date.now(), !!week?.isDeload, false, comebackDays, { ...how, targetRir: rir, rampWeek: week && !week.isDeload ? week.week : null })
     navigate(`/sesion/${s.id}`)
   }
 
@@ -207,7 +208,12 @@ export function TodayPage() {
         <ReadinessCheck
           comeback={comeback}
           ask={musclesToAsk(readinessFor.items.flatMap((i) => { const e = data.exMap.get(i.exerciseId); return e ? [e] : [] }), data.allSessions, data.exMap, today)}
-          onDone={(r, short, back, how) => void begin(readinessFor, r, short, back ? comeback?.days : undefined, how)}
+          plan={readinessFor}
+          exMap={data.exMap}
+          pace={paceOf(data.allSessions, data.exMap)}
+          deload={!!week?.isDeload}
+          rules={rules}
+          onDone={(r, back, how) => void begin(readinessFor, r, back ? comeback?.days : undefined, how)}
         />
       ) : (
         <>
@@ -365,14 +371,21 @@ function ScaleRow({ label, value, set }: { label: string; value: number | null; 
   )
 }
 
-function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; ask: Muscle[]; onDone: (r?: Readiness, short?: boolean, back?: boolean, how?: { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[] }) => void }) {
+interface How { soreness?: SorenessMap; offDay?: boolean; factors?: Factor[]; timeCap?: Session['timeCap'] }
+
+function ReadinessCheck({ comeback, ask, plan, exMap, pace, deload, rules, onDone }: {
+  comeback: Comeback | null; ask: Muscle[]; plan: PlanDay; exMap: Map<string, Exercise>; pace: ReturnType<typeof paceOf>; deload: boolean; rules: Rules
+  onDone: (r?: Readiness, back?: boolean, how?: How) => void
+}) {
   const [sleep, setSleep] = useState<number | null>(null)
-  const [short, setShort] = useState(false)
+  const [minutes, setMinutes] = useState<number | null>(null)
   const [offDay, setOffDay] = useState(false)
   const [sore, setSore] = useState<SorenessMap>({})
   const [factors, setFactors] = useState<Factor[]>([])
-  const how = () => ({ soreness: sore, offDay, factors })
   const [back, setBack] = useState(true)
+  const trim = trimToTime(plan, exMap, minutes ?? Infinity, pace.factor, { ...(deload ? { deload } : {}), ...(back && comeback ? { comebackDays: comeback.days } : {}) }, rules)
+  const how = (): How => ({ soreness: sore, offDay, factors, ...(minutes != null && trim.changed ? { timeCap: { minutes, sets: trim.sets } } : {}) })
+  const name = (id: string) => exMap.get(id)?.name ?? id
   return (
     <Card className="space-y-4">
       {comeback && (
@@ -385,9 +398,20 @@ function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; 
           </p>
         </div>
       )}
-      <div className="space-y-1">
-        <Chip active={short} onClick={() => setShort(!short)}>Poco tiempo hoy</Chip>
-        {short && <p className="text-xs text-slate-400">Sin ejercicios opcionales y con la sugerencia de una serie menos por ejercicio.</p>}
+      <div role="group" aria-label="Tiempo disponible" className="space-y-2">
+        <p className="text-sm text-slate-300">¿Cuánto tiempo tenés?</p>
+        <div className="flex flex-wrap gap-1.5">
+          <Chip compact active={minutes == null} onClick={() => setMinutes(null)}>Sin apuro</Chip>
+          {TIME_OPTIONS.map((m) => <Chip key={m} compact active={minutes === m} onClick={() => setMinutes(m)}>{m} min</Chip>)}
+        </div>
+        <p className="text-xs text-slate-400">La sesión completa lleva unos {trim.fullMinutes} min{pace.measured ? ' a tu ritmo de las últimas sesiones' : ' (cálculo general: todavía no conozco tu ritmo)'}.</p>
+        {minutes != null && (trim.changed ? (
+          <div role="status" className="space-y-1 rounded-xl bg-bg p-3 text-sm">
+            <p className="font-medium">Hoy, unos {trim.minutes} min:</p>
+            <ul>{Object.entries(trim.sets).map(([id, n]) => <li key={id} className="flex justify-between gap-3 py-0.5"><span>{name(id)}</span><span className="digits text-slate-400">{n}×</span></li>)}</ul>
+            {trim.dropped.length > 0 && <p className="text-xs text-slate-400">Afuera: {trim.dropped.map(name).join(', ')}.</p>}
+          </div>
+        ) : <p role="status" className="text-sm text-accent">Entra completa.</p>)}
       </div>
       <div className="space-y-1">
         <Chip active={offDay} onClick={() => setOffDay(!offDay)}>Vengo a duras penas</Chip>
@@ -435,8 +459,8 @@ function ReadinessCheck({ comeback, ask, onDone }: { comeback: Comeback | null; 
         </div>
       )}
       <ScaleRow label="¿Cómo dormiste?" value={sleep} set={setSleep} />
-      <ScaleRow label="¿Energía?" value={null} set={(energy) => sleep != null && onDone({ sleep, energy }, short, back, how())} />
-      <Button variant="ghost" className="w-full" onClick={() => onDone(undefined, short, back, how())}>Omitir y empezar</Button>
+      <ScaleRow label="¿Energía?" value={null} set={(energy) => sleep != null && onDone({ sleep, energy }, back, how())} />
+      <Button variant="ghost" className="w-full" onClick={() => onDone(undefined, back, how())}>Omitir y empezar</Button>
     </Card>
   )
 }
