@@ -37,7 +37,7 @@ describe('sesión ajustada al tiempo (D-141)', () => {
     expect(trim(18)).toMatchObject({ dropped: ['curl', 'tri', 'bike'], minutes: 18, sets: { squat: 3, bench: 2, row: 2, calf: 2 } })
   })
   it('la serie que sobra va al compuesto aunque el aislado esté antes en el plan', () => {
-    expect(trimToTime({ items: [item('curl', 3), item('squat', 3)] }, EXS, 10, 1).sets).toEqual({ curl: 2, squat: 3 })
+    expect(trimToTime({ items: [item('curl', 3), item('squat', 3), item('calf', 3)] }, EXS, 10, 1)).toMatchObject({ dropped: ['calf'], sets: { curl: 2, squat: 3 } })
   })
   it('dos compuestos del mismo músculo: el repetido sale antes que lo que trabaja otro músculo', () => {
     const m = new Map([ex('hack', ['quads'], ['glutes']), ex('press', ['quads'], ['glutes']), ex('ham', ['hamstrings']), ex('ext', ['quads'])].map((e) => [e.id, e]))
