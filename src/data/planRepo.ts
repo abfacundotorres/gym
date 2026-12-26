@@ -162,6 +162,11 @@ async function editDay(db: GymDB, dayId: string, f: (days: PlanDay[]) => PlanDay
 
 export const addExerciseToDay = (db: GymDB, dayId: string, exerciseId: string) => editDay(db, dayId, (days) => addPlanItem(days, dayId, exerciseId))
 export const removeExerciseFromDay = (db: GymDB, dayId: string, exerciseId: string) => editDay(db, dayId, (days) => removePlanItem(days, dayId, exerciseId))
+/** Cambia solo la fase de un mesociclo (D-140). */
+export async function setMesocyclePhase(db: GymDB, id: string, phase: Phase): Promise<void> {
+  await db.mesocycles.update(id, { phase })
+}
+
 export const moveExerciseInDay = (db: GymDB, dayId: string, exerciseId: string, dir: -1 | 1) =>
   editDay(db, dayId, (days) => days.map((d) => (d.id === dayId ? { ...d, items: moveItem(d.items, exerciseId, dir) } : d)))
 
@@ -170,6 +175,16 @@ async function addMissing(db: GymDB, days: Pick<PlanDay, 'items'>[], pool: Exerc
   const ids = new Set(days.flatMap((d) => d.items).flatMap((i) => [i.exerciseId, ...i.alt]))
   const have = new Set(await db.exercises.toCollection().primaryKeys())
   await db.exercises.bulkAdd(pool.filter((e) => ids.has(e.id) && !have.has(e.id)))
+}
+
+/** Olvida los ajustes hechos por una molestia (D-77) sobre días que ya no son los de antes: deshacerlos tocaría otro plan (D-140). La molestia queda. */
+async function forgetZoneChanges(db: GymDB, gone: (dayId: string) => boolean): Promise<void> {
+  for (const i of await db.zoneIssues.toArray()) {
+    if (!i.planChanges?.some((c) => gone(c.planDayId))) continue
+    const { planChanges, ...rest } = i
+    const left = planChanges.filter((c) => !gone(c.planDayId))
+    await db.zoneIssues.put(left.length ? { ...rest, planChanges: left } : rest)
+  }
 }
 
 const training = async (db: GymDB) => (await db.sessions.where('status').equals('in_progress').count()) > 0
@@ -194,9 +209,10 @@ export async function renamePlanDay(db: GymDB, dayId: string, name: string): Pro
 export async function removePlanDay(db: GymDB, dayId: string): Promise<boolean> {
   if ((await training(db)) || (await db.planDays.count()) <= 1) return false
   await snapshotBeforeChange(await exportBackup(db), 'quitar un día del plan')
-  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles], async () => {
+  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles, db.zoneIssues], async () => {
     if ((await training(db)) || (await db.planDays.count()) <= 1) return false
     await db.planDays.delete(dayId)
+    await forgetZoneChanges(db, (id) => id === dayId)
     for (const m of await db.mesocycles.where('status').equals('active').toArray()) {
       if (!m.nextPlan?.some((d) => d.id === dayId)) continue
       const { nextPlan, ...rest } = m
@@ -214,11 +230,12 @@ export async function removePlanDay(db: GymDB, dayId: string): Promise<boolean> 
  */
 export async function replacePlan(db: GymDB, days: Omit<PlanDay, 'id'>[], pool: Exercise[] = []): Promise<boolean> {
   if ((await db.sessions.where('status').equals('in_progress').count()) === 0) await snapshotBeforeChange(await exportBackup(db), 'reemplazar el plan')
-  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles, db.exercises], async () => {
+  return db.transaction('rw', [db.planDays, db.sessions, db.mesocycles, db.exercises, db.zoneIssues], async () => {
     if ((await db.sessions.where('status').equals('in_progress').count()) > 0) return false
     await addMissing(db, days, pool)
     const existing = await db.planDays.toArray()
     const idByWeekday = new Map(existing.map((d) => [d.weekday, d.id]))
+    await forgetZoneChanges(db, () => true)
     await db.planDays.clear()
     await db.planDays.bulkPut(days.map((d) => ({ ...d, id: idByWeekday.get(d.weekday) ?? `plan-${d.weekday}` })))
     for (const m of await db.mesocycles.where('status').equals('active').toArray()) {

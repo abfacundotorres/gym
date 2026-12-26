@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bmi, bmiBand, estimatedSpend, goalsFor, kcalFloor, macrosFor, measuredSpend, NUTRI_GOALS, parseHeight, restingKcal, startingGoal, usualWeight } from '../macros'
-import { proteinTarget } from '../nutrition'
+import { bmi, bmiBand, estimatedSpend, GOAL_PHASE, goalsFor, kcalFloor, macrosFor, measuredSpend, NUTRI_GOALS, parseHeight, restingKcal, startingGoal, usualWeight } from '../macros'
+import { KCAL_PER_KG, kcalAdjustment, proteinTarget } from '../nutrition'
 import type { BodyProfile } from '../types'
 
 const P: BodyProfile = { heightCm: 180, birthYear: 1996, sex: 'm', activity: 'low' }
@@ -28,7 +28,7 @@ describe('macros por objetivo (D-139)', () => {
     expect(plan('maintain')).toEqual({ goal: 'maintain', kcal: 2550, protein: 130, fat: 70, carbs: 350, fiber: 35, floored: false })
     expect(plan('muscle')).toMatchObject({ kcal: 2800, protein: 145, fat: 70 })
     expect(plan('fat')).toMatchObject({ kcal: 2000, protein: 175, fat: 65, floored: false })
-    expect(plan('recomp').kcal).toBe(2350)
+    expect(plan('recomp')).toMatchObject({ kcal: 2550, protein: 160 })
   })
   it('los gramos cierran con las calorías y la proteína cae en el rango de la pantalla de Peso', () => {
     for (const sex of ['m', 'f', undefined] as const) for (const kg of [50, 65, 80, 110, 150]) for (const heightCm of [155, 175, 195]) for (const age of [18, 40, 75]) for (const g of NUTRI_GOALS) {
@@ -52,10 +52,17 @@ describe('macros por objetivo (D-139)', () => {
     expect(plan('fat', 97.2).protein).toBe(plan('fat', 140).protein)
   })
   it('con peso bajo para la altura no ofrece recortar', () => {
-    expect(goalsFor(19.9)).toEqual(['muscle', 'maintain'])
+    expect(goalsFor(19.9)).toEqual(['muscle', 'recomp', 'maintain'])
     expect(goalsFor(20)).toEqual([...NUTRI_GOALS])
     expect(startingGoal('cut', 19)).toBe('maintain')
     expect([startingGoal('bulk', 24), startingGoal('cut', 24), startingGoal(undefined, 19), startingGoal(undefined, 22), startingGoal(undefined, 27)]).toEqual(['muscle', 'fat', 'muscle', 'maintain', 'recomp'])
+  })
+  it('seguir los macros de un objetivo no dispara el ajuste de calorías de su fase (D-140)', () => {
+    for (const activity of ['low', 'mid', 'high'] as const) for (const kg of [65, 80, 95]) for (const g of NUTRI_GOALS) {
+      const p = { ...P, activity }
+      const rate = ((plan(g, kg, p).kcal - estimatedSpend(kg, p, 30, 3)) * 7) / KCAL_PER_KG
+      expect(kcalAdjustment(GOAL_PHASE[g], rate, kg), JSON.stringify([activity, kg, g, rate])).toBe(0)
+    }
   })
   it('gasto real: lo que comés menos lo que cambió el peso; si no cierra, no se usa', () => {
     expect(measuredSpend(2800, 0.5, 2500)).toBe(2250)

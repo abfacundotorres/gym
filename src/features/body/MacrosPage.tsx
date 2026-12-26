@@ -4,12 +4,14 @@ import { Link } from 'react-router'
 import { getSettings } from '../../data/backup'
 import { saveBodyweight } from '../../data/bodyweightRepo'
 import { getDB } from '../../data/db'
+import { setMesocyclePhase } from '../../data/planRepo'
 import { saveBodyProfile, saveNutrition } from '../../data/settingsRepo'
 import { parseKg, weeklyRate, weeklySeries } from '../../engine/bodyweight'
 import { addDays, daysBetween, formatDDMM, toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
-import { ACTIVITY, bmi, BMI_TEXT, bmiBand, estimatedSpend, FOODS, GOAL_RULE, goalsFor, kcalFloor, macrosFor, measuredSpend, MIN_AGE, NUTRI_LABEL, parseHeight, restingKcal, startingGoal, usualWeight, type NutriGoal } from '../../engine/macros'
+import { ACTIVITY, bmi, BMI_TEXT, bmiBand, estimatedSpend, FOODS, GOAL_PHASE, GOAL_RULE, goalsFor, kcalFloor, macrosFor, measuredSpend, MIN_AGE, NUTRI_LABEL, parseHeight, restingKcal, startingGoal, usualWeight, type NutriGoal } from '../../engine/macros'
 import { ADAPT_DAYS } from '../../engine/nutrition'
+import { PHASE_HINT, PHASE_LABEL } from '../../engine/phase'
 import type { BodyProfile } from '../../engine/types'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
@@ -24,7 +26,7 @@ export function MacrosPage() {
   const data = useLiveQuery(async () => ({
     entries: await db.bodyweights.orderBy('date').toArray(),
     settings: await getSettings(db),
-    phase: (await db.mesocycles.where('status').equals('active').first())?.phase,
+    meso: await db.mesocycles.where('status').equals('active').first(),
     days: await db.planDays.count(),
   }))
   const [editing, setEditing] = useState(false)
@@ -56,8 +58,10 @@ export function MacrosPage() {
   const measured = nutrition && rate != null ? measuredSpend(nutrition.kcal, rate, estimate) : null
   const spend = measured ?? estimate
   const goals = goalsFor(value)
-  const goal = picked && goals.includes(picked) ? picked : startingGoal(data.phase, value)
+  const goal = picked && goals.includes(picked) ? picked : startingGoal(data.meso?.phase, value)
   const m = macrosFor(goal, { kg: last.kg, heightCm: body.heightCm, spend, floor: kcalFloor(restingKcal(last.kg, body, age), body.sex) })
+  const meso = data.meso
+  const phase = GOAL_PHASE[goal]
   const old = daysBetween(last.date, today)
 
   async function follow() {
@@ -113,6 +117,14 @@ export function MacrosPage() {
             <Button variant="primary" className="w-full" disabled={nutrition?.kcal === m.kcal} onClick={() => void follow()}>{nutrition?.kcal === m.kcal ? 'Ya lo estás siguiendo' : 'Empezar a comer esto'}</Button>
             {msg && <p role="status" className="text-sm text-accent">{msg}</p>}
           </section>
+
+          {meso && meso.phase !== phase && (
+            <section aria-label="Fase del bloque" className="space-y-2 rounded-2xl bg-surface p-4 ring-1 ring-line">
+              <p className="text-sm">{meso.phase ? `Tu bloque está en ${PHASE_LABEL[meso.phase]}` : 'Tu bloque no tiene fase'}; para {NUTRI_LABEL[goal].toLowerCase()} va {PHASE_LABEL[phase]}.</p>
+              <p className="text-xs text-slate-400">El ajuste semanal de calorías sigue a la fase del bloque: si no coinciden, te va a llevar para otro lado.{phase === 'cut' ? ` En Cut: ${PHASE_HINT.cut}` : ''}</p>
+              <Button className="w-full" onClick={() => void setMesocyclePhase(db, meso.id, phase)}>Pasar el bloque a {PHASE_LABEL[phase]}</Button>
+            </section>
+          )}
 
           <Card className="space-y-3">
             <p className="eyebrow text-slate-400">Todos los objetivos</p>
