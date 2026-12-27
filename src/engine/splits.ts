@@ -11,7 +11,7 @@ import type { Exercise, Muscle, Phase, PlanDay } from './types'
  */
 export const GOALS = ['muscle', 'strength', 'fat', 'lower', 'maintain'] as const
 export type Goal = (typeof GOALS)[number]
-export const GOAL_LABEL: Record<Goal, string> = { muscle: 'Ganar músculo', strength: 'Ganar fuerza', fat: 'Bajar grasa', lower: 'Glúteos y piernas', maintain: 'Mantenerme' }
+export const GOAL_LABEL: Record<Goal, string> = { muscle: 'Ganar masa muscular', strength: 'Ganar fuerza', fat: 'Definir (bajar grasa)', lower: 'Glúteos y piernas', maintain: 'Mantenerme' }
 
 export const SPLIT_KINDS = ['full', 'upper_lower', 'ppl', 'bro', 'hybrid'] as const
 export type SplitKind = (typeof SPLIT_KINDS)[number]

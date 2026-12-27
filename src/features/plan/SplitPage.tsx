@@ -7,6 +7,7 @@ import { buildSplit, defaultWeekdays, maxSetsFor, splitById, syncDays, withCatal
 import { MUSCLE_LABELS, type Muscle, type PlanDay } from '../../engine/types'
 import { Button, Card } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
+import { PlanWarning } from '../venta/PlanWarning'
 import { DraftPlan } from '../onboarding/DraftPlan'
 import { PRIORITY, WEEK } from './options'
 import { SplitInfo, splitLine } from './SplitInfo'
@@ -86,6 +87,7 @@ export function SplitPage() {
         <p className="text-sm text-slate-400">{split ? split.summary : 'Elegí los días y sumá los ejercicios que quieras en cada uno.'}</p>
         {split && <p className="text-xs text-slate-400">{splitLine(split)}</p>}
       </header>
+      <PlanWarning />
       {split && (
         <details className="rounded-2xl bg-surface p-4 ring-1 ring-line">
           <summary className="-m-4 flex min-h-13 cursor-pointer items-center p-4 text-sm font-medium">A favor, en contra y para quién</summary>

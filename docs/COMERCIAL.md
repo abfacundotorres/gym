@@ -23,7 +23,7 @@ En evaluación: no se mergea a `main` ni se publica sin que Facu lo pida. Client
 ## C-05 · Versión para particulares: 14 días gratis y después pago, sin servidor
 Pedido de Facu: una prueba gratis y después una cuota mensual, sin guardar datos personales. Quedó en **14 días gratis y $8.000 por mes con débito automático** (27/12): en la primera semana cada rutina se hace una vez, y las sugerencias de peso se aprecian recién al repetirla. Se compila con `VITE_VENTA=1` y no usa la API ni muestra nada de entrenadores.
 - **Número:** cada instalación tiene uno al azar (`AB12-CD34`). No es un dato personal y no viaja en los backups.
-- **Prueba:** 14 días desde la primera vez que se abre, o desde la sesión más vieja hecha con la app (borrar todo e importar el backup no la reinicia). Aviso en Hoy los últimos 5 días y 3 días de más al vencer. Se guarda el día más nuevo en que se abrió: atrasar el reloj no devuelve días.
+- **Prueba:** 14 días desde que se aceptan las condiciones (C-09), o desde la sesión más vieja hecha con la app (borrar todo e importar el backup no la reinicia). Aviso en Hoy los últimos 5 días y 3 días de más al vencer. Se guarda el día más nuevo en que se abrió: atrasar el reloj no devuelve días.
 - **Al cortarse:** no se empiezan sesiones (tampoco extra). Se puede terminar la que está en curso, ver el historial y exportar.
 - **Código:** quien cobra firma "este número, hasta tal día" (ECDSA P-256) y la app lo comprueba sin internet con la clave pública. No sirve en otro celular. Se pega el mensaje entero; el link también anda, salvo en iPhone, donde abre Safari y no la app instalada.
 - **Panel (`#/panel`):** crea la clave, arma los códigos desde el mensaje del cliente y lleva la lista de vencimientos. Que cualquiera pueda abrirlo no importa: sin la clave privada los códigos no sirven. Todo vive en ese dispositivo; la copia se guarda a mano. **La clave privada nunca va al repo ni por chat.** La de `e2e/fixtures/` es solo de prueba: no publicarla como `VITE_CLAVE`.
@@ -41,6 +41,13 @@ En esa versión el aviso empieza diciendo que no hay un profesional del otro lad
 
 ## C-08 · Se llama Gorila
 Nombre elegido por Facu. La versión para particulares tiene nombre e ícono propios (vector de una imagen que hizo Facu, en `public-venta/icons/`) y el naranja del logo como color principal en los temas Oscuro y Claro; la personal sigue siendo "Gym" con la pesa. `public-venta/` reemplaza entera a `public/` en ese build: si se agrega un archivo en una, ver si va en la otra. Falta: buscar la marca en el INPI y no parecerse al logo de otro.
+
+## C-09 · Aceptar las condiciones, objetivo, días y planes sugeridos
+Pedido de Facu para la versión para particulares.
+- **"Sí, acepto":** después de la bienvenida van las condiciones enteras y el botón. Sin tocarlo no se abre ninguna pantalla (tampoco importar un backup ni activar un código) **y no empiezan los 14 días**. Solo quedan abiertas las condiciones, los botones de baja y arrepentimiento y el panel. Se guarda la versión aceptada y la fecha junto al número de la instalación (`gym.acceso`), que recién ahí se crea. Si cambia el sentido del texto, subir `TERMS_VERSION`: se vuelve a pedir a todos.
+- **Alta:** objetivo → cuántos días por semana (y cuáles) → experiencia y equipo → planes sugeridos para esos días, con el recomendado primero → ejercicios. La experiencia se pregunta antes de ofrecer planes porque cambia cuál conviene. Este orden vale también para la versión con entrenadores.
+- **Aviso de salud:** donde se elige o se arma un plan se repite que es sugerido, que antes hay que consultar a un médico y revisarlo con un entrenador, y que no se entrene sin esa supervisión.
+- **Límites:** la aceptación queda solo en el celular del cliente: quien cobra no tiene copia, así que sirve poco como prueba. El texto no lo revisó un abogado y no garantiza que exima de responsabilidad.
 
 ## Publicar la versión para particulares
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:

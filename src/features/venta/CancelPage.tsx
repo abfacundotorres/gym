@@ -7,13 +7,13 @@ import { newId, prettyId, REQUEST_TITLE, type CancelKind } from '../../venta/lic
 import { useAccess } from '../../venta/store'
 
 /** Pedir la baja o el arrepentimiento (C-07). No corta el uso en este celular: lo pagado sigue hasta su fecha. */
+/* Sin condiciones aceptadas todavía no hay número: el pedido se puede mandar igual. */
 export function CancelPage({ kind }: { kind: CancelKind }) {
   const access = useAccess()
   const [ref] = useState(() => newId().slice(0, 6))
   const [msg, setMsg] = useState('')
-  if (!access) return null
   const baja = kind === 'baja'
-  const text = `${REQUEST_TITLE[kind]}\nPedido: P-${ref}\n${baja ? 'Quiero dar de baja el servicio y que no se me cobre más.' : 'Me arrepiento de la contratación y pido la devolución del dinero.'}\nMi número es ${prettyId(access.id)}.`
+  const text = `${REQUEST_TITLE[kind]}\nPedido: P-${ref}\n${baja ? 'Quiero dar de baja el servicio y que no se me cobre más.' : 'Me arrepiento de la contratación y pido la devolución del dinero.'}${access ? `\nMi número es ${prettyId(access.id)}.` : ''}`
   return (
     <section className="space-y-4">
       <Link to="/" className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← Volver</Link>

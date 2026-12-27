@@ -4,12 +4,10 @@ import { LegalLinks } from './LegalLinks'
 import { PAY, priceText, SUBSCRIPTION } from '../../venta/config'
 import { GRACE_DAYS, TRIAL_DAYS } from '../../venta/license'
 
-/** Condiciones y privacidad (C-05). Borrador propio: falta que lo mire un abogado. */
-export function TermsPage() {
+/** Texto de las condiciones (C-05). Borrador propio: falta que lo mire un abogado. Si cambia el sentido, subir TERMS_VERSION. */
+export function TermsText() {
   return (
-    <section className="space-y-5 text-sm text-slate-300 [&_h2]:font-semibold [&_h2]:text-slate-100">
-      <Link to="/ajustes" className="-ml-1 flex min-h-11 items-center pr-3 text-slate-400">← Ajustes</Link>
-      <h1 className="title text-3xl text-slate-100">Condiciones y privacidad</h1>
+    <div className="space-y-5 text-sm text-slate-300 [&_h2]:font-semibold [&_h2]:text-slate-100">
       <div className="space-y-2"><h2>Qué es</h2><Disclaimer /></div>
       <div className="space-y-2">
         <h2>Cuánto sale</h2>
@@ -26,6 +24,16 @@ export function TermsPage() {
         <p>El número de la instalación es al azar y sirve solo para que el código funcione. Quien te cobra ve lo que vos le mandás por WhatsApp y lo que le muestra Mercado Pago. El servicio que aloja la página recibe datos técnicos de la conexión, como cualquier sitio web.</p>
         <p>Si borrás los datos del navegador o desinstalás la app, se pierde lo cargado y el número cambia: pedí otro código por los días que te queden.</p>
       </div>
+    </div>
+  )
+}
+
+export function TermsPage() {
+  return (
+    <section className="space-y-5">
+      <Link to="/ajustes" className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← Ajustes</Link>
+      <h1 className="title text-3xl">Condiciones y privacidad</h1>
+      <TermsText />
     </section>
   )
 }

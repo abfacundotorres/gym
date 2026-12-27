@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { MAX_DAYS } from '../../engine/planBuilder'
 import { GOAL_LABEL, goalOfPhase, GOALS, KIND_LABEL, rankSplits, SPLIT_KINDS, splitReasons, SPLITS, type Goal, type Prefs, type Split } from '../../engine/splits'
+import { PlanWarning } from '../venta/PlanWarning'
 import { Card, LINK_BUTTON } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
 import { SplitInfo, splitLine } from './SplitInfo'
@@ -41,6 +42,7 @@ export function PlanBuilderPage() {
         <p className="text-xs text-slate-400">Elegí uno prearmado o empezá de cero. Tu plan no cambia hasta que confirmes.</p>
       </header>
 
+      <PlanWarning />
       <Card className="space-y-3">
         <div className="space-y-2">
           <p className="eyebrow text-slate-400">Qué buscás</p>

@@ -4,6 +4,9 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { useLink } from '../coach/link'
 import { useCoachSync } from '../coach/useCoachSync'
 import { getDB } from '../data/db'
+import { TermsGate } from '../features/venta/TermsGate'
+import { VENTA } from '../venta/config'
+import { useTermsAcceptedAt } from '../venta/store'
 import { UpdateBanner } from './UpdateBanner'
 import { RestTimerBar } from './RestTimerBar'
 import { BottomSlotContext } from './BottomBar'
@@ -29,6 +32,9 @@ const TABS = [
 /** Modo foco: durante la sesión (lista y ejercicios) no se muestran las pestañas; el resumen sí las muestra. */
 const FOCUS = /^\/sesion\/[^/]+(\/\d+)?$/
 
+/** Lo único que se abre sin aceptar las condiciones (C-09): leerlas, pedir la baja y el panel de quien cobra. */
+const NO_TERMS = /^\/(condiciones|baja|arrepentimiento|panel)$/
+
 export function Layout() {
   const { pathname } = useLocation()
   useCoachSync()
@@ -36,7 +42,9 @@ export function Layout() {
   const tabs = trainer ? [{ to: '/alumnos', label: 'Alumnos', icon: ICONS.alumnos }, ...TABS] : TABS
   // Durante el alta (D-132) no hay nada que mostrar en las otras secciones: tampoco van las pestañas.
   const empty = useLiveQuery(async () => (await getDB().exercises.count()) === 0) ?? false
-  const focus = FOCUS.test(pathname) || (empty && pathname === '/' && !trainer)
+  const accepted = useTermsAcceptedAt() !== null
+  const gate = VENTA && !accepted && !NO_TERMS.test(pathname)
+  const focus = gate || FOCUS.test(pathname) || (empty && pathname === '/' && !trainer)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const [barH, setBarH] = useState(120)
@@ -63,7 +71,7 @@ export function Layout() {
         <main className="flex-1 px-4 pt-5" style={{ paddingBottom: barH + 24 }}>
           <div key={pathname} className="animate-page-in">
             <ErrorBoundary>
-              <Outlet />
+              {gate ? <TermsGate /> : <Outlet />}
             </ErrorBoundary>
           </div>
         </main>

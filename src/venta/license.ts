@@ -8,6 +8,8 @@ export const TRIAL_DAYS = 14
 /** Días de más después del vencimiento, para que un pago cargado a mano no deje a nadie sin entrenar. */
 export const GRACE_DAYS = 3
 export const WARN_DAYS = 5
+/** Subirla si cambia el sentido de las condiciones: se vuelven a pedir. */
+export const TERMS_VERSION = 1
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ' // base32 de Crockford: sin I, L, O ni U
 const ID_LENGTH = 8
@@ -110,7 +112,7 @@ export async function newKeys(): Promise<{ privateKey: JsonWebKey; publicKey: st
 }
 
 /** Lo que guarda cada instalación. `seen` = el día más nuevo en que se abrió: atrasar el reloj no devuelve días. */
-export interface Access { id: string; start: ISODate; until?: ISODate; seen: ISODate; /** Eligió débito automático: solo cambia los textos. */ auto?: boolean }
+export interface Access { id: string; start: ISODate; until?: ISODate; seen: ISODate; /** Eligió débito automático: solo cambia los textos. */ auto?: boolean; /** Condiciones aceptadas (C-09). */ terms?: { version: number; at: number } }
 export interface AccessState { state: 'ok' | 'grace' | 'blocked'; paid: boolean; endsOn: ISODate; /** Días que quedan, contando hoy; 0 si ya venció. */ left: number }
 
 /** `firstSession`: la sesión más vieja de los datos. Borrar la app e importar el backup no empieza otra prueba. */

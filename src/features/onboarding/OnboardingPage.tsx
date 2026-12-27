@@ -6,7 +6,7 @@ import { completeOnboarding } from '../../data/onboardingRepo'
 import { parseKg } from '../../engine/bodyweight'
 import { toISODate } from '../../engine/dates'
 import { blankPlan, starterExercises, starterPlan, type Gear, type Level } from '../../engine/onboarding'
-import { buildSplit, GOAL_LABEL, GOALS, rankSplits, splitReasons, type Goal, type Prefs, type Split } from '../../engine/splits'
+import { buildSplit, defaultWeekdays, GOAL_LABEL, GOALS, rankSplits, splitReasons, type Goal, type Prefs, type Split } from '../../engine/splits'
 import { MAX_DAYS, MAX_PRIORITY } from '../../engine/planBuilder'
 import { MUSCLE_LABELS, type Muscle, type Phase, type PlanDay } from '../../engine/types'
 import { isInstalled, isIOS } from '../../lib/install'
@@ -19,12 +19,22 @@ import { SplitInfo, splitLine } from '../plan/SplitInfo'
 import { ImportFlow } from '../settings/ImportFlow'
 import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
-import { APP_NAME, priceText, VENTA } from '../../venta/config'
-import { TRIAL_DAYS } from '../../venta/license'
+import { VENTA } from '../../venta/config'
+import { useTermsAcceptedAt } from '../../venta/store'
 import { LegalLinks } from '../venta/LegalLinks'
+import { PlanWarning } from '../venta/PlanWarning'
 import { DraftPlan } from './DraftPlan'
 
-const GOAL_OPTIONS: [Goal | null, string][] = [...GOALS.map((g): [Goal, string] => [g, GOAL_LABEL[g]]), [null, 'No sé todavía']]
+const GOAL_HINT: Record<Goal, string> = {
+  muscle: 'Aumentar el tamaño de los músculos.',
+  fat: 'Bajar grasa sin perder músculo.',
+  strength: 'Levantar más peso en los ejercicios básicos.',
+  lower: 'Más trabajo de tren inferior.',
+  maintain: 'Sostener lo que ya tenés.',
+}
+const GOAL_ORDER: Goal[] = ['muscle', 'fat', 'strength', ...GOALS.filter((g) => g !== 'muscle' && g !== 'fat' && g !== 'strength')]
+const GOAL_OPTIONS: [Goal | null, string, string][] = [...GOAL_ORDER.map((g): [Goal, string, string] => [g, GOAL_LABEL[g], GOAL_HINT[g]]), [null, 'No sé todavía', 'Te proponemos algo general.']]
+const DAY_COUNTS = Array.from({ length: MAX_DAYS }, (_, i) => i + 1)
 const PHASE_OF: Partial<Record<Goal, Phase>> = { muscle: 'bulk', fat: 'cut', maintain: 'maintain' }
 const LEVELS: [Level, string, string][] = [
   ['new', 'Recién empiezo o vuelvo', 'Menos series por semana y ejercicios fáciles de aprender.'],
@@ -36,8 +46,8 @@ const GEAR: [Gear, string, string][] = [
   ['dumbbells', 'Solo mancuernas', 'Mancuernas y un banco.'],
 ]
 
-type Step = 'welcome' | 'you' | 'where' | 'when' | 'plan'
-const STEPS: Step[] = ['you', 'where', 'when', 'plan']
+type Step = 'welcome' | 'goal' | 'days' | 'you' | 'split' | 'plan'
+const STEPS: Step[] = ['goal', 'days', 'you', 'split', 'plan']
 
 function Option({ active, title, hint, onClick }: { active: boolean; title: string; hint: string; onClick: () => void }) {
   return (
@@ -48,20 +58,22 @@ function Option({ active, title, hint, onClick }: { active: boolean; title: stri
   )
 }
 
-/** Alta de quien instala la app sin datos (D-132): unas preguntas, un plan propuesto o armado a mano, y listo. No guarda nada hasta el final. */
+/** Alta de quien instala la app sin datos (D-132): objetivo, días, cómo venís, planes sugeridos y retoques (C-09). No guarda nada hasta el final. */
 export function OnboardingPage() {
   const link = useLink()
   const block = useTrainBlock()
-  const [step, setStep] = useState<Step>('welcome')
-  const [acceptedAt, setAcceptedAt] = useState<number | null>(null)
+  const [step, setStep] = useState<Step>(VENTA ? 'goal' : 'welcome') // en venta la bienvenida es TermsGate
+  const [checkedAt, setCheckedAt] = useState<number | null>(null)
+  const termsAt = useTermsAcceptedAt()
+  const acceptedAt = VENTA ? termsAt : checkedAt
   const [goal, setGoal] = useState<Goal | null | undefined>(undefined)
   const [level, setLevel] = useState<Level | null>(null)
   const [gear, setGear] = useState<Gear | null>(null)
   const [weight, setWeight] = useState('')
-  const [days, setDays] = useState<number[]>([1, 3, 5])
+  const [days, setDays] = useState<number[]>([])
   const [priority, setPriority] = useState<Muscle[]>([])
   const [plan, setPlan] = useState<PlanDay[]>([])
-  const [split, setSplit] = useState<Split | null>(null)
+  const [splitId, setSplitId] = useState<string | null>(null)
   const [edited, setEdited] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -82,20 +94,16 @@ export function OnboardingPage() {
   const prefs: Prefs = { goal: goal ?? 'muscle', days: days.length, level: level ?? 'new', short: false }
   // Acá ya elegiste los días: solo entran los planes que los usan todos (D-138).
   const options = rankSplits(prefs).filter((s) => s.templates.length === days.length)
+  const split = options.find((s) => s.id === splitId) ?? options[0]
 
-  function applySplit(s: Split) {
-    if (!gear || !level) return
-    setSplit(s)
-    setPlan(starterPlan({ gear, level, weekdays: days, priority, build: (i) => buildSplit(s, i) }))
-    setEdited(false)
+  function next() {
+    if (step === 'you') setSplitId(null) // con otras respuestas, arranca de nuevo en el recomendado
+    go(STEPS[STEPS.indexOf(step) + 1]!)
   }
-  function makePlan(guided: boolean) {
-    if (guided) applySplit(options[0]!)
-    else {
-      setSplit(null)
-      setPlan(blankPlan(days))
-      setEdited(false)
-    }
+  function makePlan(s: Split | undefined) {
+    if (!gear || !level) return
+    setPlan(s ? starterPlan({ gear, level, weekdays: days, priority, build: (i) => buildSplit(s, i) }) : blankPlan(days))
+    setEdited(false)
     go('plan')
   }
 
@@ -116,15 +124,8 @@ export function OnboardingPage() {
   if (step === 'welcome') {
     return (
       <section className="space-y-4">
-        {VENTA && (
-          <p className="flex items-center gap-3">
-            <img src="icons/icon.svg" alt="" className="size-16" />
-            <span className="title text-4xl">{APP_NAME}</span>
-          </p>
-        )}
         <h1 className="title text-3xl">Bienvenido</h1>
-        <p className="text-slate-300">{VENTA ? 'Es un registro de lo que hacés en el gimnasio: anotás tus series, ves tu progreso y la app calcula una referencia para la próxima. Unas preguntas y armás tu plan; todo se puede cambiar después.' : 'Anotás tus series y la app te sugiere el peso y las reps de la próxima vez. Unas preguntas y armás tu plan; todo se puede cambiar después.'}</p>
-        {VENTA && <p className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">{TRIAL_DAYS} días gratis, sin registrarte ni dejar una tarjeta. Después, {priceText} por mes si querés seguir. <Link to="/condiciones" className="inline-flex min-h-11 items-center text-accent">Condiciones y privacidad</Link></p>}
+        <p className="text-slate-300">Anotás tus series y la app te sugiere el peso y las reps de la próxima vez. Unas preguntas y armás tu plan; todo se puede cambiar después.</p>
         {!isInstalled() && (
           <p role="note" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
             {isIOS()
@@ -134,39 +135,73 @@ export function OnboardingPage() {
         )}
         <CoachBanner />
         {link?.role === 'athlete' && !link.pending && <p role="status" className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">Conectado con {link.trainerName}. Todavía no te mandó un plan: esperalo o armá uno mientras tanto.</p>}
-        {!VENTA && !link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
-        {!link && (SOLO || VENTA) && <p className="text-sm text-slate-400">Tus datos quedan solo en este dispositivo.</p>}
+        {!link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
+        {!link && SOLO && <p className="text-sm text-slate-400">Tus datos quedan solo en este dispositivo.</p>}
         {block === 'no-link' ? <p className="text-sm text-slate-400">Para usar la app necesitás el código de tu entrenador o gimnasio.</p> : (
           <>
-            <AcceptDisclaimer at={acceptedAt} onChange={setAcceptedAt} />
-            <Button variant="primary" className="w-full" disabled={acceptedAt === null} onClick={() => go('you')}>Empezar</Button>
+            <AcceptDisclaimer at={checkedAt} onChange={setCheckedAt} />
+            <Button variant="primary" className="w-full" disabled={checkedAt === null} onClick={() => go('goal')}>Empezar</Button>
           </>
         )}
         <ImportFlow label="Ya tengo un backup" />
-        <LegalLinks />
       </section>
     )
   }
 
   const weightOk = !weight.trim() || parseKg(weight) != null
-  const ready = step === 'you' ? goal !== undefined && level !== null && weightOk : step === 'where' ? gear !== null : step === 'when' ? days.length > 0 : plan.every((d) => d.items.length > 0)
+  const ready = { welcome: true, goal: goal !== undefined, days: days.length > 0, you: level !== null && gear !== null && weightOk, split: !!split, plan: plan.every((d) => d.items.length > 0) }[step]
 
   return (
     <section className="space-y-4">
       <p className="eyebrow text-slate-400">Paso {STEPS.indexOf(step) + 1} de {STEPS.length}</p>
 
+      {step === 'goal' && (
+        <>
+          <h1 className="title text-3xl">¿Cuál es tu objetivo?</h1>
+          <div role="group" aria-label="Objetivo" className="space-y-2">
+            {GOAL_OPTIONS.map(([g, title, hint]) => <Option key={title} active={goal === g} title={title} hint={hint} onClick={() => setGoal(g)} />)}
+          </div>
+          {VENTA && <ImportFlow label="Ya tengo un backup" />}
+          <LegalLinks />
+        </>
+      )}
+
+      {step === 'days' && (
+        <>
+          <h1 className="title text-3xl">¿Cuántos días a la semana?</h1>
+          <div role="group" aria-label="Días por semana" className="grid grid-cols-3 gap-2">
+            {DAY_COUNTS.map((n) => (
+              <button key={n} type="button" aria-pressed={days.length === n} aria-label={n === 1 ? '1 día' : `${n} días`} onClick={() => setDays(defaultWeekdays(n))} className={`digits min-h-16 rounded-2xl text-2xl ring-1 ${days.length === n ? 'bg-accent/15 text-accent ring-accent' : 'bg-surface ring-line'}`}>{n}</button>
+            ))}
+          </div>
+          {days.length > 0 && (
+            <Card className="space-y-2">
+              <p className="eyebrow text-slate-400">Qué días (podés cambiarlos)</p>
+              <div role="group" aria-label="Días" className="flex flex-wrap gap-1.5">
+                {WEEK.map(([d, label]) => <Chip key={d} active={days.includes(d)} onClick={() => toggleDay(d)}>{label}</Chip>)}
+              </div>
+            </Card>
+          )}
+        </>
+      )}
+
       {step === 'you' && (
         <>
-          <h1 className="title text-3xl">Sobre vos</h1>
-          <Card className="space-y-2">
-            <p className="eyebrow text-slate-400">Qué buscás ahora</p>
-            <div role="group" aria-label="Objetivo" className="flex flex-wrap gap-1.5">
-              {GOAL_OPTIONS.map(([g, label]) => <Chip key={label} active={goal === g} onClick={() => setGoal(g)}>{label}</Chip>)}
-            </div>
-          </Card>
+          <h1 className="title text-3xl">Cómo entrenás</h1>
+          <p className="eyebrow text-slate-400">Tu experiencia</p>
           <div role="group" aria-label="Experiencia" className="space-y-2">
             {LEVELS.map(([l, title, hint]) => <Option key={l} active={level === l} title={title} hint={hint} onClick={() => setLevel(l)} />)}
           </div>
+          <p className="eyebrow text-slate-400">Con qué contás</p>
+          <div role="group" aria-label="Equipo" className="space-y-2">
+            {GEAR.map(([g, title, hint]) => <Option key={g} active={gear === g} title={title} hint={hint} onClick={() => setGear(g)} />)}
+          </div>
+          <Card className="space-y-2">
+            <p className="eyebrow text-slate-400">Qué querés priorizar (hasta {MAX_PRIORITY}, opcional)</p>
+            <div role="group" aria-label="Prioridad" className="flex flex-wrap gap-1.5">
+              {PRIORITY.map((m) => <Chip key={m} active={priority.includes(m)} onClick={() => togglePriority(m)}>{MUSCLE_LABELS[m]}</Chip>)}
+            </div>
+          </Card>
           <Card className="space-y-2">
             <label htmlFor="alta-peso" className="eyebrow block text-slate-400">Tu peso en kg (opcional)</label>
             <input id="alta-peso" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} className="h-12 w-full rounded-xl bg-bg px-3 ring-1 ring-line" />
@@ -175,30 +210,30 @@ export function OnboardingPage() {
         </>
       )}
 
-      {step === 'where' && (
+      {step === 'split' && split && (
         <>
-          <h1 className="title text-3xl">Con qué entrenás</h1>
-          <div role="group" aria-label="Equipo" className="space-y-2">
-            {GEAR.map(([g, title, hint]) => <Option key={g} active={gear === g} title={title} hint={hint} onClick={() => setGear(g)} />)}
-          </div>
-        </>
-      )}
-
-      {step === 'when' && (
-        <>
-          <h1 className="title text-3xl">Cuándo y qué</h1>
-          <Card className="space-y-2">
-            <p className="eyebrow text-slate-400">Días de entrenamiento (hasta {MAX_DAYS})</p>
-            <div role="group" aria-label="Días" className="flex flex-wrap gap-1.5">
-              {WEEK.map(([d, label]) => <Chip key={d} active={days.includes(d)} onClick={() => toggleDay(d)}>{label}</Chip>)}
-            </div>
-          </Card>
-          <Card className="space-y-2">
-            <p className="eyebrow text-slate-400">Qué querés priorizar (hasta {MAX_PRIORITY}, opcional)</p>
-            <div role="group" aria-label="Prioridad" className="flex flex-wrap gap-1.5">
-              {PRIORITY.map((m) => <Chip key={m} active={priority.includes(m)} onClick={() => togglePriority(m)}>{MUSCLE_LABELS[m]}</Chip>)}
-            </div>
-          </Card>
+          <header className="space-y-1">
+            <h1 className="title text-3xl">Planes sugeridos</h1>
+            <p className="text-sm text-slate-400">Para {days.length === 1 ? '1 día' : `${days.length} días`} por semana. Elegí uno; después podés cambiarle lo que quieras.</p>
+          </header>
+          <PlanWarning />
+          <ul aria-label="Planes sugeridos" className="space-y-2">
+            {options.map((s, i) => (
+              <li key={s.id} className="space-y-3">
+                <Option active={s.id === split.id} title={i === 0 ? `${s.name} · Recomendado` : s.name} hint={s.summary} onClick={() => setSplitId(s.id)} />
+                {s.id === split.id && (
+                  <div className="space-y-2 px-4 pb-2">
+                    <p className="text-xs text-slate-400">{splitLine(s)}</p>
+                    {i === 0 && <p className="text-sm text-slate-300">{splitReasons(s, prefs).join(' ')}</p>}
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">A favor, en contra y para quién</summary>
+                      <SplitInfo split={s} />
+                    </details>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
         </>
       )}
 
@@ -208,27 +243,7 @@ export function OnboardingPage() {
             <h1 className="title text-3xl">Tu plan</h1>
             <p className="text-sm text-slate-400">Tocá un ejercicio para cambiarlo o sacarlo. Es un punto de partida: cambiá lo que quieras.</p>
           </header>
-          {split && (
-            <Card className="space-y-3">
-              {options.length > 1 && (
-                <div role="group" aria-label="Tipo de plan" className="flex flex-wrap gap-1.5">
-                  {options.map((s) => (
-                    <Chip key={s.id} active={s.id === split.id} onClick={() => { if (s.id !== split.id && (!edited || confirm('Se pierden los cambios que le hiciste al plan. ¿Seguir?'))) applySplit(s) }}>{s.name}</Chip>
-                  ))}
-                </div>
-              )}
-              <div className="space-y-1">
-                <h2 className="title text-xl">{split.name}</h2>
-                <p className="text-sm">{split.summary}</p>
-                <p className="text-xs text-slate-400">{splitLine(split)}</p>
-              </div>
-              {split.id === options[0]?.id && <p className="text-sm text-accent">Recomendado. <span className="text-slate-300">{splitReasons(split, prefs).join(' ')}</span></p>}
-              <details>
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">A favor, en contra y para quién</summary>
-                <SplitInfo split={split} />
-              </details>
-            </Card>
-          )}
+          <PlanWarning />
           <DraftPlan plan={plan} exercises={pool} onChange={(p) => { setPlan(p); setEdited(true) }} />
         </>
       )}
@@ -236,20 +251,20 @@ export function OnboardingPage() {
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
 
       <BottomBar>
-        {step === 'when' ? (
+        {step === 'split' ? (
           <div className="space-y-2">
-            <Button variant="primary" className="w-full" disabled={!ready} onClick={() => makePlan(true)}>Proponeme un plan</Button>
+            <Button variant="primary" className="w-full" onClick={() => makePlan(split)}>Ver los ejercicios</Button>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="ghost" onClick={back}>Atrás</Button>
-              <Button disabled={!ready} onClick={() => makePlan(false)}>Lo armo yo</Button>
+              <Button onClick={() => makePlan(undefined)}>Lo armo yo</Button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button variant="ghost" onClick={back}>Atrás</Button>
+          <div className={VENTA && step === 'goal' ? 'grid' : 'grid grid-cols-[auto_1fr] gap-2'}>
+            {!(VENTA && step === 'goal') && <Button variant="ghost" onClick={back}>Atrás</Button>}
             {step === 'plan'
               ? <Button variant="primary" disabled={!ready || busy} onClick={() => void finish()}>{ready ? 'Usar este plan' : 'Falta completar días'}</Button>
-              : <Button variant="primary" disabled={!ready} onClick={() => go(step === 'you' ? 'where' : 'when')}>Siguiente</Button>}
+              : <Button variant="primary" disabled={!ready} onClick={next}>Siguiente</Button>}
           </div>
         )}
       </BottomBar>
