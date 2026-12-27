@@ -43,11 +43,11 @@ describe('fechas de pago', () => {
   it('mes siguiente, aunque no exista el día', () => {
     expect([addMonths('2027-01-31', 1), addMonths('2026-12-27', 1), addMonths('2027-01-15', 12)]).toEqual(['2027-02-28', '2027-01-27', '2028-01-15'])
   })
-  it('pagar antes no pierde días; una fecha inventada no regala más que un mes', () => {
+  it('pagar antes no pierde días; una fecha inventada no regala más que una prueba', () => {
     expect(paidUntil('2027-01-10', 1)).toBe('2027-02-10')
     expect(paidUntil('2027-01-10', 1, { endsOn: '2027-01-20' })).toBe('2027-02-20')
     expect(paidUntil('2027-01-10', 1, { endsOn: '2026-12-20' })).toBe('2027-02-10')
-    expect(paidUntil('2027-01-10', 1, { endsOn: '2030-01-01' })).toBe('2027-03-09')
+    expect(paidUntil('2027-01-10', 1, { endsOn: '2030-01-01' })).toBe('2027-02-24')
     expect(paidUntil('2027-01-10', 1, { issued: '2027-04-01', endsOn: '2027-01-20' })).toBe('2027-05-01')
     expect(paidUntil('2027-01-10', 1, { issued: '2026-11-01' })).toBe('2027-02-10')
   })
@@ -55,21 +55,21 @@ describe('fechas de pago', () => {
 
 describe('prueba y vencimiento', () => {
   const a = { id: 'AB12CD34', start: '2026-11-09', seen: '2026-11-09' }
-  it('30 días, 3 de más y se corta', () => {
-    expect(accessState(a, '2026-11-09')).toEqual({ state: 'ok', paid: false, endsOn: '2026-12-08', left: 30 })
-    expect(accessState(a, '2026-12-08')).toMatchObject({ state: 'ok', left: 1 })
-    expect(accessState(a, '2026-12-09')).toMatchObject({ state: 'grace', left: 0 })
-    expect(accessState(a, '2026-12-11').state).toBe('grace')
-    expect(accessState(a, '2026-12-12').state).toBe('blocked')
+  it('14 días, 3 de más y se corta', () => {
+    expect(accessState(a, '2026-11-09')).toEqual({ state: 'ok', paid: false, endsOn: '2026-11-22', left: 14 })
+    expect(accessState(a, '2026-11-22')).toMatchObject({ state: 'ok', left: 1 })
+    expect(accessState(a, '2026-11-23')).toMatchObject({ state: 'grace', left: 0 })
+    expect(accessState(a, '2026-11-25').state).toBe('grace')
+    expect(accessState(a, '2026-11-26').state).toBe('blocked')
   })
   it('pagado, manda la fecha del código si es más tarde que la prueba', () => {
     expect(accessState({ ...a, until: '2027-01-08' }, '2026-12-20')).toMatchObject({ state: 'ok', paid: true, endsOn: '2027-01-08' })
-    expect(accessState({ ...a, until: '2026-11-20' }, '2026-12-01')).toMatchObject({ state: 'ok', paid: false, endsOn: '2026-12-08' })
+    expect(accessState({ ...a, until: '2026-11-20' }, '2026-11-21')).toMatchObject({ state: 'ok', paid: false, endsOn: '2026-11-22' })
   })
   it('atrasar el reloj o reinstalar con el backup no devuelve la prueba', () => {
     expect(accessState({ ...a, seen: '2026-12-20' }, '2026-11-10').state).toBe('blocked')
     expect(accessState({ ...a, start: '2026-12-20', seen: '2026-12-20' }, '2026-12-20', '2026-11-09').state).toBe('blocked')
-    expect(accessState(a, '2026-11-20', '2026-11-15').endsOn).toBe('2026-12-08')
+    expect(accessState(a, '2026-11-20', '2026-11-15').endsOn).toBe('2026-11-22')
   })
 })
 

@@ -26,7 +26,7 @@ async function volver(p: Page, day: string) {
 }
 async function alta(p: Page) {
   await p.goto('./')
-  await expect(p.getByText('30 días gratis')).toBeVisible()
+  await expect(p.getByText('14 días gratis')).toBeVisible()
   await expect(p.getByText('La app es un registro de lo que hacés.')).toBeVisible()
   await expect(p.getByText(/código de entrenador/)).toHaveCount(0)
   await medir(p, 'alta')
@@ -43,20 +43,20 @@ async function alta(p: Page) {
 }
 
 test('particular: un mes gratis, se corta, paga, pone el código y sigue; el código no sirve en otro celular', async ({ browser, baseURL }) => {
-  const cliente = await device(browser, baseURL!, '2026-11-09'), facu = await device(browser, baseURL!, '2026-12-14'), otro = await device(browser, baseURL!, '2026-12-14')
+  const cliente = await device(browser, baseURL!, '2026-11-09'), facu = await device(browser, baseURL!, '2026-11-30'), otro = await device(browser, baseURL!, '2026-11-30')
   const requests: string[] = []
   cliente.on('request', (r) => { if (!r.url().startsWith('http://localhost:4176/') && !/^(data|blob):/.test(r.url())) requests.push(r.url()) })
   await alta(cliente)
   await expect(cliente.getByRole('link', { name: /prueba gratis/ })).toHaveCount(0)
 
-  await volver(cliente, '2026-12-08')
+  await volver(cliente, '2026-11-22')
   await expect(cliente.getByRole('link', { name: /Tu prueba gratis termina hoy/ })).toBeVisible()
-  await volver(cliente, '2026-12-11')
-  await expect(cliente.getByRole('link', { name: /venció el 08\/12\/2026/ })).toBeVisible()
+  await volver(cliente, '2026-11-25')
+  await expect(cliente.getByRole('link', { name: /venció el 22\/11\/2026/ })).toBeVisible()
   await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
 
   // Cortado: tampoco por la sesión extra; los datos siguen a mano.
-  await volver(cliente, '2026-12-14')
+  await volver(cliente, '2026-11-30')
   await expect(cliente.getByRole('heading', { name: 'Se terminó la prueba' })).toBeVisible()
   await expect(cliente.getByRole('button', { name: 'Empezar' })).toHaveCount(0)
   await medir(cliente, 'cortado')
@@ -68,22 +68,22 @@ test('particular: un mes gratis, se corta, paga, pone el código y sigue; el có
   // Atrasar el reloj no lo destraba.
   await volver(cliente, '2026-11-20')
   await expect(cliente.getByRole('heading', { name: 'Se terminó la prueba' })).toBeVisible()
-  await volver(cliente, '2026-12-14')
+  await volver(cliente, '2026-11-30')
 
   // Quien cobra: recupera su clave, pega el mensaje y arma el código.
   await facu.goto('./#/panel')
   await facu.locator('input[type=file]').setInputFiles(PANEL)
   await expect(facu.getByText('Panel recuperado.')).toBeVisible()
   await expect(facu.getByRole('alert')).toHaveCount(0)
-  await facu.getByLabel('Pegá el mensaje o el número').fill(`Hola, mi número es ${numero} y me venció el 08/12/2026.`)
+  await facu.getByLabel('Pegá el mensaje o el número').fill(`Hola, mi número es ${numero} y me venció el 22/11/2026.`)
   await facu.getByLabel(/Apodo/).fill('Leo')
   await medir(facu, 'panel')
-  await facu.getByRole('button', { name: 'Crear código hasta el 14/01/2027' }).click()
+  await facu.getByRole('button', { name: 'Crear código hasta el 30/12/2026' }).click()
   const mensaje = (await facu.getByTestId('mensaje').textContent())!
   await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('Leo')
-  await expect(facu.getByText(/1 al día · \$10\.000/)).toBeVisible()
+  await expect(facu.getByText(/1 al día · \$8\.000/)).toBeVisible()
   await facu.reload()
-  await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('14/01/2027')
+  await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('30/12/2026')
 
   await otro.goto('./#/activar')
   await otro.getByLabel(/Pegá el código/).fill(mensaje)
@@ -98,7 +98,7 @@ test('particular: un mes gratis, se corta, paga, pone el código y sigue; el có
   await cliente.context().setOffline(false)
   await cliente.reload()
   await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
-  await volver(cliente, '2027-01-18')
+  await volver(cliente, '2027-01-04')
   await expect(cliente.getByRole('heading', { name: 'Se terminó tu mes' })).toBeVisible()
   expect(requests).toEqual([])
 })
@@ -124,7 +124,7 @@ test('particular: sin macros ni entrenadores, con condiciones y el código por l
   await medir(p, 'condiciones')
   await p.goto(`./#/activar/${'A'.repeat(106)}`)
   await expect(p.getByLabel(/Pegá el código/)).toHaveValue('A'.repeat(106))
-  await expect(p.getByText(/Prueba gratis de 30 días: hasta el 08\/12\/2026/)).toBeVisible()
+  await expect(p.getByText(/Prueba gratis de 14 días: hasta el 22\/11\/2026/)).toBeVisible()
   await medir(p, 'activar')
 
   // Un panel nuevo avisa que falta publicar su clave.
@@ -157,12 +157,12 @@ test('particular: débito automático o mes a mes, y los botones de baja y arrep
   await facu.locator('input[type=file]').setInputFiles(PANEL)
   await facu.getByLabel('Pegá el mensaje o el número').fill(pedido)
   await expect(facu.getByText(/haya entrado el débito/)).toBeVisible()
-  await facu.getByRole('button', { name: 'Crear código hasta el 08/01/2027' }).click()
+  await facu.getByRole('button', { name: 'Crear código hasta el 22/12/2026' }).click()
   await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('débito')
 
   await cliente.getByLabel(/Pegá el código/).fill((await facu.getByTestId('mensaje').textContent())!)
   await cliente.getByRole('button', { name: 'Activar' }).click()
-  await expect(cliente.getByText('Listo: activa hasta el 08/01/2027.')).toBeVisible()
+  await expect(cliente.getByText('Listo: activa hasta el 22/12/2026.')).toBeVisible()
   await cliente.reload()
   await expect(cliente.getByText(/no pagues de nuevo/)).toBeVisible()
   await cliente.getByRole('button', { name: 'Mes a mes' }).click()
@@ -178,7 +178,7 @@ test('particular: débito automático o mes a mes, y los botones de baja y arrep
   await expect(facu.getByRole('button', { name: /Crear código/ })).toHaveCount(0)
   await medir(facu, 'panel con baja')
   await facu.getByRole('button', { name: /armar la respuesta/ }).click()
-  await expect(facu.getByTestId('mensaje')).toContainText(`${ref}. Queda hecha: no se te cobra más. Podés usar la app hasta el 08/01/2027.`)
+  await expect(facu.getByTestId('mensaje')).toContainText(`${ref}. Queda hecha: no se te cobra más. Podés usar la app hasta el 22/12/2026.`)
   await expect(facu.getByRole('list', { name: 'Códigos dados' })).not.toContainText('débito')
 
   await cliente.goto('./#/arrepentimiento')

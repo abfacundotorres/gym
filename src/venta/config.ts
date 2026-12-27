@@ -5,7 +5,7 @@
 const env = import.meta.env
 export const VENTA = env.VITE_VENTA === '1'
 /** Precio por mes en pesos. */
-export const PRICE = Number(env.VITE_PRECIO) || 10_000
+export const PRICE = Number(env.VITE_PRECIO) || 8_000
 /** Solo números, con código de país (54911…). Vacío = se copia el mensaje. */
 export const WHATSAPP = String(env.VITE_WHATSAPP ?? '').replace(/\D/g, '')
 /** Link o alias de Mercado Pago. */
