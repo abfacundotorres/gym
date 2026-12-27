@@ -170,6 +170,7 @@ test('particular: débito automático o mes a mes, y los botones de baja y arrep
 
   // Baja: el panel no ofrece un código, arma la respuesta y deja de marcarlo como débito.
   await cliente.getByRole('link', { name: 'Botón de baja de servicio' }).click()
+  await expect(cliente.getByRole('heading', { name: 'Baja de servicio' })).toBeVisible()
   await medir(cliente, 'baja')
   const baja = await wa()
   const ref = baja.match(/P-\w{6}/)![0]
