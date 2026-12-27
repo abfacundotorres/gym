@@ -28,6 +28,7 @@ async function alta(p: Page) {
   await p.goto('./')
   await expect(p.getByText('14 días gratis')).toBeVisible()
   await expect(p).toHaveTitle('Gorila')
+  expect(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim())).toBe('#ff6400')
   await expect(p.getByText('Gorila', { exact: true })).toBeVisible()
   expect(await p.locator('img[src="icons/icon.svg"]').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
   expect(await p.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()).short_name)).toBe('Gorila')
