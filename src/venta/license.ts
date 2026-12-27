@@ -4,7 +4,7 @@ import { addDays, daysBetween, parseISODate, toISODate, type ISODate } from '../
  * Acceso pago sin servidor (C-05). Cada instalación tiene un número al azar; quien cobra firma "ese número, hasta tal día" con una clave
  * privada que solo está en su panel, y la app lo comprueba sin internet con la clave pública. Un código no sirve en otro celular.
  */
-export const TRIAL_DAYS = 30
+export const TRIAL_DAYS = 14
 /** Días de más después del vencimiento, para que un pago cargado a mano no deje a nadie sin entrenar. */
 export const GRACE_DAYS = 3
 export const WARN_DAYS = 5
@@ -71,7 +71,7 @@ export function addMonths(d: ISODate, n: number): ISODate {
   const last = new Date(y, m - 1 + n + 1, 0).getDate()
   return toISODate(new Date(y, m - 1 + n, Math.min(day, last)))
 }
-/** Hasta cuándo va un pago: desde hoy o, si todavía le quedan días, desde que se le terminan (como mucho un mes de prueba más adelante, salvo lo que ya pagó). */
+/** Hasta cuándo va un pago: desde hoy o, si todavía le quedan días, desde que se le terminan (como mucho lo que dura la prueba, salvo lo que ya pagó). */
 export function paidUntil(today: ISODate, months: number, opts: { endsOn?: ISODate | null; issued?: ISODate | null } = {}): ISODate {
   const limit = addDays(today, TRIAL_DAYS)
   const said = opts.endsOn && opts.endsOn > today ? (opts.endsOn < limit ? opts.endsOn : limit) : today

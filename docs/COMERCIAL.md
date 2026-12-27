@@ -20,15 +20,15 @@ En evaluación: no se mergea a `main` ni se publica sin que Facu lo pida. Client
 - **Sin código no se entrena:** si no, bastaría con desconectarse. `VITE_SOLO=1` compila la versión sin esa exigencia (la usan los tests de la app de siempre; no publicarla).
 - **Límites:** 7 y 14 días son criterio mío. Es una app web: alguien técnico puede saltearlo tocando el almacenamiento, y atrasar el reloj del celular estira el permiso. El uso propio del entrenador (sin alumnos) no se corta.
 
-## C-05 · Versión para particulares: un mes gratis y después pago, sin servidor
-Pedido de Facu: que cualquiera la use un mes, después $10.000 por mes, sin guardar datos personales. Se compila con `VITE_VENTA=1` y no usa la API ni muestra nada de entrenadores.
+## C-05 · Versión para particulares: 14 días gratis y después pago, sin servidor
+Pedido de Facu: una prueba gratis y después una cuota mensual, sin guardar datos personales. Quedó en **14 días gratis y $8.000 por mes con débito automático** (27/12): en la primera semana cada rutina se hace una vez, y las sugerencias de peso se aprecian recién al repetirla. Se compila con `VITE_VENTA=1` y no usa la API ni muestra nada de entrenadores.
 - **Número:** cada instalación tiene uno al azar (`AB12-CD34`). No es un dato personal y no viaja en los backups.
-- **Prueba:** 30 días desde la primera vez que se abre, o desde la sesión más vieja hecha con la app (borrar todo e importar el backup no la reinicia). Aviso en Hoy los últimos 5 días y 3 días de más al vencer. Se guarda el día más nuevo en que se abrió: atrasar el reloj no devuelve días.
+- **Prueba:** 14 días desde la primera vez que se abre, o desde la sesión más vieja hecha con la app (borrar todo e importar el backup no la reinicia). Aviso en Hoy los últimos 5 días y 3 días de más al vencer. Se guarda el día más nuevo en que se abrió: atrasar el reloj no devuelve días.
 - **Al cortarse:** no se empiezan sesiones (tampoco extra). Se puede terminar la que está en curso, ver el historial y exportar.
 - **Código:** quien cobra firma "este número, hasta tal día" (ECDSA P-256) y la app lo comprueba sin internet con la clave pública. No sirve en otro celular. Se pega el mensaje entero; el link también anda, salvo en iPhone, donde abre Safari y no la app instalada.
 - **Panel (`#/panel`):** crea la clave, arma los códigos desde el mensaje del cliente y lleva la lista de vencimientos. Que cualquiera pueda abrirlo no importa: sin la clave privada los códigos no sirven. Todo vive en ese dispositivo; la copia se guarda a mano. **La clave privada nunca va al repo ni por chat.** La de `e2e/fixtures/` es solo de prueba: no publicarla como `VITE_CLAVE`.
 - Un código no se puede anular: dura hasta su fecha.
-- Los plazos (30 lo pidió Facu; 5 y 3 días) son criterio mío.
+- Los 5 días de aviso y los 3 de más son criterio mío.
 
 ## C-06 · Es un registro, no un profesional
 En esa versión el aviso empieza diciendo que no hay un profesional del otro lado, que los números salen de una cuenta sobre lo cargado y que nadie los revisa. Se saca todo lo de comida (macros, calorías, proteína). Las cargas sugeridas y los planes quedan. Página de condiciones y privacidad (`#/condiciones`): es un borrador mío, sin revisar por un abogado.
@@ -43,7 +43,7 @@ En esa versión el aviso empieza diciendo que no hay un profesional del otro lad
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
 1. Workers & Pages → Create application → **Pages** (no Worker) → conectar con Git, con acceso solo a este repo. Production branch: `comercial`. El nombre del proyecto queda en la dirección (`nombre.pages.dev`).
 2. Comando de compilación `npm run build:venta`, carpeta de salida `dist`.
-3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias), `VITE_SUSCRIPCION` (link `https://…` del plan de Mercado Pago, opcional), `VITE_PRECIO` (10000). Se ven en la app publicada: no poner secretos.
+3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias; **vacío para ofrecer solo débito**), `VITE_SUSCRIPCION` (link `https://…` del plan de Mercado Pago), `VITE_PRECIO` (8000). Se ven en la app publicada: no poner secretos.
 4. Ni bien esté creado: Settings → Builds → Branch control → Preview branch: **None**. Si no, publica también las otras ramas, incluida la app personal.
 5. Abrir `#/panel` en esa dirección, crear la clave, guardar la copia, cargarla en `VITE_CLAVE` y volver a publicar.
 
