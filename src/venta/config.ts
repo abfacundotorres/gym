@@ -4,6 +4,8 @@
  */
 const env = import.meta.env
 export const VENTA = env.VITE_VENTA === '1'
+/** Nombre visible (C-08). El del ícono y la pestaña está en vite.config.ts. */
+export const APP_NAME = VENTA ? 'Gorila' : 'Gym'
 /** Precio por mes en pesos. */
 export const PRICE = Number(env.VITE_PRECIO) || 8_000
 /** Solo números, con código de país (54911…). Vacío = se copia el mensaje. */

@@ -17,6 +17,8 @@ function commit(): string {
 // Base configurable para hosting estático (GitHub Pages usa /<repo>/).
 const API = process.env.API ?? 'http://localhost:8787'
 const VENTA = process.env.VITE_VENTA === '1'
+// La versión para particulares tiene nombre e íconos propios (C-08), con los mismos nombres de archivo.
+const NAME = VENTA ? 'Gorila' : 'Gym'
 const base = process.env.BASE ?? '/'
 
 // CSP solo en build: en dev, Vite inyecta scripts inline y HMR por websocket.
@@ -43,8 +45,11 @@ function cspPlugin(): Plugin {
   }
 }
 
+const titlePlugin: Plugin = { name: 'app-title', transformIndexHtml: (html) => html.replace('<title>Gym</title>', `<title>${NAME}</title>`) }
+
 export default defineConfig({
   base,
+  publicDir: VENTA ? 'public-venta' : 'public',
   define: {
     __COMMIT__: JSON.stringify(commit()),
     __BUILD_TIME__: JSON.stringify(Date.now()),
@@ -53,13 +58,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     cspPlugin(),
+    titlePlugin,
     VitePWA({
       registerType: 'prompt',
       injectRegister: null, // se registra desde src/lib/pwa.ts (sin script inline)
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: VENTA ? 'Registro Gym' : 'Gym — seguimiento de entrenamiento',
-        short_name: VENTA ? 'Registro Gym' : 'Gym',
+        name: VENTA ? 'Gorila — registro de gimnasio' : 'Gym — seguimiento de entrenamiento',
+        short_name: NAME,
         description: 'Registro de series y progresión, offline.',
         lang: 'es-AR',
         dir: 'ltr',

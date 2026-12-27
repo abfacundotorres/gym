@@ -29,7 +29,7 @@ E2E offline con @playwright/test (`e2e/`). Deploy estático en GitHub Pages por 
 - `npm run build` — typecheck + build + service worker
 - `BASE=/gym/ npm run build && npx vite preview --base /gym/` — probar como en Pages
 - `BASE=/gym/ npm run build && npm run e2e` — test e2e offline (Playwright, contra el build)
-- `node scripts/gen-icons.mjs` — regenerar PNG de íconos desde `public/icons/icon.svg`
+- `node scripts/gen-icons.mjs` — regenerar PNG de íconos desde `public/icons/icon.svg` (`… gen-icons.mjs public-venta` para la versión en venta, "Gorila", C-08)
 
 ## Estructura
 - `src/engine/` — lógica de negocio, **funciones puras de TS sin dependencias**

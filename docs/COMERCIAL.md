@@ -39,6 +39,9 @@ En esa versión el aviso empieza diciendo que no hay un profesional del otro lad
 - Un código no se anula: con débito, dar códigos de varios meses arriesga los meses no cobrados si la persona se da de baja.
 - "Botón de baja de servicio" y "Botón de arrepentimiento" en la primera pantalla, en Hoy, en Ajustes y donde se paga. Arman un pedido con número (`P-XXXXXX`) para WhatsApp; el panel lo reconoce, recuerda cancelar o devolver en Mercado Pago y arma la respuesta. **Hay que contestar dentro de las 24 horas.** Se hizo a partir de resúmenes de la Disposición 954/2025, sin leer el texto oficial: que lo revise un abogado.
 
+## C-08 · Se llama Gorila
+Nombre elegido por Facu. La versión para particulares tiene nombre e ícono propios (dibujo hecho para la app, en `public-venta/icons/`); la personal sigue siendo "Gym" con la pesa. `public-venta/` reemplaza entera a `public/` en ese build: si se agrega un archivo en una, ver si va en la otra. Falta: buscar la marca en el INPI y no parecerse al logo de otro.
+
 ## Publicar la versión para particulares
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
 1. Workers & Pages → Create application → **Pages** (no Worker) → conectar con Git, con acceso solo a este repo. Production branch: `comercial`. El nombre del proyecto queda en la dirección (`nombre.pages.dev`).

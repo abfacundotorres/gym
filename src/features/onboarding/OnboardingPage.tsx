@@ -19,7 +19,7 @@ import { SplitInfo, splitLine } from '../plan/SplitInfo'
 import { ImportFlow } from '../settings/ImportFlow'
 import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
-import { priceText, VENTA } from '../../venta/config'
+import { APP_NAME, priceText, VENTA } from '../../venta/config'
 import { TRIAL_DAYS } from '../../venta/license'
 import { LegalLinks } from '../venta/LegalLinks'
 import { DraftPlan } from './DraftPlan'
@@ -116,6 +116,12 @@ export function OnboardingPage() {
   if (step === 'welcome') {
     return (
       <section className="space-y-4">
+        {VENTA && (
+          <p className="flex items-center gap-3">
+            <img src="icons/icon.svg" alt="" className="size-16" />
+            <span className="title text-4xl">{APP_NAME}</span>
+          </p>
+        )}
         <h1 className="title text-3xl">Bienvenido</h1>
         <p className="text-slate-300">{VENTA ? 'Es un registro de lo que hacés en el gimnasio: anotás tus series, ves tu progreso y la app calcula una referencia para la próxima. Unas preguntas y armás tu plan; todo se puede cambiar después.' : 'Anotás tus series y la app te sugiere el peso y las reps de la próxima vez. Unas preguntas y armás tu plan; todo se puede cambiar después.'}</p>
         {VENTA && <p className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">{TRIAL_DAYS} días gratis, sin registrarte ni dejar una tarjeta. Después, {priceText} por mes si querés seguir. <Link to="/condiciones" className="inline-flex min-h-11 items-center text-accent">Condiciones y privacidad</Link></p>}
