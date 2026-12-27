@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { priceText } from '../../venta/config'
 import { longDate, TRIAL_DAYS } from '../../venta/license'
 import { useAccess } from '../../venta/store'
+import { LegalLinks } from './LegalLinks'
 import { PayBox } from './PayBox'
 
 export function ActivatePage() {
@@ -21,6 +22,7 @@ export function ActivatePage() {
       </header>
       <PayBox key={code ?? ''} initial={code ?? ''} />
       <Link to="/condiciones" className="flex min-h-11 items-center text-sm text-slate-400 underline">Condiciones y privacidad</Link>
+      <LegalLinks />
     </section>
   )
 }

@@ -5,7 +5,7 @@ import { downloadText } from '../../lib/download'
 import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { Chip } from '../../ui/Stepper'
 import { PRICE, PUBLIC_KEY } from '../../venta/config'
-import { findDate, findId, longDate, newKeys, paidUntil, prettyId, signCode } from '../../venta/license'
+import { AUTO_TEXT, findCancel, findDate, findId, longDate, newKeys, paidUntil, prettyId, signCode } from '../../venta/license'
 import { parsePanel, readPanel, savePanel, withIssued, type Panel } from '../../venta/panel'
 
 const MONTHS = [1, 2, 3, 6]
@@ -53,14 +53,24 @@ export function PanelPage() {
 
   const id = findId(text)
   const before = panel.issued.find((x) => x.id === id)
+  const cancel = findCancel(text)
+  const auto = text.includes(AUTO_TEXT) || (!findDate(text) && !!before?.auto)
   const until = paidUntil(today, months, { endsOn: findDate(text), issued: before?.until ?? null })
   async function issue() {
     if (!id || !panel) return
     const code = await signCode(panel.privateKey as JsonWebKey, id, until)
-    save(withIssued(panel, { id, alias: alias.trim() || before?.alias || '', until, on: today }))
+    save(withIssued(panel, { id, alias: alias.trim() || before?.alias || '', until, on: today, ...(auto && { auto }) }))
     const url = `${location.origin}${location.pathname}#/activar/${code}`
     setOut(`Listo, tenés la app hasta el ${longDate(until)}. Copiá este mensaje entero, y en la app andá a Ajustes → Tu acceso, pegalo y tocá Activar.\n\n${url}`)
     setText(''); setAlias(''); setMonths(1); setMsg('')
+  }
+  function answerCancel() {
+    if (!cancel || !panel) return
+    if (before) { const { auto: _a, ...rest } = before; save(withIssued(panel, rest)) }
+    setOut(cancel.kind === 'baja'
+      ? `Recibí tu pedido de baja${cancel.ref ? ` ${cancel.ref}` : ''}. Queda hecha: no se te cobra más.${before && before.until >= today ? ` Podés usar la app hasta el ${longDate(before.until)}.` : ''}`
+      : `Recibí tu pedido de arrepentimiento${cancel.ref ? ` ${cancel.ref}` : ''}. Te devuelvo el dinero por el mismo medio con el que pagaste.`)
+    setText(''); setMsg('')
   }
   const state = (u: ISODate) => { const d = daysBetween(today, u); return d < 0 ? `venció hace ${-d} d` : d === 0 ? 'vence hoy' : `quedan ${d} d` }
   const active = panel.issued.filter((x) => x.until >= today).length
@@ -82,9 +92,18 @@ export function PanelPage() {
         <label className="block text-sm">Pegá el mensaje o el número
           <textarea value={text} onChange={(e) => { setText(e.target.value); setOut(null) }} rows={3} className="mt-1 w-full rounded-xl bg-bg p-3 ring-1 ring-line" />
         </label>
-        {text.trim() && !id && <p className="text-sm text-red-300">No encuentro el número (tiene esta forma: AB12-CD34).</p>}
-        {id && (
+        {cancel && (
+          <div className="space-y-2">
+            <p role="note" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
+              {cancel.kind === 'baja' ? 'Pide la baja. Primero cancelá su suscripción en Mercado Pago' : 'Se arrepintió. Primero devolvele el pago en Mercado Pago (si fue hace 10 días o menos) y cancelá la suscripción si tiene'}, y contestale dentro de las 24 horas.
+            </p>
+            <Button variant="primary" className="w-full" onClick={answerCancel}>Ya lo hice: armar la respuesta</Button>
+          </div>
+        )}
+        {!cancel && text.trim() && !id && <p className="text-sm text-red-300">No encuentro el número (tiene esta forma: AB12-CD34).</p>}
+        {id && !cancel && (
           <>
+            <p className="text-sm text-amber-200">Antes, fijate en Mercado Pago que {auto ? 'haya entrado el débito de este mes' : 'la plata haya entrado'}. El comprobante solo no alcanza.</p>
             <p className="text-sm">Número <span className="digits text-lg">{prettyId(id)}</span>{before && <span className="text-slate-400"> · {before.alias || 'ya le diste un código'}, {state(before.until)}</span>}</p>
             <label className="block text-sm">Apodo, para acordarte (opcional)
               <input value={alias} maxLength={40} onChange={(e) => setAlias(e.target.value)} placeholder={before?.alias} className="mt-1 h-12 w-full rounded-xl bg-bg px-3 ring-1 ring-line" />
@@ -109,7 +128,7 @@ export function PanelPage() {
           {panel.issued.map((x) => (
             <li key={x.id}>
               <button type="button" onClick={() => { setText(prettyId(x.id)); setOut(null); window.scrollTo(0, 0) }} className="flex min-h-13 w-full items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 text-left text-sm">
-                <span className="min-w-0 truncate">{x.alias || prettyId(x.id)}</span>
+                <span className="min-w-0 truncate">{x.alias || prettyId(x.id)}{x.auto && <span className="text-slate-400"> · débito</span>}</span>
                 <span className={`shrink-0 ${x.until < today ? 'text-red-300' : 'text-slate-400'}`}>{longDate(x.until)} · {state(x.until)}</span>
               </button>
             </li>

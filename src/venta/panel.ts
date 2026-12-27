@@ -7,7 +7,7 @@ export const panelSchema = z.object({
   format: z.literal('gym-panel'),
   privateKey: z.object({ kty: z.literal('EC'), crv: z.literal('P-256'), x: z.string(), y: z.string(), d: z.string() }).passthrough(),
   publicKey: z.string().length(104),
-  issued: z.array(z.object({ id: z.string().length(8), alias: z.string().max(40), until: iso, on: iso })),
+  issued: z.array(z.object({ id: z.string().length(8), alias: z.string().max(40), until: iso, on: iso, /** Paga con débito automático. */ auto: z.boolean().optional() })),
 })
 export type Panel = z.infer<typeof panelSchema>
 

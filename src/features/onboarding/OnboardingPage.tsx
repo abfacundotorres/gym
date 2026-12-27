@@ -21,6 +21,7 @@ import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
 import { priceText, VENTA } from '../../venta/config'
 import { TRIAL_DAYS } from '../../venta/license'
+import { LegalLinks } from '../venta/LegalLinks'
 import { DraftPlan } from './DraftPlan'
 
 const GOAL_OPTIONS: [Goal | null, string][] = [...GOALS.map((g): [Goal, string] => [g, GOAL_LABEL[g]]), [null, 'No sé todavía']]
@@ -136,6 +137,7 @@ export function OnboardingPage() {
           </>
         )}
         <ImportFlow label="Ya tengo un backup" />
+        <LegalLinks />
       </section>
     )
   }

@@ -10,6 +10,8 @@ export const PRICE = Number(env.VITE_PRECIO) || 10_000
 export const WHATSAPP = String(env.VITE_WHATSAPP ?? '').replace(/\D/g, '')
 /** Link o alias de Mercado Pago. */
 export const PAY = String(env.VITE_PAGO ?? '').trim()
+/** Link de la suscripción de Mercado Pago (débito automático). Vacío o sin https = no se ofrece. */
+export const SUBSCRIPTION = /^https:\/\//.test(String(env.VITE_SUSCRIPCION ?? '').trim()) ? String(env.VITE_SUSCRIPCION).trim() : ''
 /** Clave pública con la que se comprueban los códigos (la da el panel). No es secreta. */
 export const PUBLIC_KEY = String(env.VITE_CLAVE ?? '').trim()
 

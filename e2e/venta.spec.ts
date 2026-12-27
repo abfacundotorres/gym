@@ -133,3 +133,56 @@ test('particular: sin macros ni entrenadores, con condiciones y el código por l
   await expect(p.getByRole('alert')).toContainText('usa otra clave')
   await expect(p.getByTestId('clave')).toHaveText(/^[0-9A-Z]{104}$/)
 })
+
+test('particular: débito automático o mes a mes, y los botones de baja y arrepentimiento de punta a punta', async ({ browser, baseURL }) => {
+  const cliente = await device(browser, baseURL!, '2026-11-09'), facu = await device(browser, baseURL!, '2026-11-09')
+  await cliente.goto('./')
+  await expect(cliente.getByRole('link', { name: 'Botón de baja de servicio' })).toBeVisible()
+  await expect(cliente.getByRole('link', { name: 'Botón de arrepentimiento' })).toBeVisible()
+  await alta(cliente)
+  await expect(cliente.getByRole('link', { name: 'Botón de baja de servicio' })).toBeVisible()
+
+  await cliente.goto('./#/activar')
+  await expect(cliente.getByRole('button', { name: 'Copiar alias: alias.de.prueba' })).toBeVisible()
+  await expect(cliente.getByText('No se renueva solo')).toBeVisible()
+  await cliente.getByRole('button', { name: 'Débito automático' }).click()
+  await expect(cliente.getByRole('link', { name: 'Suscribirme en Mercado Pago' })).toHaveAttribute('href', 'https://www.mercadopago.com.ar/subscriptions/prueba')
+  await expect(cliente.getByRole('button', { name: /Copiar alias/ })).toHaveCount(0)
+  await medir(cliente, 'débito')
+  const wa = async () => new URL((await cliente.getByRole('link', { name: 'Mandar por WhatsApp' }).getAttribute('href'))!).searchParams.get('text')!
+  const pedido = await wa()
+  expect(pedido).toContain('pago con débito automático')
+
+  await facu.goto('./#/panel')
+  await facu.locator('input[type=file]').setInputFiles(PANEL)
+  await facu.getByLabel('Pegá el mensaje o el número').fill(pedido)
+  await expect(facu.getByText(/haya entrado el débito/)).toBeVisible()
+  await facu.getByRole('button', { name: 'Crear código hasta el 08/01/2027' }).click()
+  await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('débito')
+
+  await cliente.getByLabel(/Pegá el código/).fill((await facu.getByTestId('mensaje').textContent())!)
+  await cliente.getByRole('button', { name: 'Activar' }).click()
+  await expect(cliente.getByText('Listo: activa hasta el 08/01/2027.')).toBeVisible()
+  await cliente.reload()
+  await expect(cliente.getByText(/no pagues de nuevo/)).toBeVisible()
+  await cliente.getByRole('button', { name: 'Mes a mes' }).click()
+  await expect(cliente.getByRole('button', { name: /Copiar alias/ })).toBeVisible()
+
+  // Baja: el panel no ofrece un código, arma la respuesta y deja de marcarlo como débito.
+  await cliente.getByRole('link', { name: 'Botón de baja de servicio' }).click()
+  await expect(cliente.getByRole('heading', { name: 'Baja de servicio' })).toBeVisible()
+  await medir(cliente, 'baja')
+  const baja = await wa()
+  const ref = baja.match(/P-\w{6}/)![0]
+  await facu.getByLabel('Pegá el mensaje o el número').fill(baja)
+  await expect(facu.getByRole('button', { name: /Crear código/ })).toHaveCount(0)
+  await medir(facu, 'panel con baja')
+  await facu.getByRole('button', { name: /armar la respuesta/ }).click()
+  await expect(facu.getByTestId('mensaje')).toContainText(`${ref}. Queda hecha: no se te cobra más. Podés usar la app hasta el 08/01/2027.`)
+  await expect(facu.getByRole('list', { name: 'Códigos dados' })).not.toContainText('débito')
+
+  await cliente.goto('./#/arrepentimiento')
+  await expect(cliente.getByTestId('pedido')).toContainText('pido la devolución del dinero')
+  await cliente.goto('./#/')
+  await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
+})

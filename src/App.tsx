@@ -7,6 +7,7 @@ import { AthletePlanPage } from './features/coach/AthletePlanPage'
 import { AthletesPage } from './features/coach/AthletesPage'
 import { JoinPage } from './features/coach/JoinPage'
 import { ActivatePage } from './features/venta/ActivatePage'
+import { CancelPage } from './features/venta/CancelPage'
 import { PanelPage } from './features/venta/PanelPage'
 import { TermsPage } from './features/venta/TermsPage'
 import { VENTA } from './venta/config'
@@ -70,6 +71,8 @@ export function App() {
             <>
               <Route path="activar" element={<ActivatePage />} />
               <Route path="activar/:code" element={<ActivatePage />} />
+              <Route path="baja" element={<CancelPage key="baja" kind="baja" />} />
+              <Route path="arrepentimiento" element={<CancelPage key="arrepentimiento" kind="arrepentimiento" />} />
               <Route path="condiciones" element={<TermsPage />} />
               <Route path="panel" element={<PanelPage />} />
             </>

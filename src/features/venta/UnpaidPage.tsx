@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { LINK_BUTTON } from '../../ui/Button'
 import { priceText } from '../../venta/config'
 import { useAccess } from '../../venta/store'
+import { LegalLinks } from './LegalLinks'
 import { PayBox } from './PayBox'
 
 /** Se terminó la prueba o el mes: no se empiezan sesiones, pero los datos siguen a mano (C-05). */
@@ -16,6 +17,7 @@ export function UnpaidPage() {
         <Link to="/historial" className={LINK_BUTTON}>Historial</Link>
         <Link to="/ajustes" className={LINK_BUTTON}>Exportar</Link>
       </div>
+      <LegalLinks />
     </section>
   )
 }

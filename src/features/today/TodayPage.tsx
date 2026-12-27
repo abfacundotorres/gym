@@ -28,6 +28,7 @@ import { BlockedPage } from '../coach/BlockedPage'
 import { useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
 import { AccessNotice } from '../venta/AccessNotice'
+import { LegalLinks } from '../venta/LegalLinks'
 import { OnboardingPage } from '../onboarding/OnboardingPage'
 import { ZonesCard } from '../zones/ZonesCard'
 
@@ -295,6 +296,7 @@ export function TodayPage() {
           )}
         </>
       )}
+      <LegalLinks />
     </section>
   )
 }

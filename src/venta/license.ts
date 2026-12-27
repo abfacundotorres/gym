@@ -47,6 +47,15 @@ export function findId(text: string): string | null {
 }
 /** Busca el código en un texto: solo, dentro del link o del mensaje entero. */
 export const findCode = (text: string): string | null => text.toUpperCase().match(new RegExp(`(?<![0-9A-Z])[0-9A-Z]{${CODE_LENGTH}}(?![0-9A-Z])`))?.[0] ?? null
+/** Pedidos de baja y arrepentimiento (C-07): la app los arma con este título y el panel los reconoce para no contestar con un código. */
+export type CancelKind = 'baja' | 'arrepentimiento'
+export const REQUEST_TITLE: Record<CancelKind, string> = { baja: 'BAJA DE SERVICIO', arrepentimiento: 'ARREPENTIMIENTO' }
+export function findCancel(text: string): { kind: CancelKind; ref: string | null } | null {
+  const kind = (Object.keys(REQUEST_TITLE) as CancelKind[]).find((k) => text.toUpperCase().includes(REQUEST_TITLE[k]))
+  return kind ? { kind, ref: text.toUpperCase().match(/P-[0-9A-Z]{6}(?![0-9A-Z])/)?.[0] ?? null } : null
+}
+/** Así dice el mensaje de quien paga con débito. */
+export const AUTO_TEXT = 'pago con débito automático'
 /** Fecha dd/mm/aaaa dentro de un texto. */
 export function findDate(text: string): ISODate | null {
   const m = text.match(/(\d{2})\/(\d{2})\/(\d{4})/)
@@ -101,7 +110,7 @@ export async function newKeys(): Promise<{ privateKey: JsonWebKey; publicKey: st
 }
 
 /** Lo que guarda cada instalación. `seen` = el día más nuevo en que se abrió: atrasar el reloj no devuelve días. */
-export interface Access { id: string; start: ISODate; until?: ISODate; seen: ISODate }
+export interface Access { id: string; start: ISODate; until?: ISODate; seen: ISODate; /** Eligió débito automático: solo cambia los textos. */ auto?: boolean }
 export interface AccessState { state: 'ok' | 'grace' | 'blocked'; paid: boolean; endsOn: ISODate; /** Días que quedan, contando hoy; 0 si ya venció. */ left: number }
 
 /** `firstSession`: la sesión más vieja de los datos. Borrar la app e importar el backup no empieza otra prueba. */
