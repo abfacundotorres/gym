@@ -7,6 +7,7 @@ import { acceptTerms, useAcceptance } from '../../venta/store'
 import { TermsToggle } from './TermsToggle'
 
 /** Bienvenida y condiciones (C-09). Tapa toda la app hasta tocar "Sí, acepto": recién ahí empieza la prueba. */
+/* Lo que se declara tiene que decir lo mismo que `acceptanceText`. */
 export function TermsGate() {
   const [reading, setReading] = useState(false)
   const [fresh] = useState(newId)
@@ -26,7 +27,10 @@ export function TermsGate() {
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-300">
             <li>Sos mayor de 18 años.</li>
             <li>Aceptás los términos y condiciones.</li>
-            <li>Vas a consultar a un médico y a un entrenador antes de seguir cualquier plan, y entrenás bajo tu responsabilidad.</li>
+            <li>No tenés una lesión ni un problema de salud que te impida entrenar, o ya lo consultaste con un médico.</li>
+            <li>Vas a consultar a un médico y a un entrenador antes de seguir cualquier plan. Los planes son sugerencias generales.</li>
+            <li>Si algo te duele o te sentís mal, vas a parar y consultar.</li>
+            <li>Cuidar tu salud es tu responsabilidad, y entrenás bajo tu responsabilidad.</li>
           </ul>
           {WHATSAPP && (
             <label className="block text-sm">Tu nombre y apellido

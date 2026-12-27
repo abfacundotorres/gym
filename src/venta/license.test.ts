@@ -43,7 +43,7 @@ it('mensaje de aceptación: con nombre, fecha, versión e instalación; al reenv
   const base = { app: 'Gorila', id: 'AB12CD34', day: '2026-12-27', version: 1 }
   const t = acceptanceText({ ...base, name: '  Ana   Pérez ' })
   expect(t).toContain('Soy Ana Pérez y acepto los términos y condiciones de Gorila (versión 1), el 27/12/2026.')
-  expect(t).toContain('mayor de 18')
+  for (const x of ['mayor de 18', 'No tengo una lesión', 'consultar a un médico y a un entrenador', 'voy a parar', 'Cuidar mi salud es mi responsabilidad']) expect(t).toContain(x)
   expect(findId(t)).toBe('AB12CD34')
   expect(findCancel(t)).toBeNull()
   expect(acceptanceText(base)).toMatch(/^Acepto los términos/)

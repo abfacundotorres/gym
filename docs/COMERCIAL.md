@@ -58,6 +58,7 @@ Pedido de Facu, que instala la app al lado de cada persona y le cuenta el precio
 ## C-11 · La aceptación llega por WhatsApp
 Pedido de Facu, para tener constancia. Con `VITE_WHATSAPP` cargado se pide nombre y apellido, y "Sí, acepto" abre WhatsApp con el mensaje escrito: quién, qué versión, qué día, qué declara y el número de la instalación. Sale del teléfono del cliente. El nombre no se guarda en la app.
 - **No puede ser un solo toque:** WhatsApp no deja que una app mande mensajes en nombre de otro; la persona tiene que tocar enviar. La app tampoco se entera de si lo mandó: hay que mirar que haya llegado. Se puede reenviar desde Ajustes → Términos y condiciones (sin el nombre).
+- Se declara: mayor de 18, sin lesión ni problema de salud que impida entrenar (o ya consultado), consultar a un médico y a un entrenador antes de seguir un plan, parar si algo duele, y que cuidar la salud es responsabilidad propia. La pantalla y el mensaje tienen que decir lo mismo.
 - Esos chats son la constancia y tienen datos personales: no borrarlos ni compartirlos. El texto de cada versión de los términos queda en el historial del repo; si cambia el sentido, subir `TERMS_VERSION`.
 - **Límites:** prueba que la persona aceptó, no que el texto alcance. Que lo revise un abogado.
 
