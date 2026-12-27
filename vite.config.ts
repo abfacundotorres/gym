@@ -45,7 +45,10 @@ function cspPlugin(): Plugin {
   }
 }
 
-const titlePlugin: Plugin = { name: 'app-title', transformIndexHtml: (html) => html.replace('<title>Gym</title>', `<title>${NAME}</title>`) }
+const brandPlugin: Plugin = {
+  name: 'app-brand',
+  transformIndexHtml: (html) => (VENTA ? html.replace('<title>Gym</title>', `<title>${NAME}</title>`).replace('<html ', '<html data-brand="gorila" ') : html),
+}
 
 export default defineConfig({
   base,
@@ -58,7 +61,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     cspPlugin(),
-    titlePlugin,
+    brandPlugin,
     VitePWA({
       registerType: 'prompt',
       injectRegister: null, // se registra desde src/lib/pwa.ts (sin script inline)

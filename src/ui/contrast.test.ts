@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { THEMES } from '../lib/themes'
+import { BRAND_ACCENT, THEMES } from '../lib/themes'
 import { THEME_IDS } from '../engine/types'
 
 /**
@@ -19,6 +19,10 @@ const light = { ...dark, ...tokens(css.slice(css.indexOf('html:not(.dark)'), css
 const blocks = Object.fromEntries([...css.matchAll(/html\[data-theme="(\w+)"\]\s*\{([^}]*)\}/g)].map((m) => [m[1]!, tokens(m[2]!)]))
 const extra = THEMES.filter((t) => t.id !== 'dark' && t.id !== 'light').map((t) => [t.label, { ...(t.mode === 'light' ? light : dark), ...blocks[t.id] }] as const)
 
+// Gorila (C-08): el oscuro y el claro con el naranja del logo.
+const brand = [...css.matchAll(/html\[data-brand="gorila"\][^{]*\{([^}]*)\}/g)].map((m) => tokens(m[1]!))
+const gorilaDark = { ...dark, ...brand[0] }, gorilaLight = { ...light, ...brand[0], ...brand[1] }
+
 // Valores por defecto de Tailwind 4 (oklch convertidos a sRGB) para lo que el tema oscuro no redefine.
 const TW = { 'slate-100': '#f1f5f9', 'slate-300': '#cad5e2', 'slate-400': '#90a1b9', 'amber-300': '#ffd230', 'sky-300': '#74d4ff', 'red-300': '#ffa2a2' }
 const pick = (theme: Record<string, string>, name: string) => theme[name] ?? TW[name as keyof typeof TW]!
@@ -34,7 +38,7 @@ const mix = (fg: string, bg: string, a: number) => '#' + rgb(fg).map((v, i) => M
 const TEXT = ['slate-100', 'slate-300', 'slate-400', 'slate-500', 'amber-300', 'sky-300', 'red-300']
 const SURFACES = ['bg', 'surface', 'raised']
 
-describe.each([['oscuro', dark], ['claro', light], ...extra] as const)('contraste, tema %s', (_name, theme) => {
+describe.each([['oscuro', dark], ['claro', light], ['Gorila oscuro', gorilaDark], ['Gorila claro', gorilaLight], ...extra] as const)('contraste, tema %s', (_name, theme) => {
   it('los tokens existen', () => {
     for (const k of [...SURFACES, 'accent', 'accent-solid', 'on-accent', 'slate-500', 'slate-600']) expect(pick(theme, k), k).toBeTruthy()
   })
@@ -63,6 +67,10 @@ describe('temas elegibles (D-101)', () => {
       const c = t.id === 'dark' ? dark : t.id === 'light' ? light : { ...(t.mode === 'light' ? light : dark), ...blocks[t.id] }
       expect(t.swatch, t.id).toEqual({ bg: c['bg'], surface: c['surface'], accent: c['accent'] })
     }
+  })
+  it('la vista previa de Gorila coincide con los colores del CSS', () => {
+    expect(brand).toHaveLength(2)
+    expect(BRAND_ACCENT).toEqual({ dark: gorilaDark['accent'], light: gorilaLight['accent'] })
   })
   it('el modo de cada tema es el de su fondo (oscuro o claro)', () => {
     for (const t of THEMES) {

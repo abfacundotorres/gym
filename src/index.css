@@ -112,6 +112,13 @@ html[data-theme="paper"] {
   --color-white: #1c1710;
 }
 
+/*
+ * Gorila (C-08): en la versión para particulares, Oscuro y Claro usan el naranja del logo en vez del lima. El atributo lo pone
+ * vite.config.ts en el HTML; los demás temas quedan igual.
+ */
+html[data-brand="gorila"]:not([data-theme]) { --color-accent: #ff6400; --color-accent-solid: #ff6400; --color-on-accent: #140700; }
+html[data-brand="gorila"]:not([data-theme]):not(.dark) { --color-accent: #a83a00; }
+
 /* Títulos y números grandes: Archivo condensada, en mayúsculas. */
 @utility title {
   font-stretch: 72%;
