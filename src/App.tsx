@@ -18,6 +18,8 @@ import { ExtraSessionPage } from './features/extra/ExtraSessionPage'
 import { PlanPage } from './features/plan/PlanPage'
 import { WeeklyReviewPage } from './features/progress/WeeklyReviewPage'
 import { ProgressPage } from './features/progress/ProgressPage'
+import { AddDayPage } from './features/plan/AddDayPage'
+import { SplitPage } from './features/plan/SplitPage'
 import { PlanBuilderPage } from './features/plan/PlanBuilderPage'
 import { NextBlockPage } from './features/plan/NextBlockPage'
 import { CalibrationPage } from './features/calibration/CalibrationPage'
@@ -27,6 +29,7 @@ import { ExercisesPage } from './features/exercises/ExercisesPage'
 import { ExerciseEditPage } from './features/exercises/ExerciseEditPage'
 import { DiagnosticPage } from './features/diagnostic/DiagnosticPage'
 import { NewExercisePage } from './features/exercises/NewExercisePage'
+import { MacrosPage } from './features/body/MacrosPage'
 import { BodyweightPage } from './features/body/BodyweightPage'
 
 export function App() {
@@ -50,10 +53,13 @@ export function App() {
           <Route path="semana" element={<WeeklyReviewPage />} />
           <Route path="progreso" element={<ProgressPage />} />
           <Route path="plan/armar" element={<PlanBuilderPage />} />
+          <Route path="plan/armar/:splitId" element={<SplitPage />} />
+          <Route path="plan/dia" element={<AddDayPage />} />
           <Route path="plan/siguiente" element={<NextBlockPage />} />
           <Route path="ejercicios" element={<ExercisesPage />} />
           <Route path="ejercicios/:exId" element={<ExerciseEditPage />} />
           <Route path="ejercicio-nuevo" element={<NewExercisePage />} />
+          <Route path="comida" element={<MacrosPage />} />
           <Route path="peso" element={<BodyweightPage />} />
           <Route path="diagnostico" element={<DiagnosticPage />} />
           <Route path="ajustes" element={<SettingsPage />} />

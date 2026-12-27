@@ -9,7 +9,7 @@ import { formatDDMM, toISODate } from '../../engine/dates'
 import { num } from '../../engine/format'
 import { PHASE_LABEL } from '../../engine/phase'
 import { PHASE_CHECK_TEXT, phaseCheck, ratePct } from '../../engine/phaseTrend'
-import { Button, Card } from '../../ui/Button'
+import { Button, Card, LINK_BUTTON } from '../../ui/Button'
 import { LineChart } from '../../ui/LineChart'
 import { NutritionCard } from './NutritionCard'
 
@@ -87,6 +87,8 @@ export function BodyweightPage() {
       )}
 
       {data.phase && <NutritionCard phase={data.phase} entries={data.entries} nutrition={data.nutrition} today={today} />}
+
+      <Link to="/comida" className={`${LINK_BUTTON} w-full`}>Calorías y macros según tu objetivo</Link>
 
       {series.length >= 2 && (
         <LineChart title="Peso semanal (promedio)" unit="kg" countLabel="semanas" points={series.map((p) => ({ x: formatDDMM(p.monday), y: p.kg, label: p.n > 1 ? `${p.n} mediciones` : '' }))} />

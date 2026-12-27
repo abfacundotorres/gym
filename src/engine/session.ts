@@ -40,8 +40,8 @@ export function newSessionItems(plan: PlanDay, short = false): SessionItem[] {
   return plan.items.filter((i) => !i.optional).map(item).concat(short ? [] : plan.items.filter((i) => i.optional).map(item))
 }
 
-/** En una sesión extra solo cuentan los ejercicios que se eligieron; en una normal, todos los del plan. */
-const inSession = (s: Session, exerciseId: string) => !s.extra || s.items.some((i) => i.exerciseId === exerciseId || i.swappedFrom === exerciseId)
+/** En una sesión extra (o ajustada al tiempo, D-141) solo cuentan los ejercicios que quedaron en la sesión; en una normal, todos los del plan. */
+const inSession = (s: Session, exerciseId: string) => (!s.extra && !s.timeCap) || s.items.some((i) => i.exerciseId === exerciseId || i.swappedFrom === exerciseId)
 
 /**
  * Saca un ejercicio de la sesión (D-131), por ejemplo uno que se duplicó sin querer. Solo si no tiene series cargadas (si las tiene, primero se borran).

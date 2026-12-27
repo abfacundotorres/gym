@@ -2,13 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useParams } from 'react-router'
 import { getDB } from '../../data/db'
 import { useSettings } from '../../data/hooks'
-import { formatDDMM } from '../../engine/dates'
+import { formatDDMM, toISODate } from '../../engine/dates'
 import { exposureMetrics } from '../../engine/e1rm'
 import { formatRest, num } from '../../engine/format'
 import { averageRest } from '../../engine/rest'
 import { exposuresOf } from '../../engine/history'
 import { formatLoad } from '../../engine/load'
-import { recommend } from '../../engine/progression'
+import { recommendFromNormal } from '../../engine/lowDay'
 import { findPRs } from '../../engine/prs'
 import { formatSet } from '../../engine/session'
 import { trendOf } from '../../engine/stagnation'
@@ -33,7 +33,7 @@ export function ExerciseHistoryPage() {
   const history = exposuresOf(data.sessions, ex.id).filter((h) => data.sessions.find((s) => s.id === h.sessionId)?.status === 'finished')
   const metrics = history.map((h) => exposureMetrics(ex, h.item, h.date, h.sessionId, K))
   const trend = trendOf(ex, history, K, data.phase).trend
-  const rec = recommend(ex, data.plannedSets, history, { kgPerBrick: K })
+  const rec = recommendFromNormal(ex, data.plannedSets, history, { kgPerBrick: K, today: toISODate(new Date()) })
   const e1Points = metrics.filter((m) => m.e1rm != null).map((m) => ({ x: formatDDMM(m.date), y: m.e1rm!, label: m.workingWeight != null ? formatLoad(ex, m.workingWeight, K) : '' }))
   const repPoints = metrics.filter((m) => m.totalReps > 0).map((m) => ({ x: formatDDMM(m.date), y: m.totalReps, label: '' }))
   const unitNote = ex.unit === 'per_side' && ex.barKg == null ? ' (2 × por lado, sin carro)' : ex.unit === 'bricks' ? ` (${num(K)} kg/ladrillo)` : ''
@@ -55,6 +55,7 @@ export function ExerciseHistoryPage() {
           <p className={rec.status === 'insufficient' ? 'mt-1 text-sm' : 'digits mt-1 text-3xl leading-[1.05]'}>
             {rec.status === 'insufficient' ? rec.message : `${rec.weight != null ? formatLoad(ex, rec.weight, K) : '—'} × ${rec.targets.join('·')}`}
           </p>
+          {rec.skippedLow && <p className="mt-1.5 text-xs text-slate-400">El {formatDDMM(rec.skippedLow.date)} fue un día flojo: se parte de tu última sesión normal.</p>}
         </div>
       )}
       {e1Points.length > 0 && <LineChart title={`e1RM${unitNote}`} unit="kg" points={e1Points} />}

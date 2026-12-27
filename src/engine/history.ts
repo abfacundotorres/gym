@@ -1,3 +1,4 @@
+import { isLowDay } from './lowDay'
 import { soreExcluded } from './soreness'
 import type { Session, SessionItem } from './types'
 
@@ -9,6 +10,8 @@ export interface ExerciseExposure {
   at?: number
   /** RIR objetivo que tenía esa sesión (D-91). */
   targetRir?: number
+  /** Se hizo en un día flojo (D-136). */
+  low?: boolean
 }
 
 /**
@@ -23,7 +26,7 @@ export function exposuresOf(sessions: Session[], exerciseId: string, opts: { bef
     if (opts.before && s.date > opts.before) continue
     for (const item of s.items) {
       if (soreExcluded(item.sore) && !opts.includeDeload) continue
-      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0, ...((item.targetRir ?? s.targetRir) != null ? { targetRir: (item.targetRir ?? s.targetRir)! } : {}) })
+      if (item.exerciseId === exerciseId && !item.skipped && item.sets.length) out.push({ date: s.date, sessionId: s.id, item, at: s.startedAt ?? 0, ...(isLowDay(s) ? { low: true } : {}), ...((item.targetRir ?? s.targetRir) != null ? { targetRir: (item.targetRir ?? s.targetRir)! } : {}) })
     }
   }
   return out.sort((a, b) =>
