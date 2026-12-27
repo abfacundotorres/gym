@@ -56,8 +56,8 @@ export default defineConfig({
       injectRegister: null, // se registra desde src/lib/pwa.ts (sin script inline)
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Gym — seguimiento de entrenamiento',
-        short_name: 'Gym',
+        name: 'Gorila — seguimiento de entrenamiento',
+        short_name: 'Gorila',
         description: 'Registro de series y progresión, offline.',
         lang: 'es-AR',
         dir: 'ltr',

@@ -22,10 +22,10 @@
   /* Texto secundario y apagado ajustados para cumplir contraste (4,5:1 y 3:1) sobre fondo, tarjeta y fichas. */
   --color-slate-500: #7b8aa0;
   --color-slate-600: #5d6b80;
-  /* Acento lima: --color-accent para texto/bordes, --color-accent-solid para fondos (botones) con --color-on-accent encima. */
-  --color-accent: #c8f43a;
-  --color-accent-solid: #c8f43a;
-  --color-on-accent: #0b0f02;
+  /* Acento naranja, el del logo (D-142): --color-accent para texto/bordes, --color-accent-solid para fondos (botones) con --color-on-accent encima. */
+  --color-accent: #ff6400;
+  --color-accent-solid: #ff6400;
+  --color-on-accent: #140700;
   /* Serie de gráficos: validada contra la superficie oscura (lightness band + contraste). */
   --color-chart: #0ea371;
 
@@ -52,7 +52,7 @@ html:not(.dark) {
   --color-surface: #ffffff;
   --color-raised: #eceff3;
   --color-line: #d9dee5;
-  --color-accent: #3f6212;
+  --color-accent: #a83a00;
   --color-chart: #059669;
   --color-slate-100: #0f172a;
   --color-slate-200: #1e293b;
