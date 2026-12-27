@@ -766,3 +766,7 @@ Pedido explícito. Reemplaza al chip "Poco tiempo hoy" (D-53) en la pantalla pre
 - `short` queda solo para leer sesiones viejas.
 - El tiempo que se muestra al armar un plan (`dayMinutes`) usa ahora el mismo cálculo: antes se quedaba corto.
 **Límites:** con 2 series un ejercicio no alcanza para subir de peso (D-135 pide 3): esa vez se mantiene. El ritmo supone que entrenás como siempre; no cuenta que con apuro podrías ir más rápido.
+
+## D-142 · La app se llama Gorila
+Pedido explícito. Nombre, ícono (vector de la imagen que hizo Facu) y acento naranja del logo en los temas Oscuro y Claro, en lugar del lima de D-54. Los demás temas no cambian.
+- **No cambia** la dirección (`/gym/`), la base `gym`, las claves `gym.*` ni el formato y nombre de los backups (`gym-backup`): son la identidad de los datos en el celular. Renombrarlos haría que la app arranque vacía o que no lea backups viejos.

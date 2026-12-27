@@ -9,8 +9,8 @@ export interface ThemeDef {
 }
 
 export const THEMES: ThemeDef[] = [
-  { id: 'dark', label: 'Oscuro', mode: 'dark', swatch: { bg: '#07090c', surface: '#11151b', accent: '#c8f43a' } },
-  { id: 'light', label: 'Claro', mode: 'light', swatch: { bg: '#f4f6f8', surface: '#ffffff', accent: '#3f6212' } },
+  { id: 'dark', label: 'Oscuro', mode: 'dark', swatch: { bg: '#07090c', surface: '#11151b', accent: '#ff6400' } },
+  { id: 'light', label: 'Claro', mode: 'light', swatch: { bg: '#f4f6f8', surface: '#ffffff', accent: '#a83a00' } },
   { id: 'midnight', label: 'Medianoche', mode: 'dark', swatch: { bg: '#060a14', surface: '#0e1526', accent: '#5ec8ff' } },
   { id: 'amber', label: 'Ámbar', mode: 'dark', swatch: { bg: '#0b0907', surface: '#16120d', accent: '#ffb02e' } },
   { id: 'forest', label: 'Bosque', mode: 'dark', swatch: { bg: '#060c09', surface: '#0e1813', accent: '#6ee7a0' } },

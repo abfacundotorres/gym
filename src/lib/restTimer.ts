@@ -98,8 +98,8 @@ async function alarm(label: string) {
   if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
     const reg = await navigator.serviceWorker?.getRegistration()
     const body = `Fin del descanso: ${label}`
-    if (reg) await reg.showNotification('Gym', { body, tag: 'rest', silent: false })
-    else new Notification('Gym', { body, tag: 'rest' })
+    if (reg) await reg.showNotification('Gorila', { body, tag: 'rest', silent: false })
+    else new Notification('Gorila', { body, tag: 'rest' })
   }
 }
 
