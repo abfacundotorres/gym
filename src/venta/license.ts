@@ -58,6 +58,11 @@ export function findCancel(text: string): { kind: CancelKind; ref: string | null
 }
 /** Así dice el mensaje de quien paga con débito. */
 export const AUTO_TEXT = 'pago con débito automático'
+/** Lo que manda el cliente por WhatsApp al aceptar (C-11). Sin nombre cuando se reenvía: la app no lo guarda. */
+export function acceptanceText(a: { app: string; id: string; day: ISODate; version: number; name?: string }): string {
+  const who = a.name?.trim().replace(/\s+/g, ' ')
+  return `${who ? `Soy ${who} y acepto` : 'Acepto'} los términos y condiciones de ${a.app} (versión ${a.version}), el ${longDate(a.day)}.\nSoy mayor de 18 años. Voy a consultar a un médico y a un entrenador antes de seguir cualquier plan, y entreno bajo mi responsabilidad.\nInstalación ${prettyId(a.id)}.`
+}
 /** Fecha dd/mm/aaaa dentro de un texto. */
 export function findDate(text: string): ISODate | null {
   const m = text.match(/(\d{2})\/(\d{2})\/(\d{4})/)

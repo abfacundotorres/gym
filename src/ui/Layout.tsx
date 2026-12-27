@@ -5,6 +5,7 @@ import { useLink } from '../coach/link'
 import { useCoachSync } from '../coach/useCoachSync'
 import { getDB } from '../data/db'
 import { TermsGate } from '../features/venta/TermsGate'
+import { TermsToggle } from '../features/venta/TermsToggle'
 import { VENTA } from '../venta/config'
 import { useTermsAcceptedAt } from '../venta/store'
 import { UpdateBanner } from './UpdateBanner'
@@ -73,6 +74,7 @@ export function Layout() {
             <ErrorBoundary>
               {gate ? <TermsGate /> : <Outlet />}
             </ErrorBoundary>
+            {VENTA && !gate && pathname !== '/condiciones' && <footer className="pt-6"><TermsToggle /></footer>}
           </div>
         </main>
         <div ref={barRef} className="fixed inset-x-0 bottom-0 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">

@@ -21,7 +21,6 @@ export function ActivatePage() {
         </p>
       </header>
       <PayBox key={code ?? ''} initial={code ?? ''} />
-      <Link to="/condiciones" className="flex min-h-11 items-center text-sm text-slate-400 underline">Condiciones y privacidad</Link>
       <LegalLinks />
     </section>
   )

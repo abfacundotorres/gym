@@ -3,7 +3,7 @@ import { VENTA } from '../../venta/config'
 
 const LINK = 'flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-xs text-slate-300 underline ring-1 ring-line'
 
-/** Los dos botones que pide la norma para ventas a distancia (C-07): a la vista en la primera pantalla y sin trámites previos. */
+/** Los dos botones que pide la norma para ventas a distancia (C-07): en Hoy, en Ajustes, donde se paga y dentro de los términos. */
 export function LegalLinks() {
   if (!VENTA) return null
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessState, addMonths, findCancel, findCode, findDate, findId, fromBase32, newId, newKeys, paidUntil, prettyId, signCode, toBase32, verifyCode } from './license'
+import { acceptanceText, accessState, addMonths, findCancel, findCode, findDate, findId, fromBase32, newId, newKeys, paidUntil, prettyId, signCode, toBase32, verifyCode } from './license'
 import { parsePanel, withIssued, type Panel } from './panel'
 
 describe('códigos (C-05)', () => {
@@ -37,6 +37,16 @@ it('reconoce los pedidos de baja y no confunde el número de pedido con el del c
   expect(findId(t)).toBe('ZZ12CD34')
   expect(findCancel('Arrepentimiento')).toEqual({ kind: 'arrepentimiento', ref: null })
   expect(findCancel('Hola, quiero seguir usando la app. Mi número es ZZ12-CD34')).toBeNull()
+})
+
+it('mensaje de aceptación: con nombre, fecha, versión e instalación; al reenviar, sin nombre', () => {
+  const base = { app: 'Gorila', id: 'AB12CD34', day: '2026-12-27', version: 1 }
+  const t = acceptanceText({ ...base, name: '  Ana   Pérez ' })
+  expect(t).toContain('Soy Ana Pérez y acepto los términos y condiciones de Gorila (versión 1), el 27/12/2026.')
+  expect(t).toContain('mayor de 18')
+  expect(findId(t)).toBe('AB12CD34')
+  expect(findCancel(t)).toBeNull()
+  expect(acceptanceText(base)).toMatch(/^Acepto los términos/)
 })
 
 describe('fechas de pago', () => {

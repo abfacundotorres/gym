@@ -18,4 +18,5 @@ export const SUBSCRIPTION = /^https:\/\//.test(String(env.VITE_SUSCRIPCION ?? ''
 export const PUBLIC_KEY = String(env.VITE_CLAVE ?? '').trim()
 
 export const priceText = `$${PRICE.toLocaleString('es-AR')}`
+export const waLink = (text: string): string => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`
 export const isLink = (s: string): boolean => /^https:\/\//.test(s)
