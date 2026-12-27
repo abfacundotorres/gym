@@ -1,3 +1,4 @@
+import { APP_NAME } from '../venta/config'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 /**
@@ -98,8 +99,8 @@ async function alarm(label: string) {
   if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
     const reg = await navigator.serviceWorker?.getRegistration()
     const body = `Fin del descanso: ${label}`
-    if (reg) await reg.showNotification('Gym', { body, tag: 'rest', silent: false })
-    else new Notification('Gym', { body, tag: 'rest' })
+    if (reg) await reg.showNotification(APP_NAME, { body, tag: 'rest', silent: false })
+    else new Notification(APP_NAME, { body, tag: 'rest' })
   }
 }
 

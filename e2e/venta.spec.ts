@@ -27,6 +27,10 @@ async function volver(p: Page, day: string) {
 async function alta(p: Page) {
   await p.goto('./')
   await expect(p.getByText('14 días gratis')).toBeVisible()
+  await expect(p).toHaveTitle('Gorila')
+  await expect(p.getByText('Gorila', { exact: true })).toBeVisible()
+  expect(await p.locator('img[src="icons/icon.svg"]').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+  expect(await p.evaluate(async () => (await (await fetch('manifest.webmanifest')).json()).short_name)).toBe('Gorila')
   await expect(p.getByText('La app es un registro de lo que hacés.')).toBeVisible()
   await expect(p.getByText(/código de entrenador/)).toHaveCount(0)
   await medir(p, 'alta')
