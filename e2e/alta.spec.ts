@@ -23,7 +23,12 @@ test('alta: responder, retocar el plan propuesto y entrenar', async ({ page }) =
   await expect(page.getByRole('navigation', { name: 'Secciones' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Proponeme un plan' }).click()
   const dia1 = page.getByRole('list', { name: 'Plan', exact: true }).locator('> li').first()
-  await expect(dia1.getByLabel('Nombre del lunes')).toHaveValue('Cuerpo completo A')
+  await expect(dia1.getByLabel('Nombre del lunes')).toHaveValue('Full Body A')
+  // Se puede cambiar el tipo de plan sin volver atrás.
+  const tipo = page.getByRole('group', { name: 'Tipo de plan' })
+  await tipo.getByRole('button', { name: 'Push Pull Legs de 3 días' }).click()
+  await expect(dia1.getByLabel('Nombre del lunes')).toHaveValue('Empuje')
+  await tipo.getByRole('button', { name: 'Full Body de 3 días' }).click()
 
   await dia1.getByRole('button', { name: 'Press de pecho (máquina)', exact: true }).click()
   await dia1.getByRole('group', { name: /Cambiar Press/ }).getByRole('button', { name: 'Press plano (mancuernas)' }).click()

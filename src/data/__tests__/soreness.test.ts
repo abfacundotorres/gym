@@ -44,7 +44,7 @@ describe('agujetas y cansancio en la sesión (D-90)', () => {
     await swapExercise(db, s.id, 1, 'curl_cable_low')
     expect((await db.sessions.get(s.id))!.items[1]).toMatchObject({ exerciseId: 'curl_cable_low', sore: 3 })
     // a un ejercicio de otro músculo no se le pegan
-    await swapExercise(db, s.id, 1, 'bench_flat_barbell')
+    await swapExercise(db, s.id, 1, 'hack_squat')
     expect((await db.sessions.get(s.id))!.items[1]!.sore).toBeUndefined()
   })
 

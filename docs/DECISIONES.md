@@ -712,3 +712,57 @@ Con la app vacía, Hoy muestra un alta en vez de pedir `seed.json`: objetivo (de
 ## D-133 · Aviso de responsabilidad
 La bienvenida del alta (D-132) muestra un aviso corto: todo lo que propone la app es una sugerencia y decide quien entrena; no reemplaza a un profesional; consultar ante una lesión o condición médica; entrenar con cargas tiene riesgos. Hay que marcar "Soy mayor de 18, lo leí y entreno bajo mi responsabilidad" para seguir; sin eso no se guarda nada. Queda en Ajustes → Acerca de y se guarda la versión aceptada y la fecha (`settings.disclaimer`). A quien ya usa la app o entra con un backup no se le pide.
 **Límites:** texto escrito por el asistente, sin revisión de un abogado; no garantiza que exima de responsabilidad, sobre todo si se cobra. La aceptación queda solo en el dispositivo, así que hoy no sirve como prueba para quien publica la app.
+
+## D-134 · Cambiar de ejercicio sin duplicar y pasar series
+Visto en un backup real (24/12): "Ocupado → alternativa" agregaba un ejercicio nuevo aunque ya estuviera en la sesión, así que ir y volver lo dejaba hasta 3 veces; y las series cargadas en la variante equivocada no se podían pasar, lo que terminó con un curl de polea guardado como curl con mancuernas (y una sugerencia de carga absurda para la próxima vez).
+- Si la variante ya está en la sesión, se vuelve a esa; el ejercicio que se deja se saca solo si estaba vacío.
+- "Estas series eran de otro ejercicio" (menú ⋯ en la sesión en curso; a la vista en una terminada) pasa todas las series a otra variante de la misma familia. Si el destino ya está, se juntan. Los números no se convierten: si la unidad es distinta, se avisa.
+**Límites:** solo entre ejercicios de la misma familia y todas las series juntas. Lo ya duplicado no se toca solo.
+
+## D-135 · Con 3 series al mismo peso alcanza para progresar
+Backtest con el mismo backup (78 ejercicios en sesiones normales, con el plan actual): 45 veces la respuesta fue "sin datos suficientes" y 1 sola "subí". La causa principal es que el plan pide 4 a 6 series en varios ejercicios y se hacen 3 casi siempre. Ahora la progresión pide **el menor entre las series del plan y 3** (`PROGRESSION_SETS`); si se hicieron más, se siguen mirando todas las del plan. Con eso, "sin datos" baja de 45 a 19 en los mismos datos.
+**Límites:** una sola persona; se usó el plan de hoy para sesiones viejas, que pudieron tener otro. Las sugerencias de subir casi no cambian en este historial (no se llegó al tope de reps), así que esto habilita la progresión pero no demuestra que mejore el resultado. El 3 es criterio propio. No cambia las series planificadas ni el volumen.
+
+## D-136 · Un día flojo no baja el peso de referencia
+Pedido con datos reales: en tres sesiones marcadas como flojas se usó bastante menos peso y la app tomaba ese peso como nuevo punto de partida. Ahora, si las últimas veces de un ejercicio fueron en un día flojo **y** con menos peso, la sugerencia parte de la última sesión normal (`src/engine/lowDay.ts`).
+- Día flojo: sueño y energía bajos (D-49), "a duras penas", o un factor de los que ya frenan las subidas (dormí mal, estrés, comí poco, enfermo, alcohol). El calor y el poco tiempo, solos, no.
+- Si la sesión normal tiene más de 28 días, se sugieren aquellas reps con 10 % menos (nunca por debajo de lo del día flojo). Con más de 56 días, o más de 3 veces flojas seguidas, vale lo último.
+- No se aplica si hoy también es un día flojo, en deload o en una vuelta tras una pausa (se parte de lo último), ni si en esos días hubo molestia o dolor (manda D-52).
+- Se avisa en la tarjeta del ejercicio, en "¿Por qué esta sugerencia?" y en el historial. La calibración usa la misma regla. Récords, tendencias y volumen no cambian. Sin campos nuevos en los datos.
+**Límites:** 28, 56, 3 y 10 % son criterio propio, con una sola persona y tres sesiones; depende de que se marque cómo se llega.
+
+## D-137 · Sumar, renombrar y quitar días del plan
+En Plan → "+ Agregar un día" se elige un día de la semana libre y se arma la rutina desde cero o partiendo de un día prearmado (Full Body, torso, pierna, empuje, tirón, pecho, brazos…). Al editar el plan, cada día se puede renombrar o quitar entero.
+- No se guarda un día vacío ni dos en el mismo día de la semana. No se puede quitar el último, ni cambiar días con una sesión en curso. Antes de quitar uno se guarda una copia local (D-123) y, si había una plantilla del bloque siguiente, también se saca de ahí. El historial queda.
+**Límites:** el día nuevo no recalcula las series del resto de la semana (se ve en "Reparto de la semana"). Las sesiones de un día quitado figuran en el diagnóstico como "sin día de plan".
+
+## D-138 · Planes prearmados con recomendación
+"Armar un plan nuevo" pasa de un solo reparto por cantidad de días a una biblioteca (`src/engine/splits.ts`): Full Body (1, 2, 3 días y corto), Upper Lower, Push Pull Legs (3 y 6), Bro Split (4 y 5), Arnold, mixtos, fuerza (3 y 4) y glúteos y piernas (3 y 4). Cada uno dice cómo es la semana, a favor, en contra, para quién y en cuántos días trabaja cada zona. También "Empezar de cero".
+- **Recomendación:** según objetivo, días, experiencia y poco tiempo, con las razones a la vista. Prefiere usar los días disponibles y que pecho, espalda y pierna trabajen dos veces; a quien recién empieza no le ofrece primero ni Bro Split, ni 5 o más días, ni fuerza; para mantener, menos días. El objetivo arranca según la fase del bloque, pero elegirlo no la cambia.
+- **Ejercicios:** los tuyos más usados (D-118). Si falta alguno para un hueco se toma del catálogo, según el equipo que se deduce de los tuyos, se marca "nuevo" y se crea recién al guardar. Todo se puede cambiar antes de usarlo.
+- **Series:** 3 como máximo por ejercicio con poco tiempo o si recién empezás; si no, 4. Los rangos de reps que ya habías ajustado se conservan.
+- **Fuerza:** 4 a 6 reps solo en sentadilla y presses planos o verticales con barra o disco, que van primero y se repiten en vez de rotar.
+- El alta (D-132) usa la misma biblioteca, con los planes que ocupan los días elegidos.
+**Límites:** textos, puntajes y repartos son criterio propio, sin validar por un profesional. Con las mismas series semanales, la diferencia entre repartos suele ser chica, y la pantalla lo dice. Los minutos son una estimación (descanso + 45 s por serie + 8). Los planes de fuerza no usan porcentajes ni periodización propia y no alargan los descansos solos. No se tienen en cuenta las molestias activas al elegir ejercicios.
+
+## D-139 · Comida y macros según altura, peso y objetivo
+Pedido explícito. Plan → "Comida y macros" (`/comida`, `src/engine/macros.ts`): con altura, peso, año de nacimiento, sexo (se puede no decir) y actividad, muestra el IMC con su aclaración y las calorías, proteína, carbohidratos, grasas y fibra para cuatro objetivos.
+- **Gasto:** Mifflin-St Jeor × (1,3 / 1,45 / 1,65 según el día + 0,04 por cada día del plan). Sin sexo indicado, el punto medio. Si hay calorías anotadas (D-117) y 3 semanas de peso desde una semana después, se usa el **gasto real** (lo comido menos 7700 kcal por kg de cambio), salvo que difiera más de 40 % de la fórmula.
+- **Objetivos:** ganar músculo +10 %, 1,8 g/kg de proteína; recomponer 0 % (era −8 %, D-140), 2,0; mantener 0 %, 1,6; bajar grasa −20 %, 2,2. Grasas 0,8 a 0,9 g/kg y al menos 20 % de las calorías; el resto, carbohidratos. Los g/kg no cuentan el peso por encima de IMC 30.
+- **Frenos:** al recortar no baja del gasto en reposo ni de 1500 kcal (1200 en mujeres); con IMC menor a 20 no ofrece recortar; a menores de 18 no les sugiere nada; avisa a quién no le sirve (embarazo, lactancia, diabetes, problema renal, trastorno alimentario).
+- "Empezar a comer esto" anota las calorías en `settings.nutrition`, así el ajuste por peso de D-117 sigue desde ahí. El objetivo arranca según la fase del bloque, pero elegirlo no la cambia. Campo nuevo opcional `settings.body`, sin migración; queda en el dispositivo y en los backups.
+**Límites:** pautas generales y criterio propio, sin validar por un nutricionista. La fórmula puede errar 10 % o más; el IMC no distingue músculo de grasa; no hay registro de comidas ni se verifica lo que se come. Los alimentos son porciones de referencia con valores aproximados.
+
+## D-140 · Que comida, plan y molestias no se contradigan
+- **Objetivo y fase:** si el objetivo elegido en Comida y macros no coincide con la fase del bloque, se avisa y se puede pasar el bloque a la fase que corresponde (músculo → Bulk, bajar grasa → Cut, recomponer y mantener → Mantenimiento). Nunca cambia sola. Recomponer pasa de −8 % a 0 % con 2,0 g/kg de proteína: con déficit, el peso bajaba más rápido de lo que Mantenimiento espera y la app habría pedido sumar calorías.
+- **Molestias al armar un plan:** los ejercicios que cargan mucho una zona con molestia activa salen marcados, y al cambiar o sumar aparecen primero los que no la cargan. El armado no se altera: la molestia es temporal y el plan no, y D-77 ya propone en Plan ajustes que se deshacen.
+- **Arreglo:** al reemplazar el plan o quitar un día quedaban anotados los ajustes por molestia del plan viejo; "Volver el plan a como estaba" podía cambiarle las series al nuevo y los ajustes viejos tapaban propuestas. Ahora se olvidan (la molestia sigue anotada).
+
+## D-141 · Hoy tengo X minutos
+Pedido explícito. Reemplaza al chip "Poco tiempo hoy" (D-53) en la pantalla previa a empezar: "¿Cuánto tiempo tenés?" con 30, 45, 60 y 75 minutos; se ve qué queda y qué no antes de arrancar (`src/engine/timeCap.ts`).
+- **Ritmo:** mediana de tus últimas 8 sesiones (con 5 o más series y 20 minutos o más) entre el tiempo real (D-114) y "descanso + 45 s por serie de trabajo". En el backup del 24/12 da 1,8: unos 4,5 minutos por serie contando aproximaciones y cambios de máquina. Con menos de 3 sesiones, 1,4.
+- **Recorte:** opcionales; series de a una hasta 2 por ejercicio; aislados ya cubiertos por otro; compuestos repetidos (mismo músculo principal que otro que queda); los demás aislados; los otros compuestos. Lo que sobra vuelve como series. A igualdad sale el último del plan. Siempre queda uno.
+- Se guarda en `session.timeCap` (opcional, sin migración). El avance y el resumen cuentan lo de hoy; lo que quedó afuera aparece pendiente en Sesión extra. Con recorte no se aplica la serie de más o de menos de D-93.
+- `short` queda solo para leer sesiones viejas.
+- El tiempo que se muestra al armar un plan (`dayMinutes`) usa ahora el mismo cálculo: antes se quedaba corto.
+**Límites:** con 2 series un ejercicio no alcanza para subir de peso (D-135 pide 3): esa vez se mantiene. El ritmo supone que entrenás como siempre; no cuenta que con apuro podrías ir más rápido.

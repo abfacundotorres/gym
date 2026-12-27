@@ -160,6 +160,8 @@ export const session = z.object({
   extra: z.literal(true).optional(),
   extras: z.record(z.string(), z.number().int().min(1).max(20)).optional(),
   setsDelta: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).optional(),
+  /** Opcional (D-141): sesión ajustada al tiempo disponible. */
+  timeCap: z.object({ minutes: z.number().int().min(5).max(300), sets: z.record(z.string(), z.number().int().min(1).max(20)) }).optional(),
   feedback: z.partialRecord(muscle, z.object({ pump: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(), work: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional() })).optional(),
   soreness: z.partialRecord(muscle, z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   note: z.string(),
@@ -218,6 +220,8 @@ const settings = z.object({
   essential: z.boolean().optional(),
   /** Opcional (D-133): aviso de responsabilidad aceptado. */
   disclaimer: z.object({ version: z.number().int().positive(), at: z.number() }).optional(),
+  /** Opcional (D-139): datos para calcular macros. */
+  body: z.object({ heightCm: z.number().int().min(120).max(230), birthYear: z.number().int().min(1900).max(2100), sex: z.enum(['m', 'f']).optional(), activity: z.enum(['low', 'mid', 'high']) }).optional(),
   nutrition: z.object({ kcal: z.number().int().min(800).max(10000), since: isoDate }).optional(),
   /** Opcional (D-78): reglas del motor que se cambiaron. */
   rules: z

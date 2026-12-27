@@ -18,7 +18,7 @@ describe('explainRecommendation', () => {
   })
   it('subida', () => {
     const t = first({ rec: { status: 'increase' } })
-    expect(t).toContain('12 reps o más en las 3 series')
+    expect(t).toContain('12 reps o más en todas las series')
     expect(t).toContain('+2.5')
     expect(t).toContain('8 reps')
   })

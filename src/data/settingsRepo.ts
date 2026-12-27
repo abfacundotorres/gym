@@ -1,3 +1,4 @@
+import type { BodyProfile } from '../engine/types'
 import { type Rules, resolveRules, rulesOverrides } from '../engine/rules'
 import { getSettings } from './backup'
 import { SETTINGS_KEY, type GymDB } from './db'
@@ -15,4 +16,9 @@ export async function saveNutrition(db: GymDB, kcal: number | null, since: strin
   const current = await getSettings(db)
   const { nutrition: _old, ...rest } = current
   await db.settings.put({ key: SETTINGS_KEY, value: kcal == null ? rest : { ...rest, nutrition: { kcal: Math.round(kcal), since } } })
+}
+
+/** Altura, año de nacimiento, sexo y actividad para calcular macros (D-139). */
+export async function saveBodyProfile(db: GymDB, body: BodyProfile): Promise<void> {
+  await db.settings.put({ key: SETTINGS_KEY, value: { ...(await getSettings(db)), body } })
 }

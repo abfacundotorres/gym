@@ -1,0 +1,16 @@
+{
+ "format": "gym-panel",
+ "privateKey": {
+  "key_ops": [
+   "sign"
+  ],
+  "ext": true,
+  "kty": "EC",
+  "x": "Mi_gjgiw0IpJY9S0sUQ90QyflLOQZdR9knkPtYCfFcs",
+  "y": "JzOPyNOVGIZwVw_VFnUIVqDfzxIxP-g1GJlwqmbDNC8",
+  "crv": "P-256",
+  "d": "xPiMiB1l6filg2aiAo1zf3mjZ7G6Q3UhmX6F9WaqnoA"
+ },
+ "publicKey": "0GS2ZR4E12RD12J9CFAB9CA47Q8GS7WMPE86BN3XJ9WGZDC0KWAWP9SKHZ4D758RGSR5E3YN2STGGNN0VZ7H4C9ZX0THH6BGN9KC6D1F",
+ "issued": []
+}

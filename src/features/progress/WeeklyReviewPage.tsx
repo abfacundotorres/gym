@@ -9,6 +9,7 @@ import { formatDDMM, toISODate, weekStart } from '../../engine/dates'
 import { ADVICE_TEXT, adherence, advise, readChanges } from '../../engine/progress'
 import { reviewKey, weeklyActions, type ReviewAction } from '../../engine/weeklyReview'
 import { Button, Card } from '../../ui/Button'
+import { VENTA } from '../../venta/config'
 
 /** Revisión de la semana (D-122): hasta 3 cambios concretos con un toque para aplicarlos o ignorarlos, o la decisión de no tocar nada. */
 export function WeeklyReviewPage() {
@@ -32,7 +33,7 @@ export function WeeklyReviewPage() {
   const db = getDB()
   const name = (id: string) => (exercises.get(id)?.name ?? id).replace(/\s*\(.*\)\s*$/, '')
   const prefix = `review:${weekStart(today)}:`
-  const actions = weeklyActions({ ...data, exercises, dismissed: new Set([...data.dismissed].map((k) => k.slice(prefix.length))) })
+  const actions = weeklyActions({ ...data, phase: VENTA ? undefined : data.phase, exercises, dismissed: new Set([...data.dismissed].map((k) => k.slice(prefix.length))) })
 
   const finished = data.sessions.filter((s) => s.status === 'finished')
   const thisWeek = finished.filter((s) => s.date >= weekStart(today) && !s.deload).length

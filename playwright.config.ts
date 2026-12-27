@@ -28,5 +28,10 @@ export default defineConfig({
     command: 'npx vite preview --base /gym/ --port 4175 --strictPort',
     url: 'http://localhost:4175/gym/',
     reuseExistingServer: !process.env.CI,
+  }, {
+    // La versión para particulares, con la clave de prueba (e2e/venta.spec.ts).
+    command: 'npx vite preview --base /gym/ --port 4176 --strictPort --outDir dist-venta',
+    url: 'http://localhost:4176/gym/',
+    reuseExistingServer: !process.env.CI,
   }],
 })

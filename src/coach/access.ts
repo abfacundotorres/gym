@@ -23,7 +23,7 @@ export function lease(a: Account, now: number): { active: boolean; until: number
   return { active: true, until: Math.min(now + LEASE_DAYS * DAY, cutoff(a) ?? Infinity) }
 }
 
-export type Block = 'no-link' | 'account' | 'offline'
+export type Block = 'no-link' | 'account' | 'offline' | 'unpaid'
 /**
  * ¿Puede empezar una sesión? null = sí. Solo se frena empezar: terminar la que está en curso, ver el historial y exportar siguen siempre.
  * `solo` = versión sin entrenador obligatorio.

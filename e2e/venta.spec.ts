@@ -1,0 +1,135 @@
+import type { Browser, Page } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import { expect, test } from './base'
+
+test.use({ baseURL: 'http://localhost:4176/gym/' })
+const PANEL = fileURLToPath(new URL('./fixtures/panel-de-prueba.json', import.meta.url))
+
+async function device(browser: Browser, baseURL: string, day: string): Promise<Page> {
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+  const p = await ctx.newPage()
+  p.on('dialog', (d) => void d.accept())
+  await p.clock.install({ time: new Date(`${day}T10:00:00`) })
+  return p
+}
+async function medir(p: Page, donde: string) {
+  const r = await p.evaluate(() => ({
+    over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    small: [...document.querySelectorAll<HTMLElement>('button, a[href], input:not([type=file]), summary, textarea')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height < 43.5 }).map((e) => e.textContent),
+  }))
+  expect(r, donde).toEqual({ over: 0, small: [] })
+}
+async function volver(p: Page, day: string) {
+  await p.clock.setFixedTime(new Date(`${day}T10:00:00`))
+  await p.goto('./#/')
+  await p.reload()
+}
+async function alta(p: Page) {
+  await p.goto('./')
+  await expect(p.getByText('30 días gratis')).toBeVisible()
+  await expect(p.getByText('La app es un registro de lo que hacés.')).toBeVisible()
+  await expect(p.getByText(/código de entrenador/)).toHaveCount(0)
+  await medir(p, 'alta')
+  await p.getByRole('checkbox').click()
+  await p.getByRole('button', { name: 'Empezar' }).click()
+  await p.getByRole('button', { name: 'Ganar músculo' }).click()
+  await p.getByRole('button', { name: /Recién empiezo/ }).click()
+  await p.getByRole('button', { name: 'Siguiente' }).click()
+  await p.getByRole('button', { name: /Gimnasio completo/ }).click()
+  await p.getByRole('button', { name: 'Siguiente' }).click()
+  await p.getByRole('button', { name: 'Proponeme un plan' }).click()
+  await p.getByRole('button', { name: 'Usar este plan' }).click()
+  await expect(p.getByRole('button', { name: 'Empezar' })).toBeVisible()
+}
+
+test('particular: un mes gratis, se corta, paga, pone el código y sigue; el código no sirve en otro celular', async ({ browser, baseURL }) => {
+  const cliente = await device(browser, baseURL!, '2026-11-09'), facu = await device(browser, baseURL!, '2026-12-14'), otro = await device(browser, baseURL!, '2026-12-14')
+  const requests: string[] = []
+  cliente.on('request', (r) => { if (!r.url().startsWith('http://localhost:4176/') && !/^(data|blob):/.test(r.url())) requests.push(r.url()) })
+  await alta(cliente)
+  await expect(cliente.getByRole('link', { name: /prueba gratis/ })).toHaveCount(0)
+
+  await volver(cliente, '2026-12-08')
+  await expect(cliente.getByRole('link', { name: /Tu prueba gratis termina hoy/ })).toBeVisible()
+  await volver(cliente, '2026-12-11')
+  await expect(cliente.getByRole('link', { name: /venció el 08\/12\/2026/ })).toBeVisible()
+  await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
+
+  // Cortado: tampoco por la sesión extra; los datos siguen a mano.
+  await volver(cliente, '2026-12-14')
+  await expect(cliente.getByRole('heading', { name: 'Se terminó la prueba' })).toBeVisible()
+  await expect(cliente.getByRole('button', { name: 'Empezar' })).toHaveCount(0)
+  await medir(cliente, 'cortado')
+  const numero = (await cliente.getByTestId('numero').textContent())!
+  await cliente.goto('./#/extra')
+  await expect(cliente.getByRole('heading', { name: 'Se terminó la prueba' })).toBeVisible()
+  await cliente.goto('./#/ajustes')
+  await expect(cliente.getByRole('button', { name: 'Exportar JSON' })).toBeVisible()
+  // Atrasar el reloj no lo destraba.
+  await volver(cliente, '2026-11-20')
+  await expect(cliente.getByRole('heading', { name: 'Se terminó la prueba' })).toBeVisible()
+  await volver(cliente, '2026-12-14')
+
+  // Quien cobra: recupera su clave, pega el mensaje y arma el código.
+  await facu.goto('./#/panel')
+  await facu.locator('input[type=file]').setInputFiles(PANEL)
+  await expect(facu.getByText('Panel recuperado.')).toBeVisible()
+  await expect(facu.getByRole('alert')).toHaveCount(0)
+  await facu.getByLabel('Pegá el mensaje o el número').fill(`Hola, mi número es ${numero} y me venció el 08/12/2026.`)
+  await facu.getByLabel(/Apodo/).fill('Leo')
+  await medir(facu, 'panel')
+  await facu.getByRole('button', { name: 'Crear código hasta el 14/01/2027' }).click()
+  const mensaje = (await facu.getByTestId('mensaje').textContent())!
+  await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('Leo')
+  await expect(facu.getByText(/1 al día · \$10\.000/)).toBeVisible()
+  await facu.reload()
+  await expect(facu.getByRole('list', { name: 'Códigos dados' })).toContainText('14/01/2027')
+
+  await otro.goto('./#/activar')
+  await otro.getByLabel(/Pegá el código/).fill(mensaje)
+  await otro.getByRole('button', { name: 'Activar' }).click()
+  await expect(otro.getByRole('alert')).toContainText('no es para esta instalación')
+
+  // Pega el mensaje entero, sin internet.
+  await cliente.context().setOffline(true)
+  await cliente.getByLabel(/Pegá el código/).fill(mensaje)
+  await cliente.getByRole('button', { name: 'Activar' }).click()
+  await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
+  await cliente.context().setOffline(false)
+  await cliente.reload()
+  await expect(cliente.getByRole('button', { name: 'Empezar' })).toBeVisible()
+  await volver(cliente, '2027-01-18')
+  await expect(cliente.getByRole('heading', { name: 'Se terminó tu mes' })).toBeVisible()
+  expect(requests).toEqual([])
+})
+
+test('particular: sin macros ni entrenadores, con condiciones y el código por link', async ({ browser, baseURL }) => {
+  const p = await device(browser, baseURL!, '2026-11-09')
+  await alta(p)
+  await p.goto('./#/plan')
+  await expect(p.getByRole('link', { name: 'Armar un plan nuevo' })).toBeVisible()
+  await expect(p.getByRole('link', { name: 'Comida y macros' })).toHaveCount(0)
+  await p.goto('./#/peso')
+  await p.getByLabel('Peso (kg)').fill('80')
+  await p.getByRole('button', { name: 'Guardar peso' }).click()
+  await expect(p.getByText(/Proteína|Calorías/)).toHaveCount(0)
+  for (const ruta of ['comida', 'alumnos', 'unirme']) {
+    await p.goto(`./#/${ruta}`)
+    await expect(p.getByRole('heading', { name: /macros|Alumnos/ })).toHaveCount(0)
+  }
+  await p.goto('./#/ajustes')
+  await expect(p.getByRole('heading', { name: 'Entrenador' })).toHaveCount(0)
+  await p.getByRole('link', { name: 'Condiciones y privacidad' }).click()
+  await expect(p.getByText('no manda tus entrenamientos a ningún lado')).toBeVisible()
+  await medir(p, 'condiciones')
+  await p.goto(`./#/activar/${'A'.repeat(106)}`)
+  await expect(p.getByLabel(/Pegá el código/)).toHaveValue('A'.repeat(106))
+  await expect(p.getByText(/Prueba gratis de 30 días: hasta el 08\/12\/2026/)).toBeVisible()
+  await medir(p, 'activar')
+
+  // Un panel nuevo avisa que falta publicar su clave.
+  await p.goto('./#/panel')
+  await p.getByRole('button', { name: 'Crear mi clave' }).click()
+  await expect(p.getByRole('alert')).toContainText('usa otra clave')
+  await expect(p.getByTestId('clave')).toHaveText(/^[0-9A-Z]{104}$/)
+})

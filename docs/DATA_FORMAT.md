@@ -73,6 +73,7 @@ Unidades: `per_side` = kg de discos por lado, sin barra/carro · `per_hand` = kg
 | `extra?` | `true` | sesión extra (D-130): armada con los ejercicios que elegiste; `planDayId` es el día del plan del que parte. No cuenta como sesión del plan en adherencia ni en el desgaste habitual |
 | `extras?` | objeto ejercicio → series (1–20) | ejercicios que se sumaron a esa sesión sin estar en el plan, con las series que se propusieron (D-129) |
 | `setsDelta?` | objeto ejercicio → 1 o −1 | series de más o de menos que el plan para ese ejercicio hoy (D-93). Solo los que cambian |
+| `timeCap?` | `{ minutes, sets: ejercicio → series }` | sesión ajustada al tiempo disponible (D-141): lo que quedó y con cuántas series. Un ejercicio del plan que no está en `sets` quedó afuera |
 | `factors?` | lista de `slept_badly`, `heat`, `stress`, `underfed`, `sick`, `alcohol` | factores del día marcados antes de empezar (D-95). Sin campo = ninguno |
 | `lightDeload?` | lista de ids de ejercicio | ejercicios con deload liviano en una sesión de deload (D-100): mitad de series y el mismo peso. Sin campo = todos con deload completo |
 | `comebackDays?` | entero ≥ 1 | sesión de vuelta tras una pausa (D-74): los días sin entrenar al empezar. Menos series y carga; no es base de progresión. Un backup anterior no lo trae y se lee igual |
@@ -108,6 +109,7 @@ sin problema; con "Mezclar" no toca los pesos que ya tenés y con "Reemplazar to
 - `rules` (opcional, D-78): las reglas del motor que se cambiaron, solo esas: `{ comebackMinDays?: 7-21, comebackLoadPct?: [corta, media, larga] (50-100), failureSessionMin?: 2-5, failureStreakMin?: 2-6, spikePct?: 20-200, spikeMinExtra?: 1-10, deloadMode?: 'standard'|'light'|'rest' }`. Los que faltan valen lo de siempre; un valor fuera de rango se rechaza al importar.
 - `essential` (opcional, D-125): `true` = modo esencial; en la sesión se ocultan los avisos informativos (patrones de riesgo, sueño bajo, poco tiempo y las aclaraciones de esfuerzo). Sin el campo, se ven todos.
 - `disclaimer` (opcional, D-133): `{ version, at }`: versión del aviso de responsabilidad aceptado en el alta y cuándo (ms epoch). Sin el campo no se aceptó desde la app (instalación anterior o backup viejo).
+- `body` (opcional, D-139): `{ heightCm: 120-230, birthYear, sex?: 'm'|'f', activity: 'low'|'mid'|'high' }`: datos para estimar calorías y macros. Sin `sex`, no lo dijo.
 - `nutrition` (opcional, D-117): `{ kcal: 800-10000, since: 'YYYY-MM-DD' }`: las calorías diarias que comés (promedio, anotadas por vos) y desde qué día rigen. Sin el campo no hay calorías anotadas.
 
 ## CSV de series (`gym-series-AAAA-MM-DD.csv`)

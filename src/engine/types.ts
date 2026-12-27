@@ -179,6 +179,8 @@ export interface Session {
   feedback?: Partial<Record<Muscle, MuscleFeedback>>
   /** Series de más (+1) o de menos (−1) que el plan para hoy, por ejercicio del plan (D-93). Fijadas al empezar. Solo los ejercicios con ajuste. */
   setsDelta?: Record<string, 1 | -1>
+  /** Se ajustó al tiempo disponible (D-141): minutos elegidos y series de hoy de los ejercicios que quedaron. Los que no están en `sets` quedaron afuera. */
+  timeCap?: { minutes: number; sets: Record<string, number> }
   /** Sesión extra (D-130): la armaste vos con los ejercicios que quisiste (p. ej. lo que faltó otro día). `planDayId` es el día del que parte; no cuenta como una sesión del plan. */
   extra?: true
   /** Ejercicios que se sumaron a esta sesión sin estar en el plan (D-129): ejercicio → series que se propusieron. */
@@ -195,6 +197,9 @@ export interface Session {
   exerciseIds: string[]
 }
 
+/** Datos del cuerpo para estimar el gasto (D-139). Sin `sex` = no lo dijo. */
+export interface BodyProfile { heightCm: number; birthYear: number; sex?: 'm' | 'f'; activity: 'low' | 'mid' | 'high' }
+
 export interface Settings {
   kgPerBrick: number
   /** Overrides por ejercicio; si falta, se usa el del ejercicio. */
@@ -208,6 +213,8 @@ export interface Settings {
   rules?: Partial<Rules>
   /** Calorías diarias que comés hoy (promedio) y desde cuándo, para ajustarlas según el peso (D-117). Opcional. */
   nutrition?: { kcal: number; since: ISODate }
+  /** Altura y datos para estimar calorías y macros (D-139). Opcional. */
+  body?: BodyProfile
   /** Modo esencial: durante la sesión solo se ven los avisos que cambian una decisión (D-125). */
   essential?: boolean
   /** Aviso de responsabilidad aceptado en el alta (D-133): qué versión del texto y cuándo (ms epoch). */

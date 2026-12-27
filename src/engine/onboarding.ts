@@ -1,5 +1,5 @@
 import { CATALOG } from './catalog'
-import { buildPlan, type BuiltDay } from './planBuilder'
+import { buildPlan, type BuildInput, type BuiltDay } from './planBuilder'
 import { defaultSettings, MUSCLES, type Exercise, type Muscle, type PlanDay } from './types'
 
 /**
@@ -18,6 +18,12 @@ const NEEDS: Record<string, 'barbell' | 'dumbbells'> = {
   curl_hammer_db: 'dumbbells', squat_goblet: 'dumbbells', split_squat_db: 'dumbbells', walking_lunge_db: 'dumbbells', rdl_dumbbell: 'dumbbells', calf_raise_db: 'dumbbells',
 }
 const needs = (id: string) => NEEDS[id] ?? 'machine'
+
+/** Equipo que se deduce de tus ejercicios: con alguno de máquina o propio, gimnasio. */
+export function gearOf(exercises: Pick<Exercise, 'id'>[]): Gear {
+  if (!exercises.length || exercises.some((e) => needs(e.id) === 'machine')) return 'gym'
+  return exercises.some((e) => needs(e.id) === 'barbell') ? 'barbell' : 'dumbbells'
+}
 
 /** Series por músculo y semana para quien recién empieza: menos que el objetivo por defecto (6 a 12). */
 export const NEW_TARGET: [number, number] = [4, 8]
@@ -51,13 +57,13 @@ export function starterPreference(exercises: Exercise[], level: Level): Map<stri
 /** Tope de series por ejercicio en el plan de partida: con un solo hueco por músculo el asistente llega a 5 seguidas, mucho para empezar. */
 export const STARTER_MAX_SETS: Record<Level, number> = { new: 3, trained: 4 }
 
-export interface StarterInput { gear: Gear; level: Level; weekdays: number[]; priority: Muscle[] }
+export interface StarterInput { gear: Gear; level: Level; weekdays: number[]; priority: Muscle[]; /** Reparto elegido (D-138); sin esto, el clásico. */ build?: (i: BuildInput) => BuiltDay[] }
 
 const withId = (d: BuiltDay): PlanDay => ({ ...d, id: `plan-${d.weekday}` })
 
 export function starterPlan(i: StarterInput): PlanDay[] {
   const exercises = starterExercises(i.gear)
-  return buildPlan({ weekdays: i.weekdays, priority: i.priority, exercises, usage: starterPreference(exercises, i.level), volumeTarget: starterVolume(i.level) })
+  return (i.build ?? buildPlan)({ weekdays: i.weekdays, priority: i.priority, exercises, usage: starterPreference(exercises, i.level), volumeTarget: starterVolume(i.level) })
     .map((d) => withId({ ...d, items: d.items.map((it) => ({ ...it, sets: Math.min(it.sets, STARTER_MAX_SETS[i.level]) })) }))
 }
 
@@ -72,7 +78,7 @@ export function swapOptions(day: Pick<PlanDay, 'items'>, exerciseId: string, exe
   if (!ex) return []
   const taken = new Set(day.items.map((i) => i.exerciseId))
   return exercises
-    .filter((e) => !taken.has(e.id) && e.primary.some((m) => ex.primary.includes(m)))
+    .filter((e) => !taken.has(e.id) && !e.archived && e.primary.some((m) => ex.primary.includes(m)))
     .sort((a, b) => Number(b.family === ex.family) - Number(a.family === ex.family) || a.name.localeCompare(b.name))
 }
 

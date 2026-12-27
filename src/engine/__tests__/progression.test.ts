@@ -79,6 +79,19 @@ describe('doble progresión', () => {
     expect(r).toMatchObject({ status: 'insufficient', weight: 25, targets: [10, 10, 10] })
   })
 
+  it('con un plan de 5 series alcanzan 3 al mismo peso (D-135); con 2 no', () => {
+    const r = (n: number, reps: number) => recommend(bench, 5, [expo('d1', Array.from({ length: n }, () => W(25, reps)))], { kgPerBrick: K })
+    expect(r(3, 9)).toMatchObject({ status: 'same', weight: 25, targets: [10, 10, 10, 10, 10] })
+    expect(r(3, 10)).toMatchObject({ status: 'increase', weight: 27.5, targets: [8, 8, 8, 8, 8] })
+    expect(r(2, 10).status).toBe('insufficient')
+    // Si hizo más de 3, se miran todas las del plan.
+    expect(recommend(bench, 4, [expo('d1', [W(25, 10), W(25, 10), W(25, 10), W(25, 8)])], { kgPerBrick: K }).status).toBe('same')
+    expect(recommend(bench, 5, [expo('d1', [W(25, 10), W(25, 9), W(25, 8)])], { kgPerBrick: K, hold: true })).toMatchObject({ held: true, targets: [10, 9, 8, 8, 8] })
+    const hurt = expo('d1', [W(25, 10), W(25, 10), W(25, 10)])
+    hurt.item.pain = 'molestia'
+    expect(recommend(bench, 4, [hurt], { kgPerBrick: K })).toMatchObject({ status: 'same', weight: 25, targets: [10, 10, 10, 10] })
+  })
+
   it('una sola serie más pesada al final no cambia la base: se progresa desde el peso donde se completaron las series (D-88)', () => {
     const r = recommend(bench, 3, [expo('d1', [W(25, 8), W(25, 8), W(25, 8), W(30, 5)])], { kgPerBrick: K })
     expect(r).toMatchObject({ status: 'same', weight: 25, targets: [9, 9, 9] })

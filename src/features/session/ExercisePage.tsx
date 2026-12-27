@@ -1,3 +1,4 @@
+import { MoveSetsPanel } from './MoveSetsPanel'
 import { TechniqueCard } from '../../ui/TechniqueCard'
 import { explainRecommendation } from '../../engine/why'
 import { factorsText, type Factor } from '../../engine/factors'
@@ -13,7 +14,7 @@ import { rirText } from '../../engine/effort'
 import { formatLoad } from '../../engine/load'
 import { formatRest } from '../../engine/format'
 import { formatSet, lastExposure } from '../../engine/session'
-import type { Recommendation } from '../../engine/progression'
+import { setsToProgress, type Recommendation } from '../../engine/progression'
 import { nextSetDefaults, pendingWarmups, wouldBeRecord, type SetDraft } from '../../engine/entry'
 import { findPRs } from '../../engine/prs'
 import { SetBadges } from '../../ui/SetBadges'
@@ -256,7 +257,7 @@ function ExerciseScreen() {
           </div>
         )}
         {inProgress && variants.length > 1 && item.sets.length > 0 && (
-          <p className="text-xs text-slate-400">Ya hiciste series con esta variante: la otra se agrega como un ejercicio nuevo, a continuación.</p>
+          <p className="text-xs text-slate-400">Ya hiciste series con esta variante: la otra se agrega aparte. Si las cargaste en la que no era, pasalas desde ⋯.</p>
         )}
         {item.swappedFrom && <p className="text-xs text-slate-400">En lugar de {ctx.family.find((f) => f.id === item.swappedFrom)?.name ?? item.swappedFrom}</p>}
       </header>
@@ -287,6 +288,7 @@ function ExerciseScreen() {
               <Button className="w-full justify-start text-left" onClick={() => setSwapping(true)}>Ocupado → alternativa</Button>
             )
           )}
+          {item.sets.length > 0 && <MoveSetsPanel ex={ex} options={options} sessionId={session.id} index={idx} onDone={(to) => { setMenuOpen(false); navigate(`/sesion/${session.id}/${to}`, { replace: true }) }} />}
           {!isCardio && item.sets.length === 0 && (
             otherLoad ? (
               <OtherLoadPanel
@@ -411,6 +413,8 @@ function ExerciseScreen() {
               )
             })}
           </ol>
+
+          {!inProgress && editing == null && done.length > 0 && <MoveSetsPanel ex={ex} options={options} sessionId={session.id} index={idx} onDone={(to) => navigate(`/sesion/${session.id}/${to}`, { replace: true })} />}
 
           {editing == null && complete && extraAt !== doneW.length && (
             <CompleteCard
@@ -604,6 +608,7 @@ function TodayCard({
           Hace {comeback.days} días que no entrenás: ~{Math.round(comeback.loadFactor * 100)} % de la carga de la última vez y menos series. Dejá {comeback.rir} en reserva.{deload ? ' Con el deload se usa la reducción más fuerte.' : ''}
         </p>
       )}
+      {!reduced && rec.skippedLow && rec.basedOn && <p className={note}>El {formatDDMM(rec.skippedLow.date)} fue un día flojo: se parte de tu última sesión normal ({formatDDMM(rec.basedOn)}){rec.skippedLow.eased ? ', un poco más abajo porque pasó tiempo' : ''}.</p>}
       {rec.pain && <p className={note}>{rec.pain === 'dolor' ? 'Si el dolor sigue, probá otra variante (Ocupado → alternativa) o consultá a un profesional.' : 'Si vuelve a molestar, probá otra variante (Ocupado → alternativa).'}</p>}
       {!essential && rec.note === 'rir_defer' && <p className={note}>Llegaste al tope con 0 reps en reserva: repetí y buscá terminar con 1 en reserva. Si lo repetís, la próxima subís.</p>}
       {!essential && rec.note === 'spike' && <p className={note}>La última vez subiste muchas reps de golpe con este peso: repetilo para confirmar que es tuyo antes de seguir subiendo.</p>}
@@ -628,7 +633,7 @@ function TodayCard({
       {rec.status === 'same' && rec.bigJumpPct != null && (
         <p className={note}>El incremento es de +{rec.bigJumpPct} %: progresá con reps hasta {rec.repCap}.</p>
       )}
-      {rec.status === 'insufficient' && <p className={note}>No sugiero subir hasta tener {rec.targets.length} series válidas al mismo peso.</p>}
+      {rec.status === 'insufficient' && <p className={note}>No sugiero subir hasta tener {setsToProgress(rec.targets.length)} series válidas al mismo peso.</p>}
       {rec.fatigue && rec.status !== 'same' && <p className="mt-1.5 text-xs text-amber-300">Dos sesiones flojas seguidas: considerá bajar 5-10 % o revisar la fatiga.</p>}
 
       <button type="button" aria-expanded={why} className="-mx-1 mt-1 min-h-11 rounded-xl px-1 text-left text-xs font-medium text-accent" onClick={() => setWhy((v) => !v)}>

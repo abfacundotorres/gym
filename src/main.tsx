@@ -6,8 +6,10 @@ import { BootGate } from './ui/BootGate'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import './index.css'
 import { applyStoredTheme } from './lib/theme'
+import { startAccess } from './venta/store'
 
 applyStoredTheme()
+startAccess()
 
 const root = createRoot(document.getElementById('root')!)
 const app = (
