@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessState, addMonths, findCode, findDate, findId, fromBase32, newId, newKeys, paidUntil, prettyId, signCode, toBase32, verifyCode } from './license'
+import { accessState, addMonths, findCancel, findCode, findDate, findId, fromBase32, newId, newKeys, paidUntil, prettyId, signCode, toBase32, verifyCode } from './license'
 import { parsePanel, withIssued, type Panel } from './panel'
 
 describe('códigos (C-05)', () => {
@@ -29,6 +29,14 @@ describe('códigos (C-05)', () => {
     expect([findDate('vence el 26/01/2027.'), findDate('31/02/2027'), findDate('nada')]).toEqual(['2027-01-26', null, null])
     for (let i = 0; i < 50; i++) { const id = newId(); expect(findId(`Mi número es ${prettyId(id)}.`)).toBe(id) }
   })
+})
+
+it('reconoce los pedidos de baja y no confunde el número de pedido con el del celular', () => {
+  const t = 'BAJA DE SERVICIO\nPedido: P-AB12CD\nMi número es ZZ12-CD34.'
+  expect(findCancel(t)).toEqual({ kind: 'baja', ref: 'P-AB12CD' })
+  expect(findId(t)).toBe('ZZ12CD34')
+  expect(findCancel('Arrepentimiento')).toEqual({ kind: 'arrepentimiento', ref: null })
+  expect(findCancel('Hola, quiero seguir usando la app. Mi número es ZZ12-CD34')).toBeNull()
 })
 
 describe('fechas de pago', () => {

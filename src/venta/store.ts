@@ -36,7 +36,7 @@ export function startAccess(): void {
 }
 
 /** Acepta el código si es para este celular. Devuelve hasta cuándo vale, o por qué no. */
-export async function activate(text: string): Promise<{ until: ISODate } | { error: 'format' | 'invalid' | 'expired' }> {
+export async function activate(text: string, auto: boolean): Promise<{ until: ISODate } | { error: 'format' | 'invalid' | 'expired' }> {
   const a = read(), code = findCode(text)
   if (!a || !code) return { error: 'format' }
   const until = await verifyCode(PUBLIC_KEY, a.id, code)
@@ -44,13 +44,13 @@ export async function activate(text: string): Promise<{ until: ISODate } | { err
   if (until < today()) return { error: 'expired' }
   // Un código más viejo que el que ya está no acorta nada. `seen` vuelve a hoy por si el reloj estuvo adelantado.
   const best = a.until && a.until > until ? a.until : until
-  write({ ...a, until: best, seen: today() })
+  write({ ...a, until: best, seen: today(), auto })
   return { until: best }
 }
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
-export function useAccess(): (AccessState & { id: string }) | null {
+export function useAccess(): (AccessState & { id: string; auto: boolean }) | null {
   const a = useSyncExternalStore(subscribe, read)
   const first = useLiveQuery(async () => (VENTA ? ((await getDB().sessions.orderBy('date').filter((s) => s.source === 'app').first())?.date ?? null) : null))
-  return VENTA && a ? { ...accessState(a, today(), first), id: a.id } : null
+  return VENTA && a ? { ...accessState(a, today(), first), id: a.id, auto: !!a.auto } : null
 }

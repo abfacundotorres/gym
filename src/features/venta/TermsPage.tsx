@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Disclaimer } from '../../ui/Disclaimer'
-import { priceText } from '../../venta/config'
+import { LegalLinks } from './LegalLinks'
+import { priceText, SUBSCRIPTION } from '../../venta/config'
 import { GRACE_DAYS, TRIAL_DAYS } from '../../venta/license'
 
 /** Condiciones y privacidad (C-05). Borrador propio: falta que lo mire un abogado. */
@@ -12,9 +13,12 @@ export function TermsPage() {
       <div className="space-y-2"><h2>Qué es</h2><Disclaimer /></div>
       <div className="space-y-2">
         <h2>Cuánto sale</h2>
-        <p>Los primeros {TRIAL_DAYS} días son gratis. Después son {priceText} por mes, que pagás cuando querés seguir: no hay débito automático ni permanencia. Si un mes no pagás, no se te cobra nada.</p>
+        <p>Los primeros {TRIAL_DAYS} días son gratis y no te piden tarjeta. Después son {priceText} por mes, si querés seguir.</p>
+        <p><span className="font-semibold">Mes a mes:</span> pagás cuando querés. No se renueva solo: si un mes no pagás, no se te cobra nada.</p>
+        {SUBSCRIPTION && <p><span className="font-semibold">Débito automático:</span> lo activás vos en Mercado Pago, que te cobra todos los meses hasta que te des de baja. La baja es gratis, cuando quieras, y frena los cobros siguientes.</p>}
         <p>Cuando se vence hay {GRACE_DAYS} días más. Después no se pueden empezar sesiones nuevas, pero podés ver tu historial y exportarlo.</p>
-        <p>Si te arrepentís de un pago, tenés 10 días corridos para pedir que te devuelvan el dinero, sin dar explicaciones, por el mismo medio por el que pediste el código.</p>
+        <p>Si te arrepentís de un pago, tenés 10 días corridos para pedir que te devuelvan el dinero, sin dar explicaciones, con el botón de arrepentimiento.</p>
+        <LegalLinks />
       </div>
       <div className="space-y-2">
         <h2>Tus datos</h2>

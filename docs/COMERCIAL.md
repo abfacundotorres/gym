@@ -33,11 +33,17 @@ Pedido de Facu: que cualquiera la use un mes, después $10.000 por mes, sin guar
 ## C-06 · Es un registro, no un profesional
 En esa versión el aviso empieza diciendo que no hay un profesional del otro lado, que los números salen de una cuenta sobre lo cargado y que nadie los revisa. Se saca todo lo de comida (macros, calorías, proteína). Las cargas sugeridas y los planes quedan. Página de condiciones y privacidad (`#/condiciones`): es un borrador mío, sin revisar por un abogado.
 
+## C-07 · Mes a mes o débito automático, y botones de baja y arrepentimiento
+- Si están cargados `VITE_PAGO` y `VITE_SUSCRIPCION`, la persona elige; con uno solo, no se pregunta. El débito lo hace Mercado Pago con un plan de suscripción creado desde su web. **La app no se entera de los pagos:** en los dos casos hay que mirar que la plata haya entrado y mandar el código.
+- El precio está en dos lugares: `VITE_PRECIO` (lo que se muestra) y el plan de Mercado Pago (lo que se cobra). Cambiar los dos.
+- Un código no se anula: con débito, dar códigos de varios meses arriesga los meses no cobrados si la persona se da de baja.
+- "Botón de baja de servicio" y "Botón de arrepentimiento" en la primera pantalla, en Hoy, en Ajustes y donde se paga. Arman un pedido con número (`P-XXXXXX`) para WhatsApp; el panel lo reconoce, recuerda cancelar o devolver en Mercado Pago y arma la respuesta. **Hay que contestar dentro de las 24 horas.** Se hizo a partir de resúmenes de la Disposición 954/2025, sin leer el texto oficial: que lo revise un abogado.
+
 ## Publicar la versión para particulares
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
 1. Workers & Pages → Create application → **Pages** (no Worker) → conectar con Git, con acceso solo a este repo. Production branch: `comercial`. El nombre del proyecto queda en la dirección (`nombre.pages.dev`).
 2. Comando de compilación `npm run build:venta`, carpeta de salida `dist`.
-3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias), `VITE_PRECIO` (10000). Se ven en la app publicada: no poner secretos.
+3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias), `VITE_SUSCRIPCION` (link `https://…` del plan de Mercado Pago, opcional), `VITE_PRECIO` (10000). Se ven en la app publicada: no poner secretos.
 4. Ni bien esté creado: Settings → Builds → Branch control → Preview branch: **None**. Si no, publica también las otras ramas, incluida la app personal.
 5. Abrir `#/panel` en esa dirección, crear la clave, guardar la copia, cargarla en `VITE_CLAVE` y volver a publicar.
 

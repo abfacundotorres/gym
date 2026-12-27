@@ -16,6 +16,7 @@ import { StorageStatus } from './StorageStatus'
 import { Preferences } from './Preferences'
 import { RulesSettings } from './RulesSettings'
 import { Link } from 'react-router'
+import { LegalLinks } from '../venta/LegalLinks'
 import { VENTA } from '../../venta/config'
 
 export function SettingsPage() {
@@ -128,6 +129,7 @@ export function SettingsPage() {
         {VENTA && <Link to="/condiciones" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4 text-sm"><span>Condiciones y privacidad</span><span aria-hidden="true" className="text-slate-500">›</span></Link>}
         <Link to="/diagnostico" className="flex min-h-12 items-center justify-between rounded-2xl bg-surface px-4 text-sm"><span>Diagnóstico: revisar que los datos estén completos</span><span aria-hidden="true" className="text-slate-500">›</span></Link>
       </div>
+      <LegalLinks />
     </section>
   )
 }

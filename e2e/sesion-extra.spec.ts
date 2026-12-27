@@ -53,10 +53,13 @@ test('sesion extra: arranca con lo pendiente, se puede cambiar y queda marcada c
 })
 
 test('sesion extra: sin pendientes se arma a mano, y no cuenta como sesion de la semana', async ({ page }) => {
+  // Más de 7 días después de la última sesión: lo que quedó sin hacer ya no se ofrece.
+  await page.clock.setFixedTime(new Date('2026-11-16T10:00:00'))
   await importSeed(page)
   await page.goto('./#/')
   const antes = await page.getByText(/\d+ de \d+ sesiones esta semana/).textContent()
   await page.getByRole('link', { name: /Sesión extra/ }).click()
+  await expect(page.getByRole('list', { name: 'Ejercicios del día' })).toBeVisible()
   await expect(page.getByText('quedó pendiente')).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Buscar otro ejercicio' }).fill('hip thrust')
   await page.getByRole('button', { name: /^\+ Hip thrust \(máquina\)/ }).click()
