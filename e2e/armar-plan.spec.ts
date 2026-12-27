@@ -16,7 +16,7 @@ test('armar plan: recomienda segun lo que buscas, explica pros y contras y reemp
   await abrir(page)
   await page.getByRole('link', { name: 'Armar un plan nuevo' }).click()
   const rec = page.getByRole('region', { name: 'Recomendado' })
-  await page.getByRole('button', { name: 'Ganar músculo' }).click()
+  await page.getByRole('button', { name: 'Ganar masa muscular' }).click()
   await page.getByRole('group', { name: 'Días por semana' }).getByRole('button', { name: '4', exact: true }).click()
   await expect(rec.getByRole('heading', { name: 'Upper Lower de 4 días' })).toBeVisible()
   await expect(rec.getByText('En contra')).toBeVisible()

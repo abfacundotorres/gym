@@ -1,9 +1,11 @@
 import { VENTA } from '../venta/config'
 import { Card } from './Button'
 
-/** Aviso de responsabilidad (D-133). Si cambia el sentido del texto, subir DISCLAIMER_VERSION (en engine/types). */
+/** Aviso de responsabilidad (D-133). Si cambia el sentido del texto, subir DISCLAIMER_VERSION (en engine/types) y TERMS_VERSION (en venta/license). */
 const POINTS = [
-  ...(VENTA ? ['La app es un registro de lo que hacés. No hay un entrenador ni otro profesional del otro lado: los números que propone salen de una cuenta automática sobre lo que cargaste, y nadie los revisa.'] : []),
+  ...(VENTA ? [
+    'La app es un registro de lo que hacés. No hay un entrenador ni otro profesional del otro lado: los números que propone salen de una cuenta automática sobre lo que cargaste, y nadie los revisa.',
+    'Los planes son sugeridos. Antes de empezar, consultá a un médico que evalúe tu estado de salud y revisalos con un entrenador. No entrenes sin esa supervisión.'] : []),
   'Los pesos, series, ejercicios, orden y fichas de técnica son sugerencias generales. Vos decidís qué hacer, cómo y cuánto: podés cambiar o ignorar todo.',
   'La app no te ve entrenar ni conoce tu salud. No reemplaza a un médico, a un profesional de la nutrición ni a un entrenador.',
   'Si tenés una lesión, una condición médica o estás embarazada, consultá antes de empezar. Si algo te duele o te sentís mal, pará.',
