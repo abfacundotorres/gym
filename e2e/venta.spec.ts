@@ -7,6 +7,7 @@ const PANEL = fileURLToPath(new URL('./fixtures/panel-de-prueba.json', import.me
 
 async function device(browser: Browser, baseURL: string, day: string): Promise<Page> {
   const ctx = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+  await ctx.route('https://wa.me/**', (r) => r.fulfill({ body: 'WhatsApp' }))
   const p = await ctx.newPage()
   p.on('dialog', (d) => void d.accept())
   await p.clock.install({ time: new Date(`${day}T10:00:00`) })
@@ -26,7 +27,9 @@ async function volver(p: Page, day: string) {
 }
 async function alta(p: Page) {
   await p.goto('./')
-  await expect(p.getByText('14 días gratis')).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Bienvenido' })).toBeVisible()
+  await expect(p.getByText(/14 días|8\.000|nstalar/)).toHaveCount(0)
+  await expect(p.getByRole('link', { name: /Botón de/ })).toHaveCount(0)
   await expect(p).toHaveTitle('Gorila')
   expect(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim())).toBe('#ff6400')
   await expect(p.getByText('Gorila', { exact: true })).toBeVisible()
@@ -36,10 +39,29 @@ async function alta(p: Page) {
   await expect(p.getByRole('button', { name: 'Ya tengo un backup' })).toHaveCount(0)
   await medir(p, 'bienvenida')
   await p.getByRole('button', { name: 'Continuar' }).click()
+  await medir(p, 'aceptar')
+  const terminos = p.getByRole('button', { name: 'Términos y condiciones' })
+  await expect(p.getByText('La app es un registro de lo que hacés.')).toHaveCount(0)
+  await terminos.click()
   await expect(p.getByText('La app es un registro de lo que hacés.')).toBeVisible()
+  await expect(p.getByText(/Después son \$8\.000 por mes/)).toBeVisible()
+  await expect(p.getByRole('link', { name: 'Botón de arrepentimiento' })).toBeVisible()
   await expect(p.getByText(/no manda tus entrenamientos a ningún lado/)).toBeVisible()
   await medir(p, 'condiciones al entrar')
-  await p.getByRole('button', { name: 'Sí, acepto' }).click()
+  await expect(p.getByRole('button', { name: 'Sí, acepto' })).toBeDisabled()
+  await p.getByLabel('Tu nombre y apellido').fill('Ana Pérez')
+  await medir(p, 'con nombre')
+  const abre = p.waitForEvent('popup')
+  await p.getByRole('link', { name: 'Sí, acepto' }).click()
+  const chat = await abre
+  await chat.waitForURL(/wa\.me/)
+  const mensaje = new URL(chat.url()).searchParams.get('text')!
+  await chat.close()
+  expect(mensaje).toContain('Soy Ana Pérez y acepto los términos y condiciones de Gorila (versión 1)')
+  // El número del mensaje es el que queda, y el nombre no se guarda.
+  const guardado = await p.evaluate(() => localStorage.getItem('gym.acceso')!)
+  expect(mensaje.replace('-', '')).toContain((JSON.parse(guardado) as { id: string }).id)
+  expect(guardado).not.toContain('Ana')
   await medir(p, 'objetivo')
   await p.getByRole('button', { name: /Ganar masa muscular/ }).click()
   await p.getByRole('button', { name: 'Siguiente' }).click()
@@ -50,6 +72,10 @@ async function alta(p: Page) {
   await p.getByRole('button', { name: 'Siguiente' }).click()
   await expect(p.getByRole('note')).toContainText('No entrenes sin esa supervisión')
   await medir(p, 'planes')
+  // Leer los términos en el medio del alta no pierde las respuestas.
+  await terminos.click()
+  await expect(p.getByText('La app es un registro de lo que hacés.')).toBeVisible()
+  await terminos.click()
   await p.getByRole('button', { name: 'Ver los ejercicios' }).click()
   await expect(p.getByRole('note')).toContainText('Son planes sugeridos')
   await p.getByRole('button', { name: 'Usar este plan' }).click()
@@ -134,9 +160,10 @@ test('particular: sin macros ni entrenadores, con condiciones y el código por l
   }
   await p.goto('./#/ajustes')
   await expect(p.getByRole('heading', { name: 'Entrenador' })).toHaveCount(0)
-  await p.getByRole('link', { name: 'Condiciones y privacidad' }).click()
+  await p.getByRole('link', { name: 'Términos y condiciones' }).click()
   await expect(p.getByText('no manda tus entrenamientos a ningún lado')).toBeVisible()
   await medir(p, 'condiciones')
+  await expect(p.getByRole('link', { name: 'Mandar de nuevo mi aceptación' })).toHaveAttribute('href', /wa\.me.*Acepto/)
   await p.goto(`./#/activar/${'A'.repeat(106)}`)
   await expect(p.getByLabel(/Pegá el código/)).toHaveValue('A'.repeat(106))
   await expect(p.getByText(/Prueba gratis de 14 días: hasta el 22\/11\/2026/)).toBeVisible()
@@ -151,9 +178,6 @@ test('particular: sin macros ni entrenadores, con condiciones y el código por l
 
 test('particular: débito automático o mes a mes, y los botones de baja y arrepentimiento de punta a punta', async ({ browser, baseURL }) => {
   const cliente = await device(browser, baseURL!, '2026-11-09'), facu = await device(browser, baseURL!, '2026-11-09')
-  await cliente.goto('./')
-  await expect(cliente.getByRole('link', { name: 'Botón de baja de servicio' })).toBeVisible()
-  await expect(cliente.getByRole('link', { name: 'Botón de arrepentimiento' })).toBeVisible()
   await alta(cliente)
   await expect(cliente.getByRole('link', { name: 'Botón de baja de servicio' })).toBeVisible()
 
@@ -215,6 +239,7 @@ test('particular: sin "Sí, acepto" no se entra por ningún lado ni empieza la p
   await expect(p.getByRole('heading', { name: 'Bienvenido' })).toBeVisible()
   expect(await p.evaluate(() => localStorage.getItem('gym.acceso'))).toBeNull()
   // La baja se puede pedir igual, sin número.
+  await p.getByRole('button', { name: 'Términos y condiciones' }).click()
   await p.getByRole('link', { name: 'Botón de baja de servicio' }).click()
   await expect(p.getByTestId('pedido')).not.toContainText('Mi número')
 
@@ -225,6 +250,11 @@ test('particular: sin "Sí, acepto" no se entra por ningún lado ni empieza la p
   await expect(p.getByRole('button', { name: 'Empezar' })).toBeVisible()
   await p.goto('./#/activar')
   await expect(p.getByText(/hasta el 01\/12\/2026/)).toBeVisible()
+  for (const ruta of ['', 'historial', 'volumen', 'plan', 'ajustes', 'peso', 'activar']) {
+    await p.goto(`./#/${ruta}`)
+    await expect(p.getByRole('button', { name: 'Términos y condiciones' }), ruta).toBeVisible()
+  }
+  await expect(p.getByRole('link', { name: 'Botón de arrepentimiento' })).toBeVisible()
   await p.goto('./#/plan/armar')
   await expect(p.getByRole('note')).toContainText('Son planes sugeridos')
 })

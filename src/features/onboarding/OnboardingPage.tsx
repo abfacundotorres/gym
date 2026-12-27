@@ -21,7 +21,6 @@ import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
 import { VENTA } from '../../venta/config'
 import { useTermsAcceptedAt } from '../../venta/store'
-import { LegalLinks } from '../venta/LegalLinks'
 import { PlanWarning } from '../venta/PlanWarning'
 import { DraftPlan } from './DraftPlan'
 
@@ -162,7 +161,6 @@ export function OnboardingPage() {
             {GOAL_OPTIONS.map(([g, title, hint]) => <Option key={title} active={goal === g} title={title} hint={hint} onClick={() => setGoal(g)} />)}
           </div>
           {VENTA && <ImportFlow label="Ya tengo un backup" />}
-          <LegalLinks />
         </>
       )}
 

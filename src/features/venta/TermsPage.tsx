@@ -1,8 +1,11 @@
 import { Link } from 'react-router'
 import { Disclaimer } from '../../ui/Disclaimer'
 import { LegalLinks } from './LegalLinks'
-import { PAY, priceText, SUBSCRIPTION } from '../../venta/config'
-import { GRACE_DAYS, TRIAL_DAYS } from '../../venta/license'
+import { LINK_BUTTON } from '../../ui/Button'
+import { toISODate } from '../../engine/dates'
+import { APP_NAME, PAY, priceText, SUBSCRIPTION, waLink, WHATSAPP } from '../../venta/config'
+import { acceptanceText, GRACE_DAYS, TRIAL_DAYS } from '../../venta/license'
+import { useAcceptance } from '../../venta/store'
 
 /** Texto de las condiciones (C-05). Borrador propio: falta que lo mire un abogado. Si cambia el sentido, subir TERMS_VERSION. */
 export function TermsText() {
@@ -20,7 +23,8 @@ export function TermsText() {
       </div>
       <div className="space-y-2">
         <h2>Tus datos</h2>
-        <p>La app no te pide nombre, mail ni teléfono, y no manda tus entrenamientos a ningún lado: quedan solo en este dispositivo. Nadie más los puede ver, y tampoco recuperar si perdés el celular. Hacé un backup cada tanto.</p>
+        <p>La app no guarda tu nombre, mail ni teléfono, y no manda tus entrenamientos a ningún lado: quedan solo en este dispositivo. Nadie más los puede ver, y tampoco recuperar si perdés el celular. Hacé un backup cada tanto.</p>
+        {WHATSAPP && <p>El nombre que ponés al aceptar va solo en el mensaje que mandás vos por WhatsApp. Quien te cobra guarda ese mensaje, con tu número de teléfono, como constancia de que aceptaste.</p>}
         <p>El número de la instalación es al azar y sirve solo para que el código funcione. Quien te cobra ve lo que vos le mandás por WhatsApp y lo que le muestra Mercado Pago. El servicio que aloja la página recibe datos técnicos de la conexión, como cualquier sitio web.</p>
         <p>Si borrás los datos del navegador o desinstalás la app, se pierde lo cargado y el número cambia: pedí otro código por los días que te queden.</p>
       </div>
@@ -29,11 +33,13 @@ export function TermsText() {
 }
 
 export function TermsPage() {
+  const done = useAcceptance()
   return (
     <section className="space-y-5">
       <Link to="/ajustes" className="-ml-1 flex min-h-11 items-center pr-3 text-sm text-slate-400">← Ajustes</Link>
-      <h1 className="title text-3xl">Condiciones y privacidad</h1>
+      <h1 className="title text-3xl">Términos y condiciones</h1>
       <TermsText />
+      {WHATSAPP && done && <a href={waLink(acceptanceText({ app: APP_NAME, id: done.id, day: toISODate(new Date(done.at)), version: done.version }))} target="_blank" rel="noopener noreferrer" className={LINK_BUTTON}>Mandar de nuevo mi aceptación</a>}
     </section>
   )
 }

@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { getDB } from '../data/db'
 import { toISODate, type ISODate } from '../engine/dates'
 import { PUBLIC_KEY, VENTA } from './config'
-import { accessState, findCode, newId, TERMS_VERSION, verifyCode, type Access, type AccessState } from './license'
+import { accessState, findCode, TERMS_VERSION, verifyCode, type Access, type AccessState } from './license'
 
 /** En localStorage y no en la base: no viaja en los backups (el número es de cada instalación). */
 const KEY = 'gym.acceso'
@@ -34,10 +34,10 @@ export function startAccess(): void {
   if (a && now > a.seen) write({ ...a, seen: now })
 }
 
-/** "Sí, acepto" (C-09): la primera vez crea el número de la instalación y arranca la prueba. */
-export function acceptTerms(): void {
+/** "Sí, acepto" (C-09): la primera vez crea el número de la instalación y arranca la prueba. `id`: el que ya se puso en el mensaje. */
+export function acceptTerms(id: string): void {
   const now = today()
-  write({ ...(read() ?? { id: newId(), start: now, seen: now }), terms: { version: TERMS_VERSION, at: Date.now() } })
+  write({ ...(read() ?? { id, start: now, seen: now }), terms: { version: TERMS_VERSION, at: Date.now() } })
 }
 
 /** Acepta el código si es para este celular. Devuelve hasta cuándo vale, o por qué no. */
@@ -54,6 +54,11 @@ export async function activate(text: string, auto: boolean): Promise<{ until: IS
 }
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
+/** Lo que haya guardado de la aceptación, para reenviarla. */
+export function useAcceptance(): { id: string; version: number; at: number } | null {
+  const a = useSyncExternalStore(subscribe, read)
+  return a?.terms ? { id: a.id, ...a.terms } : null
+}
 /** Cuándo aceptó las condiciones vigentes; null si falta. */
 export function useTermsAcceptedAt(): number | null {
   const t = useSyncExternalStore(subscribe, read)?.terms

@@ -37,7 +37,7 @@ En esa versión el aviso empieza diciendo que no hay un profesional del otro lad
 - Si están cargados `VITE_PAGO` y `VITE_SUSCRIPCION`, la persona elige; con uno solo, no se pregunta. El débito lo hace Mercado Pago con un plan de suscripción creado desde su web. **La app no se entera de los pagos:** en los dos casos hay que mirar que la plata haya entrado y mandar el código.
 - El precio está en dos lugares: `VITE_PRECIO` (lo que se muestra) y el plan de Mercado Pago (lo que se cobra). Cambiar los dos.
 - Un código no se anula: con débito, dar códigos de varios meses arriesga los meses no cobrados si la persona se da de baja.
-- "Botón de baja de servicio" y "Botón de arrepentimiento" en la primera pantalla, en Hoy, en Ajustes y donde se paga. Arman un pedido con número (`P-XXXXXX`) para WhatsApp; el panel lo reconoce, recuerda cancelar o devolver en Mercado Pago y arma la respuesta. **Hay que contestar dentro de las 24 horas.** Se hizo a partir de resúmenes de la Disposición 954/2025, sin leer el texto oficial: que lo revise un abogado.
+- "Botón de baja de servicio" y "Botón de arrepentimiento" en Hoy, en Ajustes, donde se paga y dentro de los términos (C-10). Arman un pedido con número (`P-XXXXXX`) para WhatsApp; el panel lo reconoce, recuerda cancelar o devolver en Mercado Pago y arma la respuesta. **Hay que contestar dentro de las 24 horas.** Se hizo a partir de resúmenes de la Disposición 954/2025, sin leer el texto oficial: que lo revise un abogado.
 
 ## C-08 · Se llama Gorila
 Nombre elegido por Facu. La versión para particulares tiene nombre e ícono propios (vector de una imagen que hizo Facu, en `public-venta/icons/`) y el naranja del logo como color principal en los temas Oscuro y Claro; la personal sigue siendo "Gym" con la pesa. `public-venta/` reemplaza entera a `public/` en ese build: si se agrega un archivo en una, ver si va en la otra. Falta: buscar la marca en el INPI y no parecerse al logo de otro.
@@ -48,6 +48,18 @@ Pedido de Facu para la versión para particulares.
 - **Alta:** objetivo → cuántos días por semana (y cuáles) → experiencia y equipo → planes sugeridos para esos días, con el recomendado primero → ejercicios. La experiencia se pregunta antes de ofrecer planes porque cambia cuál conviene. Este orden vale también para la versión con entrenadores.
 - **Aviso de salud:** donde se elige o se arma un plan se repite que es sugerido, que antes hay que consultar a un médico y revisarlo con un entrenador, y que no se entrene sin esa supervisión.
 - **Límites:** la aceptación queda solo en el celular del cliente: quien cobra no tiene copia, así que sirve poco como prueba. El texto no lo revisó un abogado y no garantiza que exima de responsabilidad.
+
+## C-10 · Entrada con menos fricción
+Pedido de Facu, que instala la app al lado de cada persona y le cuenta el precio en el momento.
+- La bienvenida ya no muestra el aviso de instalar, el precio ni los botones de baja y arrepentimiento. La pantalla siguiente tiene "Términos y condiciones" plegado y, abajo, lo que se declara con "Sí, acepto".
+- Al pie de cada pantalla hay un "Términos y condiciones" que se abre en el lugar, y en Ajustes está la página entera con los dos botones.
+- **Límites:** quien instale sin Facu al lado no ve el precio salvo que abra los términos, y en iPhone, si carga datos en Safari antes de instalar, no pasan a la app. Si se ofrece a distancia, volver a mostrar las dos cosas. Los botones de baja y arrepentimiento quedan a un toque más en la entrada: que el abogado confirme si alcanza.
+
+## C-11 · La aceptación llega por WhatsApp
+Pedido de Facu, para tener constancia. Con `VITE_WHATSAPP` cargado se pide nombre y apellido, y "Sí, acepto" abre WhatsApp con el mensaje escrito: quién, qué versión, qué día, qué declara y el número de la instalación. Sale del teléfono del cliente. El nombre no se guarda en la app.
+- **No puede ser un solo toque:** WhatsApp no deja que una app mande mensajes en nombre de otro; la persona tiene que tocar enviar. La app tampoco se entera de si lo mandó: hay que mirar que haya llegado. Se puede reenviar desde Ajustes → Términos y condiciones (sin el nombre).
+- Esos chats son la constancia y tienen datos personales: no borrarlos ni compartirlos. El texto de cada versión de los términos queda en el historial del repo; si cambia el sentido, subir `TERMS_VERSION`.
+- **Límites:** prueba que la persona aceptó, no que el texto alcance. Que lo revise un abogado.
 
 ## Publicar la versión para particulares
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
