@@ -13,7 +13,7 @@ let env: Env
 let close: () => Promise<void>
 
 beforeAll(async () => {
-  const p = await getPlatformProxy<Env>({ configPath: 'wrangler.jsonc', persist: false })
+  const p = await getPlatformProxy<Env>({ configPath: 'server/wrangler.jsonc', persist: false })
   env = { DB: p.env.DB, ADMIN_SECRET: SECRET }
   close = p.dispose
   const sql = readdirSync('server/migrations').sort().map((f) => readFileSync(`server/migrations/${f}`, 'utf8')).join('\n').replace(/--.*$/gm, '')

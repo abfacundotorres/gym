@@ -22,7 +22,7 @@ let intercept: ((path: string) => Response | null) | null = null
 const store = new Map<string, string>()
 
 beforeAll(async () => {
-  const p = await getPlatformProxy<Env>({ configPath: 'wrangler.jsonc', persist: false })
+  const p = await getPlatformProxy<Env>({ configPath: 'server/wrangler.jsonc', persist: false })
   env = { DB: p.env.DB, ADMIN_SECRET: 'secreto-de-prueba-largo' }
   close = p.dispose
   for (const s of readdirSync('server/migrations').sort().map((f) => readFileSync(`server/migrations/${f}`, 'utf8')).join('\n').replace(/--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean)) await env.DB.prepare(s).run()

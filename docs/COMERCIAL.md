@@ -35,10 +35,11 @@ En esa versión el aviso empieza diciendo que no hay un profesional del otro lad
 
 ## Publicar la versión para particulares
 Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
-1. Workers y Pages → crear → Pages → conectar con Git → este repo. Rama de producción: `comercial`.
+1. Workers & Pages → Create application → **Pages** (no Worker) → conectar con Git, con acceso solo a este repo. Production branch: `comercial`. El nombre del proyecto queda en la dirección (`nombre.pages.dev`).
 2. Comando de compilación `npm run build:venta`, carpeta de salida `dist`.
 3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias), `VITE_PRECIO` (10000). Se ven en la app publicada: no poner secretos.
-4. Abrir `#/panel` en esa dirección, crear la clave, guardar la copia, cargarla en `VITE_CLAVE` y volver a publicar.
+4. Ni bien esté creado: Settings → Builds → Branch control → Preview branch: **None**. Si no, publica también las otras ramas, incluida la app personal.
+5. Abrir `#/panel` en esa dirección, crear la clave, guardar la copia, cargarla en `VITE_CLAVE` y volver a publicar.
 
 Desde ahí, **cada push a `comercial` le llega a los clientes**. Si cambia la dirección, los clientes pierden los datos salvo que importen su backup, y necesitan otro código.
 
@@ -61,7 +62,7 @@ Al servidor van: nombre que pone el entrenador, ejercicios, y de cada sesión te
 Administración: `listar`, `codigo ID`, `pago ID 2027-01-31` (pagó hasta ese día; `libre` = no vence), `pausar ID` (corte inmediato), `activar ID`, `tope ID 50`.
 
 ## Publicar (cuando se decida)
-Cuenta de Cloudflare → `wrangler d1 create gym-entrenadores` y poner el `database_id` en `wrangler.jsonc` → `wrangler d1 migrations apply gym-entrenadores --remote` → `wrangler secret put ADMIN_SECRET` (16 caracteres o más, al azar) → `npm run build` con `BASE=/` → `wrangler deploy`. Nunca en `abfacundotorres.github.io` (compartiría la base local con la app personal).
+Cuenta de Cloudflare → `wrangler d1 create gym-entrenadores` y poner el `database_id` en `server/wrangler.jsonc` (los comandos `wrangler` van con `-c server/wrangler.jsonc`) → `wrangler d1 migrations apply gym-entrenadores --remote` → `wrangler secret put ADMIN_SECRET` (16 caracteres o más, al azar) → `npm run build` con `BASE=/` → `wrangler deploy`. Nunca en `abfacundotorres.github.io` (compartiría la base local con la app personal).
 
 ## Límites conocidos
 Sin cobro (se pausa a mano), sin notificaciones push ni mensajes, sin plantillas ni notas por ejercicio en el plan, sin límite de intentos por IP (los códigos tienen unas 8×10¹⁴ combinaciones). El borrador del plan se pierde al salir sin mandarlo. Si se borra una sesión en el celular, sigue en el servidor. No probado en celulares reales ni en Cloudflare publicado.

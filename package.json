@@ -12,12 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
-    "api:db": "wrangler d1 migrations apply gym-entrenadores --local --persist-to ${API_PERSIST:-.wrangler/dev}",
-    "api": "npm run api:db && wrangler dev --port 8787",
+    "api:db": "wrangler d1 migrations apply gym-entrenadores -c server/wrangler.jsonc --local --persist-to ${API_PERSIST:-.wrangler/dev}",
+    "api": "npm run api:db && wrangler dev -c server/wrangler.jsonc --port 8787",
     "admin": "node scripts/admin.mjs",
     "build:e2e": "tsc -b && BASE=/gym/ vite build && BASE=/gym/ VITE_SOLO=1 vite build --outDir dist-solo && BASE=/gym/ VITE_VENTA=1 VITE_CLAVE=0GS2ZR4E12RD12J9CFAB9CA47Q8GS7WMPE86BN3XJ9WGZDC0KWAWP9SKHZ4D758RGSR5E3YN2STGGNN0VZ7H4C9ZX0THH6BGN9KC6D1F vite build --outDir dist-venta",
     "build:venta": "tsc -b && BASE=/ VITE_VENTA=1 vite build",
-    "deploy:prueba": "tsc -b && BASE=/ vite build && wrangler d1 migrations apply gym-entrenadores --remote && wrangler deploy"
+    "deploy:prueba": "tsc -b && BASE=/ vite build && wrangler d1 migrations apply gym-entrenadores -c server/wrangler.jsonc --remote && wrangler deploy -c server/wrangler.jsonc"
   },
   "dependencies": {
     "dexie": "^4.4.7",
