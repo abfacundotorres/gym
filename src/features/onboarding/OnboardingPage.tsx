@@ -19,6 +19,8 @@ import { SplitInfo, splitLine } from '../plan/SplitInfo'
 import { ImportFlow } from '../settings/ImportFlow'
 import { SOLO, useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
+import { priceText, VENTA } from '../../venta/config'
+import { TRIAL_DAYS } from '../../venta/license'
 import { DraftPlan } from './DraftPlan'
 
 const GOAL_OPTIONS: [Goal | null, string][] = [...GOALS.map((g): [Goal, string] => [g, GOAL_LABEL[g]]), [null, 'No sé todavía']]
@@ -114,7 +116,8 @@ export function OnboardingPage() {
     return (
       <section className="space-y-4">
         <h1 className="title text-3xl">Bienvenido</h1>
-        <p className="text-slate-300">Anotás tus series y la app te sugiere el peso y las reps de la próxima vez. Unas preguntas y armás tu plan; todo se puede cambiar después.</p>
+        <p className="text-slate-300">{VENTA ? 'Es un registro de lo que hacés en el gimnasio: anotás tus series, ves tu progreso y la app calcula una referencia para la próxima. Unas preguntas y armás tu plan; todo se puede cambiar después.' : 'Anotás tus series y la app te sugiere el peso y las reps de la próxima vez. Unas preguntas y armás tu plan; todo se puede cambiar después.'}</p>
+        {VENTA && <p className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">{TRIAL_DAYS} días gratis, sin registrarte ni dejar una tarjeta. Después, {priceText} por mes si querés seguir. <Link to="/condiciones" className="inline-flex min-h-11 items-center text-accent">Condiciones y privacidad</Link></p>}
         {!isInstalled() && (
           <p role="note" className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
             {isIOS()
@@ -124,8 +127,8 @@ export function OnboardingPage() {
         )}
         <CoachBanner />
         {link?.role === 'athlete' && !link.pending && <p role="status" className="rounded-xl bg-surface p-3 text-sm ring-1 ring-line">Conectado con {link.trainerName}. Todavía no te mandó un plan: esperalo o armá uno mientras tanto.</p>}
-        {!link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
-        {!link && SOLO && <p className="text-sm text-slate-400">Si entrenás por tu cuenta, tus datos quedan solo en este dispositivo.</p>}
+        {!VENTA && !link && <Link to="/unirme" className={LINK_BUTTON}>Tengo un código de entrenador</Link>}
+        {!link && (SOLO || VENTA) && <p className="text-sm text-slate-400">Tus datos quedan solo en este dispositivo.</p>}
         {block === 'no-link' ? <p className="text-sm text-slate-400">Para usar la app necesitás el código de tu entrenador o gimnasio.</p> : (
           <>
             <AcceptDisclaimer at={acceptedAt} onChange={setAcceptedAt} />

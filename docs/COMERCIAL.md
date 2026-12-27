@@ -20,6 +20,28 @@ En evaluación: no se mergea a `main` ni se publica sin que Facu lo pida. Client
 - **Sin código no se entrena:** si no, bastaría con desconectarse. `VITE_SOLO=1` compila la versión sin esa exigencia (la usan los tests de la app de siempre; no publicarla).
 - **Límites:** 7 y 14 días son criterio mío. Es una app web: alguien técnico puede saltearlo tocando el almacenamiento, y atrasar el reloj del celular estira el permiso. El uso propio del entrenador (sin alumnos) no se corta.
 
+## C-05 · Versión para particulares: un mes gratis y después pago, sin servidor
+Pedido de Facu: que cualquiera la use un mes, después $10.000 por mes, sin guardar datos personales. Se compila con `VITE_VENTA=1` y no usa la API ni muestra nada de entrenadores.
+- **Número:** cada instalación tiene uno al azar (`AB12-CD34`). No es un dato personal y no viaja en los backups.
+- **Prueba:** 30 días desde la primera vez que se abre, o desde la sesión más vieja hecha con la app (borrar todo e importar el backup no la reinicia). Aviso en Hoy los últimos 5 días y 3 días de más al vencer. Se guarda el día más nuevo en que se abrió: atrasar el reloj no devuelve días.
+- **Al cortarse:** no se empiezan sesiones (tampoco extra). Se puede terminar la que está en curso, ver el historial y exportar.
+- **Código:** quien cobra firma "este número, hasta tal día" (ECDSA P-256) y la app lo comprueba sin internet con la clave pública. No sirve en otro celular. Se pega el mensaje entero; el link también anda, salvo en iPhone, donde abre Safari y no la app instalada.
+- **Panel (`#/panel`):** crea la clave, arma los códigos desde el mensaje del cliente y lleva la lista de vencimientos. Que cualquiera pueda abrirlo no importa: sin la clave privada los códigos no sirven. Todo vive en ese dispositivo; la copia se guarda a mano. **La clave privada nunca va al repo ni por chat.** La de `e2e/fixtures/` es solo de prueba: no publicarla como `VITE_CLAVE`.
+- Un código no se puede anular: dura hasta su fecha.
+- Los plazos (30 lo pidió Facu; 5 y 3 días) son criterio mío.
+
+## C-06 · Es un registro, no un profesional
+En esa versión el aviso empieza diciendo que no hay un profesional del otro lado, que los números salen de una cuenta sobre lo cargado y que nadie los revisa. Se saca todo lo de comida (macros, calorías, proteína). Las cargas sugeridas y los planes quedan. Página de condiciones y privacidad (`#/condiciones`): es un borrador mío, sin revisar por un abogado.
+
+## Publicar la versión para particulares
+Necesita su propio dominio (otra base en el navegador, separada de la app personal) y un hosting que acepte uso comercial: GitHub Pages no es para eso. Cloudflare Pages conectado al repo, desde su panel web:
+1. Workers y Pages → crear → Pages → conectar con Git → este repo. Rama de producción: `comercial`.
+2. Comando de compilación `npm run build:venta`, carpeta de salida `dist`.
+3. Variables: `VITE_CLAVE` (clave pública del panel), `VITE_WHATSAPP` (solo números, `54911…`), `VITE_PAGO` (link `https://…` o alias), `VITE_PRECIO` (10000). Se ven en la app publicada: no poner secretos.
+4. Abrir `#/panel` en esa dirección, crear la clave, guardar la copia, cargarla en `VITE_CLAVE` y volver a publicar.
+
+Desde ahí, **cada push a `comercial` le llega a los clientes**. Si cambia la dirección, los clientes pierden los datos salvo que importen su backup, y necesitan otro código.
+
 ## Datos y privacidad
 Al servidor van: nombre que pone el entrenador, ejercicios, y de cada sesión terminada solo fecha y horario, ejercicios, series, pesos, reps, RIR y descansos. El alumno lo lee antes de conectarse. Desconectarse o ser sacado borra sus sesiones y ejercicios del servidor; el plan y el nombre quedan hasta que el entrenador lo saque.
 

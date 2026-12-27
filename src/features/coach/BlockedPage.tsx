@@ -5,9 +5,14 @@ import { useLink } from '../../coach/link'
 import { sync } from '../../coach/sync'
 import { getDB } from '../../data/db'
 import { Button, LINK_BUTTON } from '../../ui/Button'
+import { UnpaidPage } from '../venta/UnpaidPage'
+
+export function BlockedPage({ block }: { block: Block }) {
+  return block === 'unpaid' ? <UnpaidPage /> : <CoachBlocked block={block} />
+}
 
 /** No se puede empezar una sesión (C-03). No dice por qué la cuenta no está activa: eso es entre el entrenador y quien se la da. */
-export function BlockedPage({ block }: { block: Block }) {
+function CoachBlocked({ block }: { block: Block }) {
   const name = useLink()?.trainerName
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)

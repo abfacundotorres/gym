@@ -16,6 +16,7 @@ function commit(): string {
 
 // Base configurable para hosting estático (GitHub Pages usa /<repo>/).
 const API = process.env.API ?? 'http://localhost:8787'
+const VENTA = process.env.VITE_VENTA === '1'
 const base = process.env.BASE ?? '/'
 
 // CSP solo en build: en dev, Vite inyecta scripts inline y HMR por websocket.
@@ -57,8 +58,8 @@ export default defineConfig({
       injectRegister: null, // se registra desde src/lib/pwa.ts (sin script inline)
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Gym — seguimiento de entrenamiento',
-        short_name: 'Gym',
+        name: VENTA ? 'Registro Gym' : 'Gym — seguimiento de entrenamiento',
+        short_name: VENTA ? 'Registro Gym' : 'Gym',
         description: 'Registro de series y progresión, offline.',
         lang: 'es-AR',
         dir: 'ltr',

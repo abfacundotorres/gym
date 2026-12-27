@@ -27,6 +27,7 @@ import { Chip } from '../../ui/Stepper'
 import { BlockedPage } from '../coach/BlockedPage'
 import { useTrainBlock } from '../coach/useTrainBlock'
 import { CoachBanner } from '../coach/CoachBanner'
+import { AccessNotice } from '../venta/AccessNotice'
 import { OnboardingPage } from '../onboarding/OnboardingPage'
 import { ZonesCard } from '../zones/ZonesCard'
 
@@ -116,6 +117,7 @@ export function TodayPage() {
   return (
     <section className="space-y-4">
       <CoachBanner />
+      <AccessNotice />
       {(needsBackupReminder(data.lastBackupAt, data.sessionTimes) || backupMsg) && (
         <div role="status" aria-label="Backup pendiente" className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200 ring-1 ring-amber-500/30">
           {needsBackupReminder(data.lastBackupAt, data.sessionTimes) && <p>Tenés sesiones sin respaldar. Los datos están solo en este celu.</p>}

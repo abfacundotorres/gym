@@ -6,6 +6,10 @@ import { AthletePage } from './features/coach/AthletePage'
 import { AthletePlanPage } from './features/coach/AthletePlanPage'
 import { AthletesPage } from './features/coach/AthletesPage'
 import { JoinPage } from './features/coach/JoinPage'
+import { ActivatePage } from './features/venta/ActivatePage'
+import { PanelPage } from './features/venta/PanelPage'
+import { TermsPage } from './features/venta/TermsPage'
+import { VENTA } from './venta/config'
 import { NotFound } from './features/NotFound'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { SessionPage } from './features/session/SessionPage'
@@ -59,15 +63,26 @@ export function App() {
           <Route path="ejercicios" element={<ExercisesPage />} />
           <Route path="ejercicios/:exId" element={<ExerciseEditPage />} />
           <Route path="ejercicio-nuevo" element={<NewExercisePage />} />
-          <Route path="comida" element={<MacrosPage />} />
           <Route path="peso" element={<BodyweightPage />} />
           <Route path="diagnostico" element={<DiagnosticPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
-          <Route path="unirme" element={<JoinPage />} />
-          <Route path="unirme/:code" element={<JoinPage />} />
-          <Route path="alumnos" element={<AthletesPage />} />
-          <Route path="alumnos/:id" element={<AthletePage />} />
-          <Route path="alumnos/:id/plan" element={<AthletePlanPage />} />
+          {VENTA ? (
+            <>
+              <Route path="activar" element={<ActivatePage />} />
+              <Route path="activar/:code" element={<ActivatePage />} />
+              <Route path="condiciones" element={<TermsPage />} />
+              <Route path="panel" element={<PanelPage />} />
+            </>
+          ) : (
+            <>
+              <Route path="comida" element={<MacrosPage />} />
+              <Route path="unirme" element={<JoinPage />} />
+              <Route path="unirme/:code" element={<JoinPage />} />
+              <Route path="alumnos" element={<AthletesPage />} />
+              <Route path="alumnos/:id" element={<AthletePage />} />
+              <Route path="alumnos/:id/plan" element={<AthletePlanPage />} />
+            </>
+          )}
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
